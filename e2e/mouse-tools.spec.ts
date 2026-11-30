@@ -236,6 +236,38 @@ test('Settings › Mouse and tools: the CAD preset zooms with the wheel and fits
   });
 });
 
+test('the status bar and Home › Tools switch between Document and CAD; kept after a restart (ADR-038)', async ({
+  page,
+}) => {
+  await open(page, 'plain.pdf', Buffer.from(simplePdf(2)));
+  const bar = page.getByRole('contentinfo', { name: 'Status bar' });
+  const status = bar.getByRole('button', { name: /^Mouse:/ });
+  const home = page
+    .getByRole('toolbar', { name: 'Home commands' })
+    .getByRole('button', { name: 'Use the CAD Mouse' });
+  // A fresh start: Document.
+  await expect(status).toHaveAccessibleName('Mouse: Document');
+  await expect(status).toHaveText('Document');
+  await expect(home).toHaveAttribute('aria-pressed', 'false');
+  await status.click();
+  await expect(status).toHaveAccessibleName('Mouse: CAD');
+  await expect(home).toHaveAttribute('aria-pressed', 'true');
+  // The wheel now zooms.
+  const scale = (await viewState(page)).scale;
+  const c = await centre(page);
+  await page.mouse.move(c.x, c.y);
+  await page.mouse.wheel(0, -200);
+  await expect.poll(async () => (await viewState(page)).scale).toBeGreaterThan(scale * 1.2);
+  // Remembered on this device (open() starts the app again).
+  await open(page, 'plain.pdf', Buffer.from(simplePdf(2)));
+  await expect(status).toHaveAccessibleName('Mouse: CAD');
+  // Home › Tools switches back, by keyboard.
+  await home.focus();
+  await page.keyboard.press('Enter');
+  await expect(status).toHaveAccessibleName('Mouse: Document');
+  await expect(home).toHaveAttribute('aria-pressed', 'false');
+});
+
 test('the mouse back and forward buttons are Previous View and Next View', async ({ page }) => {
   await open(page, 'plain.pdf', Buffer.from(simplePdf(6)));
   const pageBox = page.getByRole('textbox', { name: 'Page number' });
@@ -285,14 +317,14 @@ test('the CAD tip shows once on a drawing-size page; No Thanks keeps Document; T
   await page.waitForTimeout(800);
   await expect(tip(page)).toHaveCount(0);
 
-  // Tell Me: "cad mouse" finds Use the CAD Mouse under Settings, and runs it.
+  // Tell Me: "cad mouse" finds Use the CAD Mouse in Home › Tools (ADR-038), and runs it.
   await page.keyboard.press('Alt+q');
   const box = page.getByRole('combobox', { name: 'Tell me what you want to do' });
   await box.fill('cad mouse');
   await box.press('Enter');
   const first = page.getByTestId('tell-me').getByRole('option').first();
   await expect(first).toContainText('Use the CAD Mouse');
-  await expect(first).toContainText('Settings');
+  await expect(first).toContainText('Home › Tools');
   await box.press('Enter');
   await expect
     .poll(

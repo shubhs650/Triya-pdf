@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Tooltip } from './Tooltip';
 
 export interface StatusToggleProps {
-  /** The visible text and accessible name (rule 12), translated (rule 11). */
+  /** The accessible name (rule 12), translated (rule 11); shown in the tooltip, not on the bar. */
   label: string;
   pressed: boolean;
   onPressedChange: (pressed: boolean) => void;
@@ -16,10 +16,10 @@ export interface StatusToggleProps {
 }
 
 /**
- * A labelled status bar toggle (M13-04, D-70): icon and always-visible text, at least
- * 28 px tall, the whole button clickable; pressed shows the accent tint and the Filled
- * icon, `aria-pressed` says so. Only a very narrow window hides the text (the status
- * bar folds the view modes first); the name and tooltip stay.
+ * A status bar toggle (M13-04, D-70): an icon-only button since 2026-11-30 (owner;
+ * ADR-036 Amendment 2), at least 28 px tall; its name is the tooltip (with the
+ * shortcut where it has one) and stays in the button as hidden text. Pressed shows
+ * the accent tint and the Filled icon, `aria-pressed` says so.
  */
 export function StatusToggle({
   label,
@@ -34,7 +34,7 @@ export function StatusToggle({
     <Tooltip content={tooltip ?? label} side="top">
       <button
         type="button"
-        className="status-toggle ui-focusable"
+        className="status-toggle status-toggle--icon ui-focusable"
         aria-pressed={pressed}
         {...(keys ? { 'aria-keyshortcuts': keys } : {})}
         data-testid={testId}
@@ -45,7 +45,7 @@ export function StatusToggle({
         <span aria-hidden="true" className="status-toggle-icon">
           {icon}
         </span>
-        <span className="status-toggle-label">{label}</span>
+        <span className="ui-visually-hidden">{label}</span>
       </button>
     </Tooltip>
   );

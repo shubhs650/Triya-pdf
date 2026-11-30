@@ -255,7 +255,17 @@ const HOME_GROUPS = [
   'home.measure',
   'home.protect',
 ];
-const HOME_TOOLS = ['Hand', 'Select', 'Snapshot', 'Find', 'Advanced Search'];
+const HOME_TOOLS = [
+  'Hand',
+  'Select',
+  'Snapshot',
+  'Find',
+  'Advanced Search',
+  // The mouse preset (ADR-038): "CAD Mouse" on the ribbon, its full name the accessible one.
+  'Use the CAD Mouse',
+];
+/** The words a Wide group shows: a command's short text where it has one. */
+const shown = (name: string): string => (name === 'Use the CAD Mouse' ? 'CAD Mouse' : name);
 const HOME_VIEW = [
   'Rotate View Clockwise',
   'Rotate View Counterclockwise',
@@ -286,7 +296,8 @@ for (const width of WIDTHS) {
       const g = page.locator(`[data-group="${group}"]`);
       // Wide (D-90): every name shown; otherwise icons only, the full name the
       // accessible name.
-      if (f.steps[group] === -1) await expect(g.locator('.ribbon-label')).toHaveText([...names]);
+      if (f.steps[group] === -1)
+        await expect(g.locator('.ribbon-label')).toHaveText(names.map(shown));
       else await expect(g.locator('.ribbon-label')).toHaveCount(0);
       await expect(g.getByRole('button')).toHaveCount(names.length);
       for (const [i, name] of names.entries())

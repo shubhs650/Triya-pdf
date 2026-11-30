@@ -102,6 +102,7 @@ describe('ribbon layout from the command table (§8, ADR-001 B6, M1-Q2)', () => 
       'home.snapshot',
       'home.find',
       'home.advancedSearch',
+      'view.cadMouse',
     ]);
     expect(ids('zoom')).toEqual(['view.zoomIn', 'view.zoomOut', 'view.fitPage', 'view.fitWidth']);
     // View (3d): the view turns both ways (the pages turn on Organize, owner's
@@ -338,6 +339,7 @@ describe('adaptive steps (D-36)', () => {
       ['home.snapshot', 'small', false],
       ['home.find', 'small', false],
       ['home.advancedSearch', 'small', false],
+      ['view.cadMouse', 'small', false],
     ]);
     expect(commandsAtStep(of('view'), -1)?.every((c) => c.size === 'small' && !c.compact)).toBe(
       true,

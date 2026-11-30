@@ -156,12 +156,11 @@ test('a step left at once is kept where it was going, not half-way there', async
   await expect(zoom).toHaveValue(fit);
 });
 
-test('Enable Snapping: icon and words, by mouse and keyboard', async ({ page }) => {
+test('Enable Snapping: icon only, by mouse and keyboard', async ({ page }) => {
   await page.goto('/');
   await drop(page, [{ name: 'snap.pdf', b64: b64(snapSheet()) }]);
   await expect(page.locator('[data-page="0"] img.page-preview')).toBeVisible();
   const toggle = bar(page).getByRole('button', { name: 'Enable Snapping' });
-  await expect(toggle).toHaveText('Enable Snapping');
   await expect(toggle).toHaveAttribute('aria-pressed', 'false');
   expect((await toggle.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(28);
   await toggle.click();
@@ -194,7 +193,8 @@ test('the status bar fits at 1280 px; with less room, the view modes fold before
   page,
 }) => {
   await openTwo(page);
-  const toggle = bar(page).getByRole('button', { name: 'Enable Snapping' });
+  // The mouse preset is the one status button with words (ADR-038).
+  const toggle = bar(page).getByTestId('mouse-preset-status');
   const modes = bar(page).getByRole('group', { name: 'View mode' });
   const menu = bar(page).getByTestId('view-mode-menu');
   for (const width of [1920, 1366, 1280]) {
@@ -220,9 +220,9 @@ test('the status bar fits at 1280 px; with less room, the view modes fold before
   for (let i = 1; i < shown.length; i++)
     expect(shown[i]?.[0] ?? 0).toBeGreaterThanOrEqual(shown[i - 1]?.[1] ?? 0);
 
-  // With Thin Lines (M13-05) and Same-Size Count Numbers (M14-07) beside Enable Snapping:
-  // folds at about 1,150 px, words at 1,070.
-  await squeeze(page, 1100);
+  // With the mouse preset's word and the icon-only toggles (ADR-038): folds at about
+  // 880 px, the word at 800.
+  await squeeze(page, 850);
   await expect(bar(page)).toHaveAttribute('data-fold', '1');
   await expect(modes).toBeHidden();
   await expect(toggle.locator('.status-toggle-label')).toBeVisible();
@@ -236,11 +236,11 @@ test('the status bar fits at 1280 px; with less room, the view modes fold before
   );
   await page.keyboard.press('Escape');
 
-  await squeeze(page, 980);
+  await squeeze(page, 760);
   await expect(bar(page)).toHaveAttribute('data-fold', '2');
   // The words are hidden, the name stays.
   await expect(toggle).toBeVisible();
-  await expect(toggle).toHaveAccessibleName('Enable Snapping');
+  await expect(toggle).toHaveAccessibleName('Mouse: Document');
 
   await squeeze(page, null);
   await expect(bar(page)).toHaveAttribute('data-fold', '0');

@@ -844,9 +844,10 @@ body {
   border-left: var(--border-width) solid var(--color-border-strong);
 }
 
-/* A labelled status toggle (M13-04, D-70): icon and words, 28 px tall, the whole button
-   clickable. Pressed: the soft accent tint with accent text and the Filled icon, like a
-   pressed ribbon toggle, plus an accent outline, so the state never rests on colour. */
+/* A status toggle (M13-04, D-70): 28 px tall, the whole button clickable; icon only since
+   2026-11-30 (owner, ADR-036 Amendment 2), the mouse preset keeps its word. Pressed: the
+   soft accent tint with accent text and the Filled icon, like a pressed ribbon toggle,
+   plus an accent outline, so the state never rests on colour. */
 .status-toggle {
   display: inline-flex;
   flex: none;
@@ -865,6 +866,12 @@ body {
 
 .status-toggle:hover {
   background: var(--color-hover);
+}
+
+.status-toggle--icon {
+  justify-content: center;
+  min-width: var(--control-height-toolbar);
+  padding-inline: var(--space-0);
 }
 
 .status-toggle-icon {
@@ -908,8 +915,8 @@ body {
   }
 }
 
-/* The fold: the view modes become one menu button first, then the toggles keep only
-   their icons (their words stay their names). */
+/* The fold: the view modes become one menu button first, then the mouse preset keeps
+   only its icon (its name still says the preset). */
 .status-bar .status-modes-menu,
 .status-bar[data-fold='1'] .status-modes,
 .status-bar[data-fold='2'] .status-modes {

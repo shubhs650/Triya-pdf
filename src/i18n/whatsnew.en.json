@@ -11,12 +11,13 @@
         "Change a placed measurement point by point: drag its points, its dimension line or its caption, and right-click to add or remove a point. A Label goes in front of the value, and a length's caption sits above or in the line.",
         "Volume from an area and a depth that is remembered, and Cutout for openings, with the value net. Areas and volumes have their own units: m², m³, sq ft, cu ft or cu yd.",
         "Angle by three clicks, and Radius and Diameter by the centre and the edge or by three points on the curve.",
-        "Count doors, valves or fittings: each click places a symbol and the next number, in groups with their own name, symbol and colour. Renumber closes gaps, and Same-Size Count Numbers in the status bar keeps the numbers readable at any zoom.",
+        "Count doors, valves or fittings: each click places a symbol and the next number, in groups with their own name, symbol and colour. Renumber closes gaps, and Same-Size Count Numbers on the View tab keeps the numbers readable at any zoom.",
         "The Measurements pane lists every measurement by tool and count group, with totals, and every page's scale and viewports.",
         "Scale viewports are moved, resized, renamed and deleted on the page, and measurements follow any change of scale, in one Undo step.",
         "A page with no scale asks once: set a scale, calibrate, or measure at paper size. A measurement that runs into another scale area warns you while you draw.",
         "Export measurements to Excel or CSV, with a picture of each one if you like, attach the workbook to the PDF, or place a table of the totals on the sheet.",
-        "All of it on this device and offline. Help has a new topic for each of these, and a shortcut sheet with Shift for measuring."
+        "All of it on this device and offline. Help has a new topic for each of these, and a shortcut sheet with Shift for measuring.",
+        "A calmer status bar: Thin Lines and Enable Snapping are icons with their names on hover, and the Document or CAD mouse is one click away there and in Home › Tools."
       ]
     },
     {
