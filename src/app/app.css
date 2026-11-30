@@ -4144,6 +4144,30 @@ textarea.form-field {
   min-width: var(--space-0);
 }
 
+/* M15-08 (D-85, Q27): markups wholly outside their page, with Bring Back. */
+.comments-offpage {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  margin: var(--space-0) var(--density-pad-x);
+  padding: var(--space-1) var(--space-2);
+  border: var(--border-width) solid var(--color-border);
+  border-left: var(--tab-indicator-height) solid var(--color-icon-markup);
+  border-radius: var(--radius-m);
+  background: var(--color-surface-subtle);
+  font-size: var(--font-size-s);
+}
+
+.comments-offpage-icon {
+  flex: none;
+  color: var(--color-icon-markup);
+}
+
+.comments-offpage-text {
+  flex: 1;
+  min-width: var(--space-0);
+}
+
 .comments-chips {
   display: flex;
   flex-wrap: wrap;
@@ -9776,9 +9800,27 @@ textarea.form-field {
   outline-offset: 2px;
 }
 
+/* The one-time CAD tip (M15-08, D-85): in the window's bottom corner, above the status bar. */
+.cad-tip-region {
+  position: fixed;
+  right: var(--space-5);
+  bottom: calc(var(--space-7) * 2);
+  z-index: 60;
+}
+
+.compare-tip.cad-tip {
+  position: static;
+}
+
+/* Settings › Mouse and tools: what each preset does, under its name. */
+.mouse-preset-hint {
+  display: block;
+}
+
 @media (forced-colors: active) {
   .align-banner,
   .line-up-bar,
+  .comments-offpage,
   .compare-tip {
     border: var(--border-width) solid CanvasText;
   }

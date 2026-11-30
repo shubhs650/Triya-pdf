@@ -13,8 +13,10 @@ import { ArrowEnter20Regular } from '@fluentui/react-icons/svg/arrow-enter';
 import { ArrowExpandAll20Regular } from '@fluentui/react-icons/svg/arrow-expand-all';
 import { ArrowExport20Regular } from '@fluentui/react-icons/svg/arrow-export';
 import { ArrowExportLtr20Regular, ArrowExportLtr32Regular } from '@fluentui/react-icons/svg/arrow-export-ltr';
+import { ArrowHookUpLeft20Regular } from '@fluentui/react-icons/svg/arrow-hook-up-left';
 import { ArrowImport20Regular } from '@fluentui/react-icons/svg/arrow-import';
 import { ArrowLeft20Regular } from '@fluentui/react-icons/svg/arrow-left';
+import { ArrowMoveInward20Regular } from '@fluentui/react-icons/svg/arrow-move-inward';
 import { ArrowNext20Regular } from '@fluentui/react-icons/svg/arrow-next';
 import { ArrowPrevious20Regular } from '@fluentui/react-icons/svg/arrow-previous';
 import { ArrowRedo20Regular } from '@fluentui/react-icons/svg/arrow-redo';
@@ -50,6 +52,7 @@ import { Crop20Regular, Crop32Regular } from '@fluentui/react-icons/svg/crop';
 import { CropInterim20Filled, CropInterim20Regular, CropInterim24Filled, CropInterim24Regular } from '@fluentui/react-icons/svg/crop-interim';
 import { Cube20Filled, Cube20Regular, Cube32Filled, Cube32Regular } from '@fluentui/react-icons/svg/cube';
 import { Cursor20Filled, Cursor20Regular } from '@fluentui/react-icons/svg/cursor';
+import { CursorClick20Filled, CursorClick20Regular } from '@fluentui/react-icons/svg/cursor-click';
 import { Cut20Regular } from '@fluentui/react-icons/svg/cut';
 import { Delete20Regular, Delete32Regular } from '@fluentui/react-icons/svg/delete';
 import { DeleteArrowBack20Regular } from '@fluentui/react-icons/svg/delete-arrow-back';
@@ -278,6 +281,10 @@ export const FLUENT_GLYPHS: Record<string, FluentGlyphs> = {
   'comment.copyComments': { regular: { small: Copy20Regular } },
   'comment.pasteComments': { regular: { small: ClipboardPaste20Regular } },
   'comment.pasteToOriginal': { regular: { small: ClipboardArrowRight20Regular } },
+  'view.cadMouse': { regular: { small: Cursor20Regular }, filled: { small: Cursor20Filled } },
+  'view.returnToSelect': { regular: { small: CursorClick20Regular }, filled: { small: CursorClick20Filled } },
+  'tool.previous': { regular: { small: ArrowHookUpLeft20Regular } },
+  'comment.bringBackOffPage': { regular: { small: ArrowMoveInward20Regular } },
   'measure.length': { regular: { small: Ruler20Regular, large: Ruler32Regular, largeNative: 32 }, filled: { small: Ruler20Filled, large: Ruler32Filled, largeNative: 32 } },
   'measure.polylength': { regular: { small: Ruler20Regular, large: Ruler32Regular, largeNative: 32 }, filled: { small: Ruler20Filled, large: Ruler32Filled, largeNative: 32 } },
   'measure.perimeter': { regular: { small: Pentagon20Regular, large: Pentagon32Regular, largeNative: 32 }, filled: { small: Pentagon20Filled, large: Pentagon32Filled, largeNative: 32 } },

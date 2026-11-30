@@ -304,6 +304,8 @@ describe('where the theme is reached', () => {
       'pdftools.compareTipsSeen',
       // The Measure loupe and automatic snapping choices (M13-02).
       'pdftools.measureLoupe',
+      // The mouse preset and its settings, Return to Select, the CAD tip shown (M15-08).
+      'pdftools.mouse',
       // How Radius and Diameter are picked (M14-05).
       'pdftools.measureCurveMethod',
       // The next Volume's depth and the area and volume units (M14-06).

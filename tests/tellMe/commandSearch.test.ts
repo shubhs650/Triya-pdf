@@ -61,9 +61,18 @@ describe('command index', () => {
     expect(listed.has('app.tellMe')).toBe(false);
     expect(listed.has('view.exitFullScreen')).toBe(false);
     for (const c of COMMANDS) {
-      if (c.tab === 'menu' || c.tab === 'status' || !isAvailable(c))
+      if ((c.tab === 'menu' && !c.findIn) || c.tab === 'status' || !isAvailable(c))
         expect(listed.has(c.id), c.id).toBe(false);
     }
+  });
+
+  it('lists the settings and page-menu commands marked for it, with their place (M15-08)', () => {
+    const where = new Map(index.map((e) => [e.id, e.where.map((k) => t(k)).join(' › ')]));
+    expect(where.get('view.cadMouse')).toBe('Settings');
+    expect(where.get('view.returnToSelect')).toBe('Settings');
+    expect(where.get('tool.previous')).toBe('Page menu');
+    expect(where.get('comment.bringBackOffPage')).toBe('Page menu');
+    for (const c of COMMANDS.filter((x) => x.findIn)) expect(c.tab, c.id).toBe('menu');
   });
 
   it('keeps the ribbon order (tab by tab)', () => {

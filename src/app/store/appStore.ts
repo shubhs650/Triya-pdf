@@ -3,6 +3,7 @@
 // through selectors (useApp) so a change re-renders only its readers.
 import { createStore, useStore } from 'zustand';
 import type { DrawTool } from '../../features/annotate/tools/drawModel';
+import { rememberTool } from '../../model/toolMemory';
 import { PANE_WIDTH_DEFAULT, clampPaneWidth } from '../paneSize';
 
 /**
@@ -54,6 +55,8 @@ export interface AppState {
   ribbonTab: string;
   shortcutsOpen: boolean;
   tool: Tool;
+  /** The tool before this one, for Previous tool (M15-08, D-85); null: none yet. */
+  previousTool: Tool | null;
   /** Space held: Hand until released (§8.1). */
   spaceHand: boolean;
   /** Z held with Hand: Zoom to Area until released (M11-08·O4). */
@@ -90,6 +93,7 @@ export const createAppStore = () =>
     ribbonTab: 'home',
     shortcutsOpen: false,
     tool: 'select',
+    previousTool: null,
     spaceHand: false,
     zoomHold: false,
     maximised: null,
@@ -125,7 +129,12 @@ export const createAppStore = () =>
       set({ shortcutsOpen: open });
     },
     setTool: (tool) => {
-      set({ tool, spaceHand: false, zoomHold: false });
+      set((s) => ({
+        tool,
+        previousTool: rememberTool(s.tool, tool, s.previousTool),
+        spaceHand: false,
+        zoomHold: false,
+      }));
     },
     setSpaceHand: (on) => {
       set({ spaceHand: on });

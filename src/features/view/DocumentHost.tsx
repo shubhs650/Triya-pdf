@@ -21,6 +21,7 @@ import { installTextPointer } from '../annotate/textPointer';
 import { installMarkupPointer } from '../annotate/markupPointer';
 import { installCommentSelection } from '../annotate/commentSelection';
 import { installSelectAfterDraw } from '../annotate/selectAfterDraw';
+import { installReturnToSelect } from '../annotate/returnToSelect';
 import { installCommitGuard } from '../annotate/commitGuard';
 import { installAttachmentRefresh } from '../attachments/attachments';
 import { installSignTools } from '../sign/signDocument';
@@ -70,6 +71,8 @@ const onInitialized = (registry: Parameters<typeof setRegistry>[0]): Promise<voi
     // and a change made during a commit is written too (B13).
     installCommentSelection(registry);
     installSelectAfterDraw(registry);
+    // Return to Select after each markup, when that setting is on (M15-08, D-85).
+    installReturnToSelect(registry);
     installCommitGuard(registry);
     // Sharp tiles in every window of a comparison (S27 finding 1, M12-12).
     installKeyedTiles(registry);

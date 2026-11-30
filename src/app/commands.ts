@@ -64,6 +64,11 @@ export interface CommandDef {
    */
   reuseOnly?: true;
   /**
+   * A menu-only command Tell Me also finds (M15-08, D-89: settings live in Settings and
+   * Tell Me), and the place it names: a setting, or the page's right-click menu.
+   */
+  findIn?: 'settings' | 'pageMenu';
+  /**
    * Behind the Compare build switch (M12-08, D-58, plan question 3): shown in the beta
    * site, PR previews and tests, left out of release builds until M12-23 turns it on.
    */
@@ -1148,6 +1153,47 @@ export const COMMANDS: readonly CommandDef[] = [
     fluent: 'ClipboardArrowRight',
     milestone: 'M4',
     shipped: true, // M4-21
+  },
+  // Mouse and tool polish (M15-08, D-85): settings Tell Me finds, and the page menu's
+  // Previous Tool and Bring Off-Page Markups Back.
+  {
+    id: 'view.cadMouse',
+    tab: 'menu',
+    group: 'menu',
+    size: 'small',
+    fluent: 'Cursor',
+    milestone: 'M1',
+    toggle: true,
+    findIn: 'settings',
+  },
+  {
+    id: 'view.returnToSelect',
+    tab: 'menu',
+    group: 'menu',
+    size: 'small',
+    fluent: 'CursorClick',
+    milestone: 'M1',
+    toggle: true,
+    findIn: 'settings',
+  },
+  {
+    id: 'tool.previous',
+    tab: 'menu',
+    group: 'menu',
+    size: 'small',
+    fluent: 'ArrowHookUpLeft',
+    milestone: 'M1',
+    findIn: 'pageMenu',
+  },
+  {
+    id: 'comment.bringBackOffPage',
+    tab: 'menu',
+    group: 'menu',
+    size: 'small',
+    fluent: 'ArrowMoveInward',
+    milestone: 'M3',
+    shipped: true,
+    findIn: 'pageMenu',
   },
   // M14-03 (D-73, Q26): the Length group (Length, Polylength, Perimeter) and the Area group.
   {
