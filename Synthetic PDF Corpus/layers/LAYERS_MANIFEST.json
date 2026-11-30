@@ -1,0 +1,805 @@
+{
+  "version": 1,
+  "generator": "e2e/fixtures/layer-corpus (M15-01)",
+  "files": [
+    {
+      "file": "01_cad_plan_8_layers.pdf",
+      "title": "CAD-style plan on 12 layers (8 at the top, nested sub-layers, a never-print and a locked layer)",
+      "pages": 1,
+      "width": 1683.7795275590554,
+      "height": 1190.5511811023623,
+      "layers": [
+        {
+          "key": "grid",
+          "name": "Grid",
+          "id": 9,
+          "on": true,
+          "draws": "Structural grid lines and grid bubbles A–I, 1–5"
+        },
+        {
+          "key": "walls",
+          "name": "Walls",
+          "id": 10,
+          "on": true,
+          "draws": "Outer and inner walls (double lines)"
+        },
+        {
+          "key": "piping",
+          "name": "Piping",
+          "id": 11,
+          "on": true,
+          "draws": "Pipe supports (brown squares)"
+        },
+        {
+          "key": "hot",
+          "name": "Hot water",
+          "id": 12,
+          "on": true,
+          "parent": "piping",
+          "draws": "Hot water run (red)"
+        },
+        {
+          "key": "cold",
+          "name": "Cold water",
+          "id": 13,
+          "on": true,
+          "parent": "piping",
+          "draws": "Cold water run (blue)"
+        },
+        {
+          "key": "elec",
+          "name": "Electrical",
+          "id": 14,
+          "on": true,
+          "draws": "Distribution board (orange box)"
+        },
+        {
+          "key": "light",
+          "name": "Lighting",
+          "id": 15,
+          "on": true,
+          "parent": "elec",
+          "draws": "Light fittings (circles with a cross)"
+        },
+        {
+          "key": "power",
+          "name": "Power",
+          "id": 16,
+          "on": true,
+          "parent": "elec",
+          "draws": "Sockets (magenta)"
+        },
+        { "key": "text", "name": "Text", "id": 17, "on": true, "draws": "Room names (real text)" },
+        {
+          "key": "dims",
+          "name": "Dimensions",
+          "id": 18,
+          "on": true,
+          "draws": "Dimension lines and values (green)"
+        },
+        {
+          "key": "vports",
+          "name": "Viewport frames (no print)",
+          "id": 19,
+          "on": true,
+          "print": "never",
+          "draws": "Dashed viewport frame and its label; never printed (/Usage /Print /PrintState /OFF)"
+        },
+        {
+          "key": "title",
+          "name": "Title block (locked)",
+          "id": 20,
+          "on": true,
+          "locked": true,
+          "draws": "Sheet border, zone grid and title block; its switch is locked (/D /Locked)"
+        }
+      ],
+      "probes": [
+        { "layer": "grid", "at": [1373.386, 1121.102], "color": [0.55, 0.55, 0.55] },
+        { "layer": "walls", "at": [1373.386, 1102.677], "color": [0, 0, 0] },
+        { "layer": "piping", "at": [1373.386, 1084.252], "color": [0.55, 0.3, 0.1] },
+        { "layer": "hot", "at": [1384.724, 1065.827], "color": [0.85, 0.1, 0.1] },
+        { "layer": "cold", "at": [1384.724, 1047.402], "color": [0.1, 0.3, 0.9] },
+        { "layer": "elec", "at": [1373.386, 1028.976], "color": [0.95, 0.55, 0] },
+        { "layer": "light", "at": [1384.724, 1010.551], "color": [0.7, 0.6, 0] },
+        { "layer": "power", "at": [1384.724, 992.126], "color": [0.8, 0, 0.6] },
+        { "layer": "text", "at": [1373.386, 973.701], "color": [0, 0.4, 0.4] },
+        { "layer": "dims", "at": [1373.386, 955.276], "color": [0, 0.6, 0.2] },
+        { "layer": "vports", "at": [1373.386, 936.85], "color": [0, 0.7, 0.8] },
+        { "layer": "title", "at": [1373.386, 918.425], "color": [0.25, 0.25, 0.25] },
+        { "layer": "", "at": [1373.386, 900], "color": [0, 0, 0] }
+      ],
+      "markups": [],
+      "links": [],
+      "addresses": [],
+      "note": "A2 plan. Sub-layers mark their content with their own group only (as CAD programs export them), so hiding Piping leaves Hot water and Cold water shown in viewers that do not tie children to parents. \"Viewport frames (no print)\" has /Usage /Print /PrintState /OFF and a print event in /D /AS; \"Title block (locked)\" is in /D /Locked. The north arrow and the legend labels are on no layer.",
+      "size": 8959
+    },
+    {
+      "file": "02_layers_off_by_default.pdf",
+      "title": "The same plan with Piping, Electrical (and their sub-layers) and Dimensions off in /D",
+      "pages": 1,
+      "width": 1683.7795275590554,
+      "height": 1190.5511811023623,
+      "layers": [
+        {
+          "key": "grid",
+          "name": "Grid",
+          "id": 9,
+          "on": true,
+          "draws": "Structural grid lines and grid bubbles A–I, 1–5"
+        },
+        {
+          "key": "walls",
+          "name": "Walls",
+          "id": 10,
+          "on": true,
+          "draws": "Outer and inner walls (double lines)"
+        },
+        {
+          "key": "piping",
+          "name": "Piping",
+          "id": 11,
+          "on": false,
+          "draws": "Pipe supports (brown squares)"
+        },
+        {
+          "key": "hot",
+          "name": "Hot water",
+          "id": 12,
+          "on": false,
+          "parent": "piping",
+          "draws": "Hot water run (red)"
+        },
+        {
+          "key": "cold",
+          "name": "Cold water",
+          "id": 13,
+          "on": false,
+          "parent": "piping",
+          "draws": "Cold water run (blue)"
+        },
+        {
+          "key": "elec",
+          "name": "Electrical",
+          "id": 14,
+          "on": false,
+          "draws": "Distribution board (orange box)"
+        },
+        {
+          "key": "light",
+          "name": "Lighting",
+          "id": 15,
+          "on": false,
+          "parent": "elec",
+          "draws": "Light fittings (circles with a cross)"
+        },
+        {
+          "key": "power",
+          "name": "Power",
+          "id": 16,
+          "on": false,
+          "parent": "elec",
+          "draws": "Sockets (magenta)"
+        },
+        { "key": "text", "name": "Text", "id": 17, "on": true, "draws": "Room names (real text)" },
+        {
+          "key": "dims",
+          "name": "Dimensions",
+          "id": 18,
+          "on": false,
+          "draws": "Dimension lines and values (green)"
+        },
+        {
+          "key": "vports",
+          "name": "Viewport frames (no print)",
+          "id": 19,
+          "on": true,
+          "print": "never",
+          "draws": "Dashed viewport frame and its label; never printed (/Usage /Print /PrintState /OFF)"
+        },
+        {
+          "key": "title",
+          "name": "Title block (locked)",
+          "id": 20,
+          "on": true,
+          "locked": true,
+          "draws": "Sheet border, zone grid and title block; its switch is locked (/D /Locked)"
+        }
+      ],
+      "probes": [
+        { "layer": "grid", "at": [1373.386, 1121.102], "color": [0.55, 0.55, 0.55] },
+        { "layer": "walls", "at": [1373.386, 1102.677], "color": [0, 0, 0] },
+        { "layer": "piping", "at": [1373.386, 1084.252], "color": [0.55, 0.3, 0.1] },
+        { "layer": "hot", "at": [1384.724, 1065.827], "color": [0.85, 0.1, 0.1] },
+        { "layer": "cold", "at": [1384.724, 1047.402], "color": [0.1, 0.3, 0.9] },
+        { "layer": "elec", "at": [1373.386, 1028.976], "color": [0.95, 0.55, 0] },
+        { "layer": "light", "at": [1384.724, 1010.551], "color": [0.7, 0.6, 0] },
+        { "layer": "power", "at": [1384.724, 992.126], "color": [0.8, 0, 0.6] },
+        { "layer": "text", "at": [1373.386, 973.701], "color": [0, 0.4, 0.4] },
+        { "layer": "dims", "at": [1373.386, 955.276], "color": [0, 0.6, 0.2] },
+        { "layer": "vports", "at": [1373.386, 936.85], "color": [0, 0.7, 0.8] },
+        { "layer": "title", "at": [1373.386, 918.425], "color": [0.25, 0.25, 0.25] },
+        { "layer": "", "at": [1373.386, 900], "color": [0, 0, 0] }
+      ],
+      "markups": [],
+      "links": [],
+      "addresses": [],
+      "note": "The default configuration is written as /BaseState /OFF with an /ON list (the rarer form). Every viewer should open it with the services and dimensions hidden.",
+      "size": 9002
+    },
+    {
+      "file": "03_markups_on_layers.pdf",
+      "title": "The plan with markups and measurements already on markup layers",
+      "pages": 1,
+      "width": 1683.7795275590554,
+      "height": 1190.5511811023623,
+      "layers": [
+        {
+          "key": "grid",
+          "name": "Grid",
+          "id": 9,
+          "on": true,
+          "draws": "Structural grid lines and grid bubbles A–I, 1–5"
+        },
+        {
+          "key": "walls",
+          "name": "Walls",
+          "id": 10,
+          "on": true,
+          "draws": "Outer and inner walls (double lines)"
+        },
+        {
+          "key": "piping",
+          "name": "Piping",
+          "id": 11,
+          "on": true,
+          "draws": "Pipe supports (brown squares)"
+        },
+        {
+          "key": "hot",
+          "name": "Hot water",
+          "id": 12,
+          "on": true,
+          "parent": "piping",
+          "draws": "Hot water run (red)"
+        },
+        {
+          "key": "cold",
+          "name": "Cold water",
+          "id": 13,
+          "on": true,
+          "parent": "piping",
+          "draws": "Cold water run (blue)"
+        },
+        {
+          "key": "elec",
+          "name": "Electrical",
+          "id": 14,
+          "on": true,
+          "draws": "Distribution board (orange box)"
+        },
+        {
+          "key": "light",
+          "name": "Lighting",
+          "id": 15,
+          "on": true,
+          "parent": "elec",
+          "draws": "Light fittings (circles with a cross)"
+        },
+        {
+          "key": "power",
+          "name": "Power",
+          "id": 16,
+          "on": true,
+          "parent": "elec",
+          "draws": "Sockets (magenta)"
+        },
+        { "key": "text", "name": "Text", "id": 17, "on": true, "draws": "Room names (real text)" },
+        {
+          "key": "dims",
+          "name": "Dimensions",
+          "id": 18,
+          "on": true,
+          "draws": "Dimension lines and values (green)"
+        },
+        {
+          "key": "vports",
+          "name": "Viewport frames (no print)",
+          "id": 19,
+          "on": true,
+          "print": "never",
+          "draws": "Dashed viewport frame and its label; never printed (/Usage /Print /PrintState /OFF)"
+        },
+        {
+          "key": "title",
+          "name": "Title block (locked)",
+          "id": 20,
+          "on": true,
+          "locked": true,
+          "draws": "Sheet border, zone grid and title block; its switch is locked (/D /Locked)"
+        },
+        {
+          "key": "mk",
+          "name": "Markups",
+          "id": 21,
+          "on": true,
+          "heading": "Markups",
+          "draws": "Comments: a cloud, a text box, a sticky note and its reply"
+        },
+        {
+          "key": "site",
+          "name": "Site walk",
+          "id": 22,
+          "on": true,
+          "parent": "mk",
+          "heading": "Markups",
+          "draws": "A highlighter stroke"
+        },
+        {
+          "key": "meas",
+          "name": "Measurements",
+          "id": 23,
+          "on": true,
+          "heading": "Markups",
+          "draws": "A length (Line, LineDimension) and an area (Polygon, PolygonDimension), each with /Measure"
+        },
+        {
+          "key": "appr",
+          "name": "Approved (locked)",
+          "id": 24,
+          "on": true,
+          "locked": true,
+          "heading": "Markups",
+          "draws": "A highlight; the layer is in /D /Locked"
+        },
+        {
+          "key": "hidden",
+          "name": "Hidden review",
+          "id": 25,
+          "on": false,
+          "heading": "Markups",
+          "draws": "A see-through area; off in /D, so no viewer should show it"
+        }
+      ],
+      "probes": [
+        { "layer": "grid", "at": [1373.386, 1121.102], "color": [0.55, 0.55, 0.55] },
+        { "layer": "walls", "at": [1373.386, 1102.677], "color": [0, 0, 0] },
+        { "layer": "piping", "at": [1373.386, 1084.252], "color": [0.55, 0.3, 0.1] },
+        { "layer": "hot", "at": [1384.724, 1065.827], "color": [0.85, 0.1, 0.1] },
+        { "layer": "cold", "at": [1384.724, 1047.402], "color": [0.1, 0.3, 0.9] },
+        { "layer": "elec", "at": [1373.386, 1028.976], "color": [0.95, 0.55, 0] },
+        { "layer": "light", "at": [1384.724, 1010.551], "color": [0.7, 0.6, 0] },
+        { "layer": "power", "at": [1384.724, 992.126], "color": [0.8, 0, 0.6] },
+        { "layer": "text", "at": [1373.386, 973.701], "color": [0, 0.4, 0.4] },
+        { "layer": "dims", "at": [1373.386, 955.276], "color": [0, 0.6, 0.2] },
+        { "layer": "vports", "at": [1373.386, 936.85], "color": [0, 0.7, 0.8] },
+        { "layer": "title", "at": [1373.386, 918.425], "color": [0.25, 0.25, 0.25] },
+        { "layer": "mk", "at": [1373.386, 900], "color": [0.9, 0.1, 0.1] },
+        { "layer": "site", "at": [1384.724, 881.575], "color": [0.9, 0.75, 0] },
+        { "layer": "meas", "at": [1373.386, 863.15], "color": [0, 0.45, 0.8] },
+        { "layer": "appr", "at": [1373.386, 844.724], "color": [0, 0.6, 0.3] },
+        { "layer": "hidden", "at": [1373.386, 826.299], "color": [0.6, 0.3, 0.9] },
+        { "layer": "", "at": [1373.386, 807.874], "color": [0, 0, 0] }
+      ],
+      "markups": [
+        {
+          "nm": "lc03-cloud",
+          "subtype": "Polygon",
+          "layer": "mk",
+          "rect": [1114.583, 850.961, 1272.189, 1025.575],
+          "place": "on",
+          "note": "Revision cloud round DB-1"
+        },
+        {
+          "nm": "lc03-text",
+          "subtype": "FreeText",
+          "layer": "mk",
+          "rect": [850.394, 935.433, 1077.165, 997.795],
+          "place": "on",
+          "note": "Text box"
+        },
+        {
+          "nm": "lc03-note",
+          "subtype": "Text",
+          "layer": "mk",
+          "rect": [340.157, 538.583, 360.157, 558.583],
+          "place": "on",
+          "note": "Sticky note"
+        },
+        {
+          "nm": "lc03-reply",
+          "subtype": "Text",
+          "layer": "mk",
+          "rect": [340.157, 538.583, 360.157, 558.583],
+          "place": "on",
+          "note": "Reply to the sticky note (/IRT), on the same layer"
+        },
+        {
+          "nm": "lc03-marker",
+          "subtype": "Ink",
+          "layer": "site",
+          "rect": [761.102, 279.213, 1194.803, 843.307],
+          "place": "on",
+          "note": "Highlighter along the hot water run, on the sub-layer Site walk"
+        },
+        {
+          "nm": "lc03-length",
+          "subtype": "Line",
+          "layer": "meas",
+          "rect": [172.583, 575.102, 714.661, 597.102],
+          "place": "on",
+          "note": "Length (LineDimension, /Measure)"
+        },
+        {
+          "nm": "lc03-area",
+          "subtype": "Polygon",
+          "layer": "meas",
+          "rect": [723.669, 213.433, 1232.236, 512.236],
+          "place": "on",
+          "note": "Area (PolygonDimension, /Measure, no /IC)"
+        },
+        {
+          "nm": "lc03-approved",
+          "subtype": "Highlight",
+          "layer": "appr",
+          "rect": [368.504, 819.213, 510.236, 844.724],
+          "place": "on",
+          "note": "Highlight on the locked layer"
+        },
+        {
+          "nm": "lc03-hidden",
+          "subtype": "Square",
+          "layer": "hidden",
+          "rect": [198.425, 226.772, 396.85, 340.157],
+          "place": "on",
+          "note": "See-through area on a layer that is off by default"
+        },
+        {
+          "nm": "lc03-nolayer",
+          "subtype": "Polygon",
+          "layer": null,
+          "rect": [921.827, 524.976, 1034.079, 608.882],
+          "place": "on",
+          "note": "A grey cloud on no layer (\"Not on a layer\")"
+        }
+      ],
+      "links": [],
+      "addresses": [],
+      "note": "The markup layers sit under one \"Markups\" heading in /Order (a label, not a layer), after the drawing layers. Each markup points to its layer with /OC. \"Approved (locked)\" is locked and \"Hidden review\" is off by default. One grey cloud has no /OC.",
+      "size": 17749
+    },
+    {
+      "file": "04_offpage_markups_and_links.pdf",
+      "title": "Three sheets: markups outside the page, links of every kind, plain web and email addresses",
+      "pages": 3,
+      "width": 1190.5511811023623,
+      "height": 841.8897637795277,
+      "layers": [],
+      "probes": [],
+      "markups": [
+        {
+          "nm": "lc04-offpage-cloud",
+          "subtype": "Polygon",
+          "layer": null,
+          "rect": [1091.906, 411.591, 1289.197, 552.189],
+          "place": "partly-outside",
+          "note": "Cloud across the right edge of the page"
+        },
+        {
+          "nm": "lc04-offpage-text",
+          "subtype": "FreeText",
+          "layer": null,
+          "rect": [1303.937, 566.929, 1502.362, 617.953],
+          "place": "outside",
+          "note": "Text box wholly to the right of the page"
+        },
+        {
+          "nm": "lc04-offpage-note",
+          "subtype": "Text",
+          "layer": null,
+          "rect": [170.079, -113.386, 190.079, -93.386],
+          "place": "outside",
+          "note": "Sticky note below the page (negative y)"
+        },
+        {
+          "nm": "lc04-outside-crop",
+          "subtype": "Text",
+          "layer": null,
+          "rect": [14.173, 14.173, 34.173, 34.173],
+          "place": "outside",
+          "note": "Sticky note inside the media box but outside the crop box"
+        }
+      ],
+      "links": [
+        {
+          "nm": "lc04-link-01",
+          "page": 0,
+          "rect": [79.37, 666.476, 343.943, 679.181],
+          "kind": "page-xyz",
+          "target": 1,
+          "check": "ok",
+          "style": "/Border [0 0 1] /C [0 0 1] /H /I"
+        },
+        {
+          "nm": "lc04-link-02",
+          "page": 0,
+          "rect": [79.37, 643.799, 344.624, 656.504],
+          "kind": "page-fit",
+          "target": 2,
+          "check": "ok",
+          "style": "/BS << /W 1 /S /D /D [3 2] >> /C [1 0 0] /H /O"
+        },
+        {
+          "nm": "lc04-link-03",
+          "page": 0,
+          "rect": [79.37, 621.122, 281.606, 633.827],
+          "kind": "page-fith",
+          "target": 1,
+          "check": "ok",
+          "style": "/BS << /W 1.5 /S /U >> /C [0 0.5 0] /H /P"
+        },
+        {
+          "nm": "lc04-link-04",
+          "page": 0,
+          "rect": [79.37, 598.445, 309.625, 611.15],
+          "kind": "page-fitr",
+          "target": 2,
+          "check": "ok",
+          "style": "/Border [0 0 0] /H /N"
+        },
+        {
+          "nm": "lc04-link-05",
+          "page": 0,
+          "rect": [79.37, 575.768, 357.046, 588.472],
+          "kind": "named-tree",
+          "target": "plan-room-1",
+          "check": "ok",
+          "style": "/BS << /W 2 /S /S >> /C [0.5 0 0.5] /H /I"
+        },
+        {
+          "nm": "lc04-link-06",
+          "page": 0,
+          "rect": [79.37, 553.091, 347.408, 565.795],
+          "kind": "named-dests",
+          "target": "DetailA",
+          "check": "ok",
+          "style": "/Border [0 0 1] /C [0 0 1] /H /I"
+        },
+        {
+          "nm": "lc04-link-07",
+          "page": 0,
+          "rect": [79.37, 530.413, 389.424, 543.118],
+          "kind": "web",
+          "target": "https://example.com/standards/layers",
+          "check": "ok",
+          "style": "/BS << /W 1 /S /D /D [3 2] >> /C [1 0 0] /H /O"
+        },
+        {
+          "nm": "lc04-link-08",
+          "page": 0,
+          "rect": [79.37, 507.736, 268.441, 520.441],
+          "kind": "email",
+          "target": "mailto:reviews@example.com?subject=Sheet%20LC-04",
+          "check": "ok",
+          "style": "/BS << /W 1.5 /S /U >> /C [0 0.5 0] /H /P"
+        },
+        {
+          "nm": "lc04-link-09",
+          "page": 0,
+          "rect": [79.37, 485.059, 376.17, 497.764],
+          "kind": "other-pdf",
+          "target": "01_cad_plan_8_layers.pdf",
+          "check": "outside-file",
+          "style": "/Border [0 0 0] /H /N"
+        },
+        {
+          "nm": "lc04-link-10",
+          "page": 0,
+          "rect": [79.37, 462.382, 424.46, 475.087],
+          "kind": "other-pdf-missing",
+          "target": "missing_sheet_M-201.pdf",
+          "check": "outside-file",
+          "style": "/BS << /W 2 /S /S >> /C [0.5 0 0.5] /H /I"
+        },
+        {
+          "nm": "lc04-link-11",
+          "page": 0,
+          "rect": [79.37, 439.705, 336.258, 452.409],
+          "kind": "launch",
+          "target": "01_cad_plan_8_layers.pdf",
+          "check": "outside-file",
+          "style": "/Border [0 0 1] /C [0 0 1] /H /I"
+        },
+        {
+          "nm": "lc04-link-12",
+          "page": 0,
+          "rect": [79.37, 417.028, 299.08, 429.732],
+          "kind": "javascript",
+          "target": null,
+          "check": "ok",
+          "style": "/BS << /W 1 /S /D /D [3 2] >> /C [1 0 0] /H /O"
+        },
+        {
+          "nm": "lc04-link-13",
+          "page": 0,
+          "rect": [79.37, 394.35, 365.663, 407.055],
+          "kind": "broken-named",
+          "target": "no-such-destination",
+          "check": "missing-destination",
+          "style": "/BS << /W 1.5 /S /U >> /C [0 0.5 0] /H /P"
+        },
+        {
+          "nm": "lc04-link-14",
+          "page": 0,
+          "rect": [79.37, 371.673, 282.337, 384.378],
+          "kind": "broken-page",
+          "target": 7,
+          "check": "missing-page",
+          "style": "/Border [0 0 0] /H /N"
+        },
+        {
+          "nm": "lc04-link-15",
+          "page": 0,
+          "rect": [79.37, 348.996, 251.496, 361.701],
+          "kind": "no-action",
+          "target": null,
+          "check": "no-action",
+          "style": "/BS << /W 2 /S /S >> /C [0.5 0 0.5] /H /I"
+        },
+        {
+          "nm": "lc04-back-26",
+          "page": 1,
+          "rect": [56.693, 62.362, 255.118, 90.709],
+          "kind": "page-fit",
+          "target": 0,
+          "check": "ok",
+          "style": "/Border [0 0 1] /C [0 0 1] /H /I"
+        },
+        {
+          "nm": "lc04-back-35",
+          "page": 2,
+          "rect": [56.693, 62.362, 255.118, 90.709],
+          "kind": "page-fit",
+          "target": 0,
+          "check": "ok",
+          "style": "/Border [0 0 1] /C [0 0 1] /H /I"
+        }
+      ],
+      "addresses": [
+        "https://example.com/specs/rev-b",
+        "www.example.org/drawings",
+        "checker@example.com",
+        "http://example.net/standards?id=42"
+      ],
+      "note": "No layers. Sheet 1 lists 15 links (page targets of every fit, named destinations in both forms, web, email, another PDF, a missing PDF, Launch, JavaScript, two broken ones and one with no action) in five border and highlight styles, and plain-text addresses for auto-link. Sheet 2 has markups partly and wholly outside the page; sheet 3 has a crop box 20 mm smaller than its media box and a note between the two.",
+      "size": 10583
+    },
+    {
+      "file": "05_encrypted_layers.pdf",
+      "title": "The 12-layer plan, encrypted with AES-128 (password to open: layers-open)",
+      "pages": 1,
+      "width": 1683.7795275590554,
+      "height": 1190.5511811023623,
+      "password": { "user": "layers-open", "owner": "layers-owner" },
+      "layers": [
+        {
+          "key": "grid",
+          "name": "Grid",
+          "id": 9,
+          "on": true,
+          "draws": "Structural grid lines and grid bubbles A–I, 1–5"
+        },
+        {
+          "key": "walls",
+          "name": "Walls",
+          "id": 10,
+          "on": true,
+          "draws": "Outer and inner walls (double lines)"
+        },
+        {
+          "key": "piping",
+          "name": "Piping",
+          "id": 11,
+          "on": true,
+          "draws": "Pipe supports (brown squares)"
+        },
+        {
+          "key": "hot",
+          "name": "Hot water",
+          "id": 12,
+          "on": true,
+          "parent": "piping",
+          "draws": "Hot water run (red)"
+        },
+        {
+          "key": "cold",
+          "name": "Cold water",
+          "id": 13,
+          "on": true,
+          "parent": "piping",
+          "draws": "Cold water run (blue)"
+        },
+        {
+          "key": "elec",
+          "name": "Electrical",
+          "id": 14,
+          "on": true,
+          "draws": "Distribution board (orange box)"
+        },
+        {
+          "key": "light",
+          "name": "Lighting",
+          "id": 15,
+          "on": true,
+          "parent": "elec",
+          "draws": "Light fittings (circles with a cross)"
+        },
+        {
+          "key": "power",
+          "name": "Power",
+          "id": 16,
+          "on": true,
+          "parent": "elec",
+          "draws": "Sockets (magenta)"
+        },
+        { "key": "text", "name": "Text", "id": 17, "on": true, "draws": "Room names (real text)" },
+        {
+          "key": "dims",
+          "name": "Dimensions",
+          "id": 18,
+          "on": true,
+          "draws": "Dimension lines and values (green)"
+        },
+        {
+          "key": "vports",
+          "name": "Viewport frames (no print)",
+          "id": 19,
+          "on": true,
+          "print": "never",
+          "draws": "Dashed viewport frame and its label; never printed (/Usage /Print /PrintState /OFF)"
+        },
+        {
+          "key": "title",
+          "name": "Title block (locked)",
+          "id": 20,
+          "on": true,
+          "locked": true,
+          "draws": "Sheet border, zone grid and title block; its switch is locked (/D /Locked)"
+        }
+      ],
+      "probes": [
+        { "layer": "grid", "at": [1373.386, 1121.102], "color": [0.55, 0.55, 0.55] },
+        { "layer": "walls", "at": [1373.386, 1102.677], "color": [0, 0, 0] },
+        { "layer": "piping", "at": [1373.386, 1084.252], "color": [0.55, 0.3, 0.1] },
+        { "layer": "hot", "at": [1384.724, 1065.827], "color": [0.85, 0.1, 0.1] },
+        { "layer": "cold", "at": [1384.724, 1047.402], "color": [0.1, 0.3, 0.9] },
+        { "layer": "elec", "at": [1373.386, 1028.976], "color": [0.95, 0.55, 0] },
+        { "layer": "light", "at": [1384.724, 1010.551], "color": [0.7, 0.6, 0] },
+        { "layer": "power", "at": [1384.724, 992.126], "color": [0.8, 0, 0.6] },
+        { "layer": "text", "at": [1373.386, 973.701], "color": [0, 0.4, 0.4] },
+        { "layer": "dims", "at": [1373.386, 955.276], "color": [0, 0.6, 0.2] },
+        { "layer": "vports", "at": [1373.386, 936.85], "color": [0, 0.7, 0.8] },
+        { "layer": "title", "at": [1373.386, 918.425], "color": [0.25, 0.25, 0.25] },
+        { "layer": "", "at": [1373.386, 900], "color": [0, 0, 0] }
+      ],
+      "markups": [],
+      "links": [],
+      "addresses": [],
+      "note": "Standard security handler V 4 R 4, AESV2, every permission granted. The layer names in /OCProperties are encrypted strings, so a layer copy must re-encrypt what it writes (or keep the object number, whose key it was written with).",
+      "size": 10669
+    }
+  ],
+  "atTestTime": [
+    {
+      "file": "06_layered_contract_500_pages.pdf",
+      "title": "500-page layered contract (Body text, Redlines, Signature blocks, a never-print Draft watermark)",
+      "how": "layeredContractPath() in e2e/fixtures/layer-corpus/index.ts"
+    },
+    {
+      "file": "07_large_layered_drawing_60mb.pdf",
+      "title": "A0 drawing, about 60 MB: the 12-layer plan, a Survey raster layer and a dense Services layer",
+      "how": "bigDrawingPath() in e2e/fixtures/layer-corpus/index.ts"
+    }
+  ]
+}
