@@ -9,7 +9,7 @@ import { expect, test } from './support/fixtures.ts';
 // tab whose first save is a Save As.
 
 const tabs = (page: Page) => page.getByRole('tablist', { name: 'Open documents' }).getByRole('tab');
-const dialog = (page: Page) => page.getByRole('dialog', { name: 'Create Blank PDF' });
+const dialog = (page: Page) => page.getByRole('dialog', { name: 'New PDF' });
 const activeId = async (page: Page) => (await cap(page, 'view', 'activeDocId')) as string;
 const sizes = async (page: Page) =>
   ((await cap(page, 'pages', 'info', await activeId(page))) as { w: number; h: number }[]).map(

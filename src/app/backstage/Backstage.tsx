@@ -8,6 +8,7 @@ import { commandLabelKey } from '../commandLabels';
 import { COMMANDS, type CommandDef } from '../commands';
 import { ribbonLayout } from '../ribbon/layout';
 import { RecentList } from '../../features/recent/RecentList';
+import { TemplateGallery } from '../../features/pages/TemplateGallery';
 import { AppearanceSection } from '../../features/settings/AppearanceSection';
 import { LocalData } from '../../features/settings/LocalData';
 import { StartupSection } from '../../features/settings/StartupSection';
@@ -207,6 +208,13 @@ export function Backstage({ open, section: initial, onOpenChange }: BackstagePro
                   ))}
                 </div>
               )}
+              {section.id === 'file.new' ? (
+                <TemplateGallery
+                  onPicked={() => {
+                    onOpenChange(false);
+                  }}
+                />
+              ) : null}
             </section>
           ) : null}
         </RadixDialog.Content>

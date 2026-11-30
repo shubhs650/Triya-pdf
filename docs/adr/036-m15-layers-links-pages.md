@@ -185,6 +185,55 @@ What Triya PDF has today:
   pasting a spreadsheet range as a table markup (later), office templates, blend modes and
   anchor offsets in Import as layer.
 
+## Amendment 1 — S35: layers (M15-01, 2026-11-30)
+
+- **Status:** **Proposed.** Waits on the owner's check of the pack in Adobe Acrobat Reader, the
+  second desktop PDF editor and the Chrome or Edge viewer (the M15-01 owner gate). M15-03 and
+  M15-05 build on it after that.
+- **Evidence:** [spikes/s35-layers/RESULTS.md](../../spikes/s35-layers/RESULTS.md), the pack
+  `Synthetic PDF Corpus/layers/interop/S35_1` … `S35_5`, the checklist
+  [OWNER-CHECK.md](../../spikes/s35-layers/OWNER-CHECK.md), and 10 tests in
+  `spikes/s35-layers/s35.test.ts`. The layer corpus is in `Synthetic PDF Corpus/layers/`
+  (`npm run corpus:layers`), with a 500-page layered contract and a 61.5 MB layered drawing made at
+  test time.
+
+**Findings.** PDFium (the app's screen and print, and the Chrome and Edge viewer) ignores a
+markup's `/OC` and hides only marked content; `/OC` on an appearance form is honoured by none of
+PDFium, pdf.js and Poppler. With `/OC` on the markup and its appearance content wrapped in
+`/OC /name BDC … EMC`, all 56 markups of the pack follow their layer on screen and in print in all
+three, and a Ctrl+S by Triya PDF, a full rewrite by PDFium and a rewrite by another program keep
+`/OC`, the wrapped appearances, the layers and `/Order`. PDFium decides a group that has
+`/Usage /View` by its usage, not `/D`. Poppler ignores `/AS` (it shows print-only layers on
+screen). A sub-layer's own group does not hide with its parent in any of the three; an `/OCMD`
+with `/P /AllOn` does. The app's annotation tiles draw markups on layers that are off.
+
+**Decisions (D-80 and D-81 detail):**
+
+1. **A markup on a layer** carries `/OC` (and so does its pop-up), and every appearance stream it
+   has (`/N`, `/R`, `/D`) is wrapped in `/OC /TriyaL BDC … EMC` with the layer in the stream's
+   `/Resources /Properties`. The app wraps again whenever it regenerates an appearance.
+2. **Markup layers** are groups (`/Intent /View`) listed in `/OCGs`, under one heading in
+   `/D /Order` (an array that starts with the heading's label), after the drawing's layers. A
+   markup on a sub-layer points to an `/OCMD` (`/OCGs [parent child] /P /AllOn`). Off layers go in
+   `/OFF`, locked ones in `/Locked`. A never-print layer has `/Usage /Print /PrintState /OFF` only,
+   with a print event in `/AS`.
+3. **Triya PDF hides markups by layer itself** on screen and in print, never relying on PDFium.
+4. **Drawing layer switches** are drawn from one view copy per document in the Render worker,
+   shared with Thin Lines (it replaces Thin Lines' own copy): the document's bytes already on the
+   WASM heap, PDFium's incremental section only after page content changed in place, and a layer
+   patch when a layer differs from the file's default, opened with `FPDF_LoadCustomDocument`.
+   Comments keep coming from the document.
+5. **The layer patch** rewrites `/D` (BaseState ON, ON and OFF lists), drops `/AS`, drops `/View`
+   from the `/Usage` of every switched group, hides a parent's sub-layers with it, keeps `/Encrypt`
+   and `/ID`, and works on encrypted files (strings encrypted with each object's key). It replaces
+   `layerCopy.ts`'s patch, which the comparison then shares.
+6. **Print and Export Print-Ready PDF** use a print copy built in the Work worker: each switched
+   group gets `/Usage /Print /PrintState` from its shown state, and never-print layers stay out.
+   **Save as file's default** writes `/D` only and keeps `/Usage` and `/AS`.
+7. **Cost**, measured: a copy opens in 5 ms on the 500-page contract and 34 ms on the 61.5 MB
+   drawing; the WASM heap grows 49 MB on that drawing against 129 MB for a second whole buffer.
+   After page content changes, PDFium's section costs 1.8 s on 61.5 MB, once per change.
+
 ## Amendment 2 — S36: page content and page labels (M15-02, 2026-11-30)
 
 - **Status:** **Proposed, waiting on the owner's check** (the M15-02 owner gate before M15-10,

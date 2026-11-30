@@ -492,7 +492,7 @@
     "nav": "File menu",
     "back": "Back to the document",
     "section": {
-      "new": "Create a blank PDF of the page size you choose, or a PDF of JPG and PNG images, one per page. It opens in its own tab.",
+      "new": "Create a blank PDF or one from an engineering template, of the page size you choose, or a PDF of JPG and PNG images, one per page. It opens in its own tab.",
       "open": "Open a PDF from your computer. Files never leave this device.",
       "recent": "Files you opened recently on this device.",
       "save": "Save changes to the original file (incremental save).",
@@ -2999,8 +2999,8 @@
     "fileNameOne": "{{base}}.pdf"
   },
   "blank": {
-    "title": "Create Blank PDF",
-    "description": "Creates a new document with empty pages, in its own tab. Save it to choose where it goes.",
+    "title": "New PDF",
+    "description": "Creates a new document of blank or template pages, in its own tab. Save it to choose where it goes.",
     "size": "Page size",
     "paper": {
       "a4": "A4 (210 × 297 mm)",
@@ -3028,9 +3028,56 @@
     },
     "confirm": "Create",
     "cancel": "Cancel",
-    "creating": "Creating the blank PDF…",
-    "failed": "The blank PDF could not be created.",
-    "fileName": "Untitled {{n}}.pdf"
+    "creating": "Creating the new PDF…",
+    "failed": "The new PDF could not be created.",
+    "fileName": "Untitled {{n}}.pdf",
+    "template": {
+      "label": "Template",
+      "kind": {
+        "blank": "Blank",
+        "square": "Square grid",
+        "dot": "Dot grid",
+        "engineering": "Engineering paper",
+        "isometric": "Isometric grid",
+        "sketch": "Sketch sheet"
+      },
+      "detail": {
+        "blank": "Empty pages",
+        "square": "Thin lines in squares",
+        "dot": "A dot on every crossing",
+        "engineering": "A heavy line every five squares",
+        "isometric": "Lines at 30° and upright",
+        "sketch": "A frame and a title block to fill in"
+      },
+      "spacing": {
+        "label": "Grid spacing",
+        "mm5": "5 mm",
+        "mm10": "10 mm",
+        "in025": "¼ in",
+        "mm2": "2 mm squares, heavy every 10 mm",
+        "in02": "0.2 in squares, heavy every inch"
+      },
+      "titleBlock": {
+        "label": "Title block",
+        "side": "Down the right side",
+        "bottom": "Across the bottom"
+      },
+      "field": {
+        "project": "Project",
+        "title": "Title",
+        "drawnBy": "Drawn by",
+        "date": "Date",
+        "scale": "Scale",
+        "revision": "Revision",
+        "sheet": "Sheet"
+      },
+      "sheetOf": "{{n}} of {{total}}",
+      "error": {
+        "small": "A sketch sheet needs pages at least {{min}} {{unit}} on each side."
+      },
+      "gallery": "Templates",
+      "galleryHint": "Start from engineering paper: grids, an isometric grid or a sketch sheet with a title block."
+    }
   },
   "tables": {
     "express": {

@@ -39,6 +39,9 @@
   --color-sheet-head-line: #c8ccd2;
   --color-sheet-head-text: #334155;
   --color-sheet-muted: #475569;
+  /* File › New templates (M15-13): the PDF's own grid colours, on white paper in every theme. */
+  --color-template-minor: #adbfd1;
+  --color-template-major: #6b8499;
   --color-sheet-picture: #f1f5f9;
   --color-sheet-mark: #2563eb;
   --color-sheet-mark-strong: #1d4ed8;
@@ -307,6 +310,8 @@
   --color-sheet-head-line: #c8ccd2;
   --color-sheet-head-text: #334155;
   --color-sheet-muted: #475569;
+  --color-template-minor: #adbfd1;
+  --color-template-major: #6b8499;
   --color-sheet-picture: #f1f5f9;
   --color-sheet-mark: #2563eb;
   --color-sheet-mark-strong: #1d4ed8;
@@ -398,6 +403,8 @@
     --color-sheet-head-line: #c8ccd2;
     --color-sheet-head-text: #334155;
     --color-sheet-muted: #475569;
+    --color-template-minor: #adbfd1;
+    --color-template-major: #6b8499;
     --color-sheet-picture: #f1f5f9;
     --color-sheet-mark: #2563eb;
     --color-sheet-mark-strong: #1d4ed8;
@@ -596,6 +603,8 @@
     --color-sheet-head-line: CanvasText;
     --color-sheet-head-text: CanvasText;
     --color-sheet-muted: CanvasText;
+    --color-template-minor: GrayText;
+    --color-template-major: CanvasText;
     --color-sheet-picture: Canvas;
     --color-sheet-mark: Highlight;
     --color-sheet-mark-strong: Highlight;
