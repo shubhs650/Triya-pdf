@@ -4544,6 +4544,35 @@ textarea.form-field {
   pointer-events: none;
 }
 
+/* What takes the click that selects a measurement (MeasureHitArea.tsx): its lines,
+   arcs, symbol, fill and caption, transparent, as the sheet shows them. */
+.measure-hit {
+  position: absolute;
+  inset: var(--space-0);
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.measure-hit-stroke {
+  fill: none;
+  stroke: transparent;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: stroke;
+}
+
+.measure-hit-fill {
+  fill: transparent;
+  stroke: transparent;
+  pointer-events: fill;
+}
+
+circle.measure-hit-fill {
+  pointer-events: all;
+}
+
 .selected-measure-caption {
   position: absolute;
   font-family: var(--font-family);
