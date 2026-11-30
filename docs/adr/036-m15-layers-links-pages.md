@@ -221,9 +221,9 @@ with `/P /AllOn` does. The app's annotation tiles draw markups on layers that ar
 
 ## Amendment 2 — S36: page content and page labels (M15-02, 2026-11-30)
 
-- **Status:** **Proposed, waiting on the owner's check** (the M15-02 owner gate before M15-10,
-  M15-11 and M15-12). He opens the four pack files in Adobe Acrobat Reader, the second desktop
-  editor and the Chrome or Edge viewer.
+- **Status:** **Accepted** on 2026-11-30 after the owner's check (the M15-02 owner gate before
+  M15-10, M15-11 and M15-12): the four pack files were checked in Adobe Acrobat Reader, the second
+  desktop editor and the Chrome or Edge viewer, all correct with no errors.
 - **Evidence:** [spikes/s36-page-content/RESULTS.md](../../spikes/s36-page-content/RESULTS.md),
   the packs `Synthetic PDF Corpus/pages/interop/S36_*.pdf`, the checklist
   [OWNER-CHECK.md](../../spikes/s36-page-content/OWNER-CHECK.md), and 13 tests in
