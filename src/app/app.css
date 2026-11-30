@@ -6331,6 +6331,144 @@ circle.measure-hit-fill {
   }
 }
 
+/* Page Marks (M15-12): settings beside a live preview of the first page the marks go on. */
+.ui-dialog.marks-dialog {
+  width: min(860px, calc(100vw - 2 * var(--space-6)));
+  max-width: none;
+}
+
+.marks-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-4) var(--space-6);
+  align-items: start;
+}
+
+.marks-fields {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.marks-fields fieldset {
+  display: grid;
+  gap: var(--space-3);
+  margin: var(--space-0);
+  padding: var(--space-0);
+  border: none;
+  min-width: 0;
+}
+
+.marks-kinds {
+  grid-auto-flow: column;
+  justify-content: start;
+  align-items: center;
+}
+
+.marks-kinds > legend {
+  margin-block-end: var(--space-2);
+}
+
+.marks-kind {
+  display: inline-flex;
+  gap: var(--space-2);
+  align-items: center;
+  margin-inline-end: var(--space-4);
+}
+
+.marks-kind-has {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-s);
+}
+
+.marks-spot-grid,
+.marks-style-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.marks-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: end;
+}
+
+.marks-row > .ui-field {
+  flex: 1 1 10rem;
+  min-width: 0;
+}
+
+.marks-inline {
+  grid-auto-flow: column;
+  justify-content: start;
+  align-items: center;
+}
+
+.marks-fields .ui-field-input {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.marks-image-name {
+  align-self: center;
+  max-width: 14rem;
+  overflow: hidden;
+  color: var(--color-text-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.marks-preview {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  margin: var(--space-0);
+  position: sticky;
+  top: 0;
+}
+
+.marks-preview-page {
+  position: relative;
+  overflow: hidden;
+}
+
+.marks-preview-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* Marks shown as they will be drawn; a print-only mark is dashed round (not shown on screen). */
+.marks-preview-item {
+  position: absolute;
+  line-height: 1.18;
+  white-space: pre;
+}
+
+.marks-preview--print .marks-preview-item {
+  outline: 1px dashed var(--color-accent);
+}
+
+.marks-preview-caption {
+  max-width: 260px;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-s);
+  text-align: center;
+}
+
+@media (max-width: 720px) {
+  .marks-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .marks-spot-grid,
+  .marks-style-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 /* The Crop Tool (M11-08·O9): the page takes the pointer; outside the area drawn is shaded. */
 .crop-area-layer {
   position: absolute;

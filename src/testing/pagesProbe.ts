@@ -2,6 +2,7 @@
 import { runPageOp, pagesBusy, pagesStore } from '../features/pages/pageOps';
 import { selectionOf } from '../features/pages/selection';
 import { currentSheets } from '../features/sheets/sheetStore';
+import { readStoredMarks } from '../features/pageMarks/pageMarksStore';
 import { hostStore, renderEngine } from '../features/view/host';
 import type { PageOp } from '../engine/renderApi';
 import { msg } from '../i18n';
@@ -57,6 +58,16 @@ export function registerPagesProbe(hook: TestHook): void {
     },
     /** Each page's sheet number and title as read now (M15-10, D-86). */
     sheets: (docId: string) => currentSheets(docId),
+    /** The page marks stored in the document as read now (M15-12, D-86). */
+    marks: async (docId: string) => (await readStoredMarks(docId)).sets,
+    /** One page's text as PDFium reads it (page marks are page content, M15-12). */
+    text: async (docId: string, pageIndex: number) => {
+      const doc = hostStore.getState().registry?.getStore().getState().core.documents[
+        docId
+      ]?.document;
+      if (!doc) throw new Error('no document');
+      return renderEngine().engine.extractText(doc, [pageIndex]).toPromise();
+    },
     /** A page operation as the commands run it (perf scenarios). */
     run: (docId: string, op: PageOp) => runPageOp(docId, op, msg('pages.rotating')),
   };

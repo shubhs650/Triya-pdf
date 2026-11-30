@@ -49,6 +49,10 @@ import { previewOf } from './work/crsTemplate/previewCache';
 import { workbookKind } from './work/crsTemplate/kind';
 import { readPageLabels } from './work/pageLabels';
 import { readBoxText, readSheetNames, writeSheetNames, type BoxRead } from './work/sheetNames';
+import { decodeImage, imagePng, readMarks, writeMarks, type DecodedImage } from './work/pageMarks';
+import { Edit } from './work/pageContent/edit';
+import { pdfDate } from '../model/sheetNames';
+import type { MarkKind } from '../model/pageMarks';
 import { readTemplateFile, writeTemplateFile } from '../model/crs/templateFile';
 import { buildGrid, DENSE_BYTES, DENSE_SEGMENTS, thin } from '../model/snapIndex';
 import { OxideHost, webLoader } from './work/oxide';
@@ -1110,6 +1114,59 @@ serve<WorkApi>(self, {
         throw new RpcError('sheets-stale', 'The page count changed since the names were made');
       const r = await writeSheetNames(await liveReader(docId), names);
       return new Transfer(r, [...new Set(r.objects.map((o) => o.bytes.buffer as ArrayBuffer))]);
+    }),
+
+  // Page Marks (M15-12, D-86): read from and written on the current bytes.
+  readPageMarks: ({ docId }, ctx) =>
+    scheduler.run('interactive', ctx.signal, async () => {
+      await docs.get(docId);
+      const e = new Edit(await liveReader(docId));
+      const m = await readMarks(e);
+      const images: Partial<Record<MarkKind, ArrayBuffer>> = {};
+      const transfer: ArrayBuffer[] = [];
+      for (const s of m?.sets ?? []) {
+        if (s.image?.ref == null) continue;
+        const png = await imagePng(e, s.image.ref).catch(() => null);
+        if (!png) continue;
+        const buf = png.slice().buffer;
+        images[s.kind] = buf;
+        transfer.push(buf);
+      }
+      return new Transfer(
+        { sets: m?.sets ?? [], date: m?.date ?? '', file: m?.file ?? '', images },
+        transfer,
+      );
+    }),
+
+  writePageMarks: ({ docId, sets, words, images, refresh }, ctx) =>
+    scheduler.run('interactive', ctx.signal, async (slice) => {
+      if (!mod) throw new RpcError('not-initialized', 'The work worker is not initialized');
+      const { doc } = await docs.get(docId);
+      requireCapability(securityOf(mod, docPtrOf(need(), doc.id)), 'modify'); // rule 9
+      const decoded: Partial<Record<MarkKind, DecodedImage>> = {};
+      for (const [kind, bytes] of Object.entries(images) as [MarkKind, ArrayBuffer][]) {
+        try {
+          decoded[kind] = await decodeImage(bytes);
+        } catch {
+          throw new RpcError('marks-image', 'The image could not be read');
+        }
+      }
+      const reader = await liveReader(docId);
+      const sheets = (await readSheetNames(reader, doc.pageCount)).map((s) => s.number);
+      const e = new Edit(reader);
+      const r = await writeMarks(
+        e,
+        faces,
+        { sets, words, images: decoded, refresh, sheets, now: pdfDate(new Date()) },
+        slice,
+        (p) => {
+          ctx.progress(p);
+        },
+      );
+      const objects = e.objects();
+      return new Transfer({ objects, firstNew: e.firstNew, pages: r.pages }, [
+        ...new Set(objects.map((o) => o.bytes.buffer as ArrayBuffer)),
+      ]);
     }),
 
   // Read from the title block (M15-10): the text in the boxes, page by page.

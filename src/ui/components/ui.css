@@ -136,8 +136,8 @@
   font-size: var(--font-size-m);
 }
 
-/* A menu opened from a dialog (Combine Files' Add Open Document) sits above the dialog. */
-.ui-menu.ui-menu--in-dialog {
+/* A menu opened from inside a dialog (e.g. Page Marks › Insert Field) sits above it. */
+.ui-menu.ui-menu-in-dialog {
   z-index: var(--z-popover);
 }
 

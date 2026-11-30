@@ -67,6 +67,8 @@ import type { PageTables } from '../workers/work/tables/detect';
 import type { TemplateRequest } from '../workers/work/template';
 import type { PageBox, SheetName, Size } from '../model/sheetNames';
 import type { BoxRead } from '../workers/work/sheetNames';
+import type { MarkKind, MarkSet } from '../model/pageMarks';
+import type { MarkWords } from '../workers/work/pageMarks';
 import type { LinkCheck } from '../workers/work/linkCheck';
 import type { PageAddresses } from '../workers/work/linkAddresses';
 import type { TableExportResult, TableFormat, TablePackaging } from '../workers/work/tables/job';
@@ -534,6 +536,33 @@ export interface WorkApi {
   readSheetBoxes: MethodSpec<
     { docId: string; pages: number[]; from: Size; numberBox: PageBox; titleBox: PageBox | null },
     { pages: BoxRead[] },
+    { done: number; total: number }
+  >;
+  /**
+   * Page Marks (M15-12, D-86): the document's marks as stored in its Triya
+   * data, read from the current state (live section synced first), with a
+   * PNG of each stored image for the dialog's preview.
+   */
+  readPageMarks: MethodSpec<
+    { docId: string },
+    { sets: MarkSet[]; date: string; file: string; images: Partial<Record<MarkKind, ArrayBuffer>> }
+  >;
+  /**
+   * The objects that give the document `sets` (a kind left out is removed),
+   * for the Render worker's `pagesApply` (capability modify). `images`: newly
+   * picked JPG or PNG files by kind. `refresh`: take today's date and the file
+   * name now (else the stored ones). `pages`: the pages whose drawing changed.
+   * Cancellable between pages.
+   */
+  writePageMarks: MethodSpec<
+    {
+      docId: string;
+      sets: MarkSet[];
+      words: MarkWords;
+      images: Partial<Record<MarkKind, ArrayBuffer>>;
+      refresh: boolean;
+    },
+    { objects: TransferObject[]; firstNew: number; pages: number[] },
     { done: number; total: number }
   >;
   /** Form facts EmbedPDF doesn't give: /Tabs per page, /DV per field (M2-14). */
