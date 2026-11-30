@@ -166,7 +166,7 @@ test('from our JSON export, by keyboard: shifted a page; a newer version is refu
   const id = await open(page, simplePdf(2));
   // A newer version first: refused with a message.
   const newer = JSON.parse(json.toString('utf8')) as { version: number };
-  newer.version = 3;
+  newer.version = 4;
   await stubPicker(page, 'newer.json', Buffer.from(JSON.stringify(newer)), 'application/json');
   await page.getByRole('tab', { name: 'Comment' }).click();
   const button = commentBar(page).getByRole('button', { name: 'Import Comments' });
