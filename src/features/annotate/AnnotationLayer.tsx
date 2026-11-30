@@ -28,6 +28,7 @@ import { pressComment, type PageGeometry } from './textPointer';
 import { isTextMarkup } from './pointerModes';
 import { annotationCapability } from './selection';
 import { SelectedMeasure } from '../measure/SelectedMeasure';
+import { MeasureHitArea } from '../measure/MeasureHitArea';
 import { withFileMeta } from '../measure/measurements';
 import { isSummary } from '../measure/summary/summary';
 import { SummaryPreview } from '../measure/summary/SummaryPreview';
@@ -53,6 +54,7 @@ function Body({
   isSelected,
   geometry,
   movable,
+  onSelect,
   children,
 }: {
   documentId: string;
@@ -61,6 +63,8 @@ function Body({
   geometry: PageGeometry;
   /** A press and drag would move it: the move cursor (M11-06, D-51). */
   movable: boolean;
+  /** The plugin's selection of it (a click on what MeasureHitArea draws). */
+  onSelect: (e: PointerEvent) => void;
   children: ReactNode;
 }) {
   const text = annotation.type === PdfAnnotationSubtype.FREETEXT;
@@ -72,9 +76,9 @@ function Body({
   // selected, not by the plugin's image of it (app.css).
   const shown = isSelected ? withFileMeta(documentId, annotation) : annotation;
   // (A Stamp read from a file is one too, by its Triya data: its plugin image stays hidden.)
-  const curve = isMeasureCurve(
-    annotation.type === PdfAnnotationSubtype.STAMP ? withFileMeta(documentId, annotation) : shown,
-  );
+  const read =
+    annotation.type === PdfAnnotationSubtype.STAMP ? withFileMeta(documentId, annotation) : shown;
+  const curve = isMeasureCurve(read);
   // A text comment in a library font (M11-07, D-52): its editor draws that face.
   const lib = text ? libraryFamily(readLibraryFont(annotation)) : undefined;
   const font = lib?.group ? lib.id : undefined;
@@ -118,6 +122,16 @@ function Body({
       {/* A measurement Stamp has no plugin image at all (M14-07): the tiles and SelectedMeasure
           draw it, and 1,000 such images were made again on every change of the page. */}
       {curve ? null : children}
+      {/* A measurement selects on a click on anything the sheet shows of it: its lines,
+          symbol, fill and caption, not only the points the plugin hit-tests. */}
+      {isSelected || !reachable(documentId, annotation) ? null : (
+        <MeasureHitArea
+          documentId={documentId}
+          annotation={read}
+          scale={geometry.scale}
+          onSelect={onSelect}
+        />
+      )}
       {/* A selected measurement's caption and fill (M14-03): the plugin draws only its points. */}
       {isSelected ? <SelectedMeasure annotation={shown} scale={geometry.scale} /> : null}
     </div>
@@ -129,6 +143,18 @@ function isMeasureCurve(a: PdfAnnotationObject): boolean {
   if (a.type !== PdfAnnotationSubtype.STAMP) return false;
   const meta = metaOf(a);
   return !!meta && isStampTool(meta.tool);
+}
+
+/**
+ * Whether a click may pick the markup up now (the plugin's lock mode: with a
+ * drawing or measuring tool on, a press draws instead, pointerModes.ts).
+ */
+function reachable(docId: string, annotation: PdfAnnotationObject): boolean {
+  try {
+    return !!annotationCapability()?.forDocument(docId).isAnnotationInteractive(annotation);
+  } catch {
+    return false;
+  }
 }
 
 /**
@@ -147,7 +173,7 @@ function canMove(docId: string, annotation: PdfAnnotationObject): boolean {
 
 const bodyRenderer =
   (docId: string): CustomAnnotationRenderer<PdfAnnotationObject> =>
-  ({ annotation, children, isSelected, scale, rotation, pageWidth, pageHeight }) =>
+  ({ annotation, children, isSelected, scale, rotation, pageWidth, pageHeight, onSelect }) =>
     // Form fields: the field box (fieldDesign.tsx), which is empty unless fields
     // are designed; the form layer fills them (M2-14, M6-14).
     annotation.type === PdfAnnotationSubtype.WIDGET ? (
@@ -164,6 +190,7 @@ const bodyRenderer =
         isSelected={isSelected}
         geometry={{ scale, rotation, pageWidth, pageHeight }}
         movable={canMove(docId, annotation)}
+        onSelect={onSelect}
       >
         {children}
       </Body>
