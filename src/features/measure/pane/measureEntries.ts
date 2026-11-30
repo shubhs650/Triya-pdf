@@ -8,13 +8,20 @@ import type { PdfAnnotationObject } from '@embedpdf/models';
 import { createStore, useStore } from 'zustand';
 import { documentStore } from '../../../app/store/documentStore';
 import { format, t } from '../../../i18n';
-import { measureEntry, type MeasureEntry } from '../../../model/measureList';
+import {
+  measureEntry,
+  withoutHidden,
+  type GroupOptions,
+  type LeftOutByLayers,
+  type MeasureEntry,
+} from '../../../model/measureList';
 import { measurePoints } from '../../../model/measurement';
 import { ratioLabel, type Scale } from '../../../model/scale';
 import type { Box } from '../../../model/scaleViewport';
 import { samePick } from '../../../model/viewportEdit';
 import { annotationCapability } from '../../annotate/selection';
 import { goToPoint } from '../../view/controller';
+import { hiddenMarkupLayers, layerOfMarkup } from '../../layers/markupLayerStore';
 import { choiceFor, metaFor, toolOf, withFileMeta, type MeasureChoice } from '../measurements';
 import { entriesOf, mediaBoxOf, scaleStore } from '../scaleStore';
 import { rectOfBox } from '../viewports';
@@ -78,6 +85,24 @@ export function measureEntries(
     );
   }
   return out;
+}
+
+/**
+ * The measurements that count (M15-07, D-81): those on a layer the view hides
+ * leave the pane's list and totals, the summary table and the export; also
+ * what they took out on `o`'s pages (the pane's note).
+ */
+export function countedEntries(
+  docId: string,
+  objects: readonly PdfAnnotationObject[],
+  o: GroupOptions = {},
+): { entries: MeasureEntry[]; leftOut: LeftOutByLayers } {
+  return withoutHidden(
+    measureEntries(docId, objects),
+    (id) => layerOfMarkup(docId, id),
+    hiddenMarkupLayers(docId),
+    o,
+  );
 }
 
 /** A row's click or Enter: the page shows the measurement and selects it. */

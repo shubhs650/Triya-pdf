@@ -11,6 +11,7 @@ import { Circle16Regular } from '@fluentui/react-icons/svg/circle';
 import { Delete16Regular } from '@fluentui/react-icons/svg/delete';
 import { DismissCircle16Regular } from '@fluentui/react-icons/svg/dismiss-circle';
 import { Edit16Regular } from '@fluentui/react-icons/svg/edit';
+import { EyeOff16Regular } from '@fluentui/react-icons/svg/eye-off';
 import { LockClosed16Regular } from '@fluentui/react-icons/svg/lock-closed';
 import { Prohibited16Regular } from '@fluentui/react-icons/svg/prohibited';
 import { PdfAnnotationState, type PdfAnnotationObject } from '@embedpdf/models';
@@ -107,7 +108,7 @@ export function CommentRowView(p: RowProps) {
       <div
         {...common}
         aria-selected={false}
-        className={`comment-option${active}${selected}${row.last ? ' is-last' : ''}`}
+        className={`comment-option${active}${selected}${row.last ? ' is-last' : ''}${row.root.hidden ? ' is-on-hidden-layer' : ''}`}
         style={{
           ...style,
           ...cardColor(row.root.annot),
@@ -147,7 +148,8 @@ export function CommentRowView(p: RowProps) {
       {...common}
       aria-selected={p.selected}
       data-comment={c.id}
-      className={`comment-option is-first${active}${selected}${row.replies ? '' : ' is-last'}`}
+      data-hidden-layer={c.hidden ? true : undefined}
+      className={`comment-option is-first${active}${selected}${row.replies ? '' : ' is-last'}${c.hidden ? ' is-on-hidden-layer' : ''}`}
       style={{ ...style, ...cardColor(a) }}
     >
       <div className="comment-row comment-card">
@@ -166,6 +168,13 @@ export function CommentRowView(p: RowProps) {
             <span className="comment-card-lock" title={t('comments.locked')}>
               <LockClosed16Regular aria-hidden />
               <span className="ui-visually-hidden">{t('comments.locked')} </span>
+            </span>
+          ) : null}
+          {c.hidden ? (
+            // M15-07 (D-81): listed, dimmed, and said so.
+            <span className="comment-card-lock" title={t('comments.onHiddenLayer')}>
+              <EyeOff16Regular aria-hidden />
+              <span className="ui-visually-hidden">{t('comments.onHiddenLayer')} </span>
             </span>
           ) : null}
           <span className="comment-marks">

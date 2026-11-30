@@ -131,6 +131,7 @@ function CrsForm({ docId, initial }: { docId: string; initial: CrsOptions }) {
       snapshots: o.snapshots,
       format: o.format,
       measurements: o.measurements,
+      visibleOnly: o.visibleOnly,
     });
   };
 
@@ -343,6 +344,17 @@ function CrsForm({ docId, initial }: { docId: string; initial: CrsOptions }) {
             }}
           />
           {t('crs.includeMeasurements')}
+        </label>
+        <label className="scale-radio">
+          <input
+            type="checkbox"
+            checked={o.visibleOnly}
+            disabled={!!running}
+            onChange={(e) => {
+              set('visibleOnly', e.currentTarget.checked);
+            }}
+          />
+          {t('crs.visibleLayers')}
         </label>
         <fieldset className="scale-where">
           <legend className="ui-field-label">{t('crs.format')}</legend>

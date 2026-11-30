@@ -68,6 +68,8 @@ export interface CommentsToolbarProps {
   onNext: (() => void) | null;
   /** The current page (Current page only). */
   page: number;
+  /** The Layer filter's choices (M15-07); empty without markup layers. */
+  layers?: readonly { key: string; label: string }[];
 }
 
 const toggled = <T,>(list: readonly T[] | undefined, v: T, on: boolean): T[] => {
@@ -84,6 +86,7 @@ export function CommentsToolbar({
   onPrev,
   onNext,
   page,
+  layers = [],
 }: CommentsToolbarProps) {
   const { t } = useTranslation();
   const roving = useRovingToolbar(6);
@@ -181,6 +184,28 @@ export function CommentsToolbar({
             },
           })),
         },
+        ...(layers.length
+          ? [
+              {
+                // M15-07 (D-81): comments by markup layer; a layer takes in its sub-layers.
+                kind: 'submenu' as const,
+                id: 'show-layer',
+                label: t('comments.layer'),
+                entries: layers.map((l) => ({
+                  kind: 'checkbox' as const,
+                  id: `layer-${l.key || 'none'}`,
+                  label: l.label,
+                  checked: f.layers?.includes(l.key) ?? false,
+                  onCheckedChange: (on: boolean) => {
+                    const rest = { ...f };
+                    delete rest.layers;
+                    const next = toggled(f.layers, l.key, on);
+                    setFilter(next.length ? { ...rest, layers: next } : rest);
+                  },
+                })),
+              },
+            ]
+          : []),
         { kind: 'separator', id: 'show-sep' },
         {
           // M14-08 (Q34): measurements stay in the list; this hides or shows them.

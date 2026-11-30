@@ -37,9 +37,10 @@ import { isReplaying, joinStep, outsideHistory } from '../../annotate/historyJoi
 import { pageSize, showStatusToast } from '../../snapshot/snapshot';
 import { goToPoint } from '../../view/controller';
 import { capability, hostStore } from '../../view/host';
+import { onReaderLayerSwitch } from '../../layers/layerViewStore';
 import { TOOL_SUBJECT, toolOf, withFileMeta } from '../measurements';
 import { stagePageData } from '../pageData';
-import { measureEntries } from '../pane/measureEntries';
+import { countedEntries } from '../pane/measureEntries';
 import { loadScales, scaleStore } from '../scaleStore';
 import { metaCan } from '../../../app/store/capabilities';
 
@@ -87,10 +88,9 @@ export function rowsFor(
   scope: SummaryScope,
   page: number,
 ): string[][] {
-  const groups = groupMeasurements(
-    measureEntries(docId, objects),
-    scope === 'page' ? { page } : {},
-  );
+  // Measurements on hidden layers leave the table (M15-07, D-81).
+  const where = scope === 'page' ? { page } : {};
+  const groups = groupMeasurements(countedEntries(docId, objects, where).entries, where);
   return summaryRows(groups, words(scope, page), format);
 }
 
@@ -281,8 +281,14 @@ export function installSummaryKeeper(registry: PluginRegistry): () => void {
       if (p.vp !== d.vp || p.pages !== d.pages) schedule(registry, docId, 'outside');
     }
   });
+  // The reader showed or hid layers: measurements on hidden layers leave the
+  // table (M15-07, D-81), outside history (a view change, as a scale's).
+  const offLayers = onReaderLayerSwitch((docId) => {
+    schedule(registry, docId, 'outside');
+  });
   return () => {
     offEvents();
     offScales();
+    offLayers();
   };
 }

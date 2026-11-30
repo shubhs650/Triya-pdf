@@ -12,13 +12,17 @@ import { annotationCapability, useSelectedAnnotations } from '../selection';
 import { CommentList } from './CommentList';
 import { CommentsToolbar } from './CommentsToolbar';
 import {
+  NO_LAYER,
   findText,
   groupKeys,
   isFiltered,
   layoutComments,
+  onLayers,
   rootOf,
   type CommentFilter,
 } from './commentsModel';
+import { markupLayerInfo, useDocMarkup, useLayerReachVersion } from '../../layers/markupLayerStore';
+import { ancestry } from '../../../model/markupLayers';
 import {
   commentsFor,
   objectsOf,
@@ -54,7 +58,31 @@ export function CommentsPane() {
   const selected = useSelectedAnnotations(docId);
 
   const all = useMemo(() => (byUid ? objectsOf(byUid) : []), [byUid]);
-  const comments = useMemo(() => (byUid ? commentsFor(byUid) : []), [byUid]);
+  // Each comment's markup layer (M15-07): a hidden layer's are dimmed, the Layer filter.
+  const markup = useDocMarkup(docId);
+  const reach = useLayerReachVersion();
+  const comments = useMemo(
+    () => onLayers(byUid ? commentsFor(byUid) : [], docId ? markupLayerInfo(docId) : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [byUid, docId, markup, reach],
+  );
+  // The Layer filter's choices: every markup layer ("Markups › Review" for a sub-layer).
+  const layerChoices = useMemo(
+    () =>
+      markup.status === 'ready' && markup.tree.layers.length
+        ? [
+            ...markup.tree.layers.map((l) => ({
+              key: l.key,
+              label: ancestry(markup.tree, l.key)
+                .reverse()
+                .map((x) => x.name)
+                .join(' › '),
+            })),
+            { key: NO_LAYER, label: t('layers.noLayer') },
+          ]
+        : [],
+    [markup, t],
+  );
   const authors = useMemo(() => [...new Set(comments.map((c) => c.author))].sort(), [comments]);
   const types = useMemo(
     () => [...new Set(comments.map((c) => c.type))].sort((a, b) => a - b),
@@ -83,6 +111,18 @@ export function CommentsPane() {
     const byId = new Map(all.map((a) => [a.id, a]));
     return new Set(selected.map((a) => rootOf(a, byId)));
   }, [selected, all]);
+
+  // A filtered layer deleted (or merged away) leaves the filter.
+  useEffect(() => {
+    const picked = view?.filter.layers;
+    if (!docId || !view || !picked?.length || markup.status !== 'ready') return;
+    const keep = picked.filter((k) => layerChoices.some((c) => c.key === k));
+    if (keep.length !== picked.length) {
+      const rest = { ...view.filter };
+      delete rest.layers;
+      setView(docId, { filter: keep.length ? { ...rest, layers: keep } : rest });
+    }
+  }, [docId, view, markup.status, layerChoices]);
 
   // Current page only follows the page (M6-05).
   useEffect(() => {
@@ -120,13 +160,16 @@ export function CommentsPane() {
         authors={authors}
         types={types}
         groupKeys={groupKeys(layout)}
+        layers={layerChoices}
         onPrev={step(-1)}
         onNext={step(1)}
         page={page}
       />
       <OffPageFlag docId={docId} comments={comments} />
       <FindBox docId={docId} filter={view.filter} paneFocus={layout.rows.length === 0} />
-      {isFiltered(view.filter) ? <FilterChips docId={docId} view={view} /> : null}
+      {isFiltered(view.filter) ? (
+        <FilterChips docId={docId} view={view} layers={layerChoices} />
+      ) : null}
       {layout.rows.length > 0 ? (
         <CommentList
           docId={docId}
@@ -232,7 +275,15 @@ function FindBox({
 }
 
 /** The filters that are set, each removable, and Clear all (M6-05). */
-function FilterChips({ docId, view }: { docId: string; view: CommentsView }) {
+function FilterChips({
+  docId,
+  view,
+  layers,
+}: {
+  docId: string;
+  view: CommentsView;
+  layers: readonly { key: string; label: string }[];
+}) {
   const { t } = useTranslation();
   const f = view.filter;
   const chips: { key: string; label: string; clear: () => CommentFilter; page?: boolean }[] = [];
@@ -278,6 +329,19 @@ function FilterChips({ docId, view }: { docId: string; view: CommentsView }) {
           (f.statuses ?? []).filter((x) => x !== s),
         ),
     });
+  for (const k of f.layers ?? []) {
+    const name = layers.find((l) => l.key === k)?.label;
+    if (name === undefined) continue;
+    chips.push({
+      key: `l:${k}`,
+      label: t('comments.chip.layer', { name }),
+      clear: () =>
+        without(
+          'layers',
+          (f.layers ?? []).filter((x) => x !== k),
+        ),
+    });
+  }
   if (f.measurements === false)
     chips.push({
       key: 'measurements',

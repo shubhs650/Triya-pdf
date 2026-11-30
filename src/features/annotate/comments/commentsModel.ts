@@ -37,6 +37,33 @@ export interface Comment {
   /** What Find looks in (M6-05): contents, author, subject and every reply, lower case. */
   search: string;
   annot: PdfAnnotationObject;
+  /**
+   * The markup layer it is on and the layers that one is nested under (keys,
+   * M15-07); absent or empty: on no layer. Set by `onLayers`.
+   */
+  layers?: readonly string[];
+  /** On a layer the view hides: listed, dimmed (M15-07, D-81). */
+  hidden?: boolean;
+}
+
+/** Where each comment sits among the markup layers (M15-07): the app's view of them. */
+export interface LayerInfo {
+  /** The comment's layer and the layers above it (keys); empty: on no layer. */
+  layers(id: string): readonly string[];
+  /** On a layer the view hides. */
+  hidden(id: string): boolean;
+}
+
+/** The comments with their layers (M15-07); unchanged without layer info. */
+export function onLayers(
+  comments: readonly Comment[],
+  info: LayerInfo | null | undefined,
+): Comment[] {
+  if (!info) return [...comments];
+  return comments.map((c) => {
+    const layers = info.layers(c.id);
+    return layers.length ? { ...c, layers, hidden: info.hidden(c.id) } : c;
+  });
 }
 
 /** A comment: not a link/field/popup, and not a reply — unless its parent is gone. */
@@ -163,7 +190,15 @@ export interface CommentFilter {
   text?: string;
   /** false hides measurements (M14-08, Q34: they stay in the pane unless this is set). */
   measurements?: boolean;
+  /**
+   * The Layer filter (M15-07): markup layer keys, '' for "Not on a layer"; a
+   * layer takes in its sub-layers' comments.
+   */
+  layers?: readonly string[];
 }
+
+/** The '' entry of the Layer filter: comments on no markup layer. */
+export const NO_LAYER = '';
 
 export type CommentSort = 'page' | 'date' | 'author' | 'type';
 
@@ -223,6 +258,11 @@ export function matches(c: Comment, f: CommentFilter): boolean {
   if (f.pages && (c.page < f.pages[0] || c.page > f.pages[1])) return false;
   if (f.statuses?.length && !f.statuses.includes(c.status ?? 'none')) return false;
   if (f.measurements === false && c.measure) return false;
+  if (f.layers?.length) {
+    const on = c.layers ?? [];
+    const pick = f.layers;
+    if (on.length ? !on.some((k) => pick.includes(k)) : !pick.includes(NO_LAYER)) return false;
+  }
   if (f.text) {
     const words = findText(f.text).split(/\s+/u).filter(Boolean);
     if (!words.every((w) => c.search.includes(w))) return false;
@@ -238,6 +278,7 @@ export function isFiltered(f: CommentFilter): boolean {
     f.pages !== undefined ||
     (f.statuses?.length ?? 0) > 0 ||
     f.measurements === false ||
+    (f.layers?.length ?? 0) > 0 ||
     findText(f.text ?? '') !== ''
   );
 }

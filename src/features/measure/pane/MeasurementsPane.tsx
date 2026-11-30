@@ -27,8 +27,10 @@ import { useSelectedAnnotations } from '../../annotate/selection';
 import { countsOf, groupHasGaps, renumberGroup } from '../countGroups';
 import { countText, TOOL_SUBJECT } from '../measurements';
 import { loadScales, useScales } from '../scaleStore';
+import { useDocMarkup, useLayerReachVersion } from '../../layers/markupLayerStore';
+import { HiddenLayersNote } from './HiddenLayersNote';
 import {
-  measureEntries,
+  countedEntries,
   setPaneScope,
   showMeasurement,
   useMeasurePane,
@@ -60,14 +62,21 @@ export function MeasurementsPane() {
     if (docId) void loadScales(docId);
   }, [docId]);
 
-  // Values follow the markups and the page scales (both already in memory).
-  const entries = useMemo(
+  // What hides measurements: a layer shown or hidden, a markup moved to another layer.
+  const reach = useLayerReachVersion();
+  const markup = useDocMarkup(docId);
+
+  // Values follow the markups and the page scales (both already in memory);
+  // those on hidden layers leave the list and the totals (M15-07, D-81).
+  const counted = useMemo(
     () =>
       docId && byUid && scales && scales !== 'loading'
-        ? measureEntries(docId, objectsOf(byUid))
+        ? countedEntries(docId, objectsOf(byUid), scope === 'page' ? { page } : {})
         : null,
-    [docId, byUid, scales],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [docId, byUid, scales, scope, page, reach, markup],
   );
+  const entries = counted?.entries ?? null;
   const groups = useMemo(
     () => (entries ? groupMeasurements(entries, scope === 'page' ? { page } : {}) : []),
     [entries, scope, page],
@@ -95,13 +104,18 @@ export function MeasurementsPane() {
           </label>
         ))}
       </fieldset>
+      {counted ? <HiddenLayersNote docId={docId} leftOut={counted.leftOut} /> : null}
       {entries === null ? (
         <p className="pane-empty" role="status">
           {t('measurements.loading')}
         </p>
       ) : shown === 0 ? (
         <p className="pane-empty" data-pane-focus tabIndex={-1}>
-          {entries.length === 0 ? t('measurements.none') : t('measurements.noneOnPage')}
+          {counted?.leftOut.count
+            ? t('measurements.allHidden')
+            : entries.length === 0
+              ? t('measurements.none')
+              : t('measurements.noneOnPage')}
         </p>
       ) : (
         <MeasureList docId={docId} groups={groups} />
@@ -175,6 +189,9 @@ function AttachedNote({ docId }: { docId: string }) {
   const refreshing = useAttached((s) => !!s.refreshing[docId]);
   const byUid = useAnnotationMap(docId);
   const scales = useScales((s) => s.docs[docId]);
+  // Hidden layers leave the export too (M15-07): showing one may make it out of date.
+  const reach = useLayerReachVersion();
+  const markup = useDocMarkup(docId);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
     loadAttached(docId);
@@ -188,7 +205,7 @@ function AttachedNote({ docId }: { docId: string }) {
         ? currentStamp(docId, how.scope, how.pictures)
         : null,
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [docId, attached?.stamp, byUid, scales],
+    [docId, attached?.stamp, byUid, scales, reach, markup],
   );
   if (!attached) return null;
   const stale = now !== null && now !== attached.stamp;
