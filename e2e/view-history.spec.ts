@@ -133,6 +133,29 @@ test('one history for the window: tab switches and opened documents are steps', 
   await expect(back(page)).toBeDisabled();
 });
 
+test('a step left at once is kept where it was going, not half-way there', async ({ page }) => {
+  await openTwo(page);
+  await docTab(page, 'long.pdf').click();
+  await settled(page);
+  const zoom = bar(page).getByRole('textbox', { name: 'Zoom' });
+  const fit = await zoom.inputValue();
+  await goTo(page, 6); // long.pdf: 1 → 6
+  await zoom.fill('250');
+  await zoom.press('Enter');
+  await expect(zoom).toHaveValue('250%');
+  // Back to page 1 at the fit zoom: the zoom lands first, then the scroll. Another tab
+  // chosen before that records page 1 at the fit zoom, not page 1's number on page 6's spot.
+  await back(page).click();
+  await docTab(page, 'short.pdf').click();
+  await expect(docTab(page, 'short.pdf')).toHaveAttribute('aria-selected', 'true');
+  await back(page).click();
+  await expect(docTab(page, 'long.pdf')).toHaveAttribute('aria-selected', 'true');
+  await expect(zoom).toHaveValue(fit);
+  await page.waitForTimeout(800); // past the step's hold: nothing moves it again
+  await expect(pageBox(page)).toHaveValue('1');
+  await expect(zoom).toHaveValue(fit);
+});
+
 test('Enable Snapping: icon and words, by mouse and keyboard', async ({ page }) => {
   await page.goto('/');
   await drop(page, [{ name: 'snap.pdf', b64: b64(snapSheet()) }]);
@@ -221,6 +244,40 @@ test('the status bar fits at 1280 px; with less room, the view modes fold before
 
   await squeeze(page, null);
   await expect(bar(page)).toHaveAttribute('data-fold', '0');
+
+  // A part that comes and goes, like a save's words and Cancel: the bar folds while it
+  // is shown and unfolds once it is gone, at the same width (it used to stay folded).
+  const passing = async (stay: boolean): Promise<void> => {
+    await bar(page)
+      .locator('.status-bar-slot--start')
+      .evaluate((slot, keep) => {
+        const words = document.createElement('span');
+        words.id = 'e2e-passing-part';
+        words.style.whiteSpace = 'nowrap';
+        words.textContent = 'Saving… Cancel '.repeat(6);
+        slot.append(words);
+        // Gone again before the bar has drawn its fold: a save that takes one frame.
+        if (!keep)
+          requestAnimationFrame(() =>
+            requestAnimationFrame(() => {
+              words.remove();
+            }),
+          );
+      }, stay);
+  };
+  await passing(true);
+  await expect(bar(page)).toHaveAttribute('data-fold', /^[12]$/);
+  await expect(modes).toBeHidden();
+  await page.locator('#e2e-passing-part').evaluate((el) => {
+    el.remove();
+  });
+  await expect(bar(page)).toHaveAttribute('data-fold', '0');
+  await expect(modes).toBeVisible();
+  await expect(toggle.locator('.status-toggle-label')).toBeVisible();
+  await passing(false);
+  await expect(page.locator('#e2e-passing-part')).toHaveCount(0);
+  await expect(bar(page)).toHaveAttribute('data-fold', '0');
+  await expect(modes).toBeVisible();
 });
 
 test('a measured distance has an open arrow at each end (owner, 2026-11-24)', async ({ page }) => {

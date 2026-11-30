@@ -217,6 +217,7 @@ export function goToPage(index: number): void {
   const a = active();
   if (!a) return;
   stopKeepingPlace(); // a jump wins over a pane's kept place
+  placing = null;
   // The store first: paged modes hold scrolling to the store's page.
   documentStore.getState().setView(a.docId, { page: index });
   a.scroll.scrollToPage({ pageNumber: index + 1, behavior: 'instant' });
@@ -230,6 +231,7 @@ export function goToPoint(index: number, x: number, y: number, alignY = 30): voi
   const a = active();
   if (!a) return;
   stopKeepingPlace();
+  placing = null;
   documentStore.getState().setView(a.docId, { page: index });
   a.scroll.scrollToPage({
     pageNumber: index + 1,
@@ -286,6 +288,9 @@ export function currentView(): { docId: string; entry: ViewEntry } | null {
  * window's scroll while it is on screen, else the viewport plugin's last metrics.
  */
 export function viewOf(docId: string): ViewEntry | null {
+  // A view on its way (its zoom first, then its scroll) is where the window is going:
+  // read now, the zoom and scroll would still be the old place's, the page the new one's.
+  if (placing?.docId === docId) return placing.entry;
   const a = active(docId);
   const page = documentStore.getState().docs[docId]?.view.page;
   if (!a || page === undefined) return null;
@@ -317,15 +322,40 @@ export function restoreView(e: ViewEntry): void {
     vp.scrollTop = e.scrollTop;
   };
   stopKeepingPlace();
+  placing = null;
   documentStore.getState().setView(a.docId, { page: e.page });
   if (Math.abs(a.zoom.getState().currentZoomLevel - e.scale) < 1e-6) {
     place();
     return;
   }
   fitVisibleLevels.delete(a.docId);
+  const going = { docId: a.docId, entry: e };
+  placing = going;
   a.zoom.requestZoom(e.scale);
-  afterLayout(a, place);
+  // The scroll waits for the zoom to land and its layout to be drawn (a frame later):
+  // set sooner, the zoom would then move it away again.
+  const started = performance.now();
+  let landed = 0;
+  const land = (): void => {
+    // A newer jump or view won meanwhile: this one is not put in place over it.
+    if (placing !== going) return;
+    const at = Math.abs(a.zoom.getState().currentZoomLevel - e.scale) < 1e-6;
+    if (at) landed++;
+    if (landed < 2 && performance.now() - started < ZOOM_LAND_MS) {
+      requestAnimationFrame(land);
+      return;
+    }
+    placing = null;
+    place();
+  };
+  requestAnimationFrame(land);
 }
+
+/** How long a view's scroll waits for its zoom before it is set anyway. */
+const ZOOM_LAND_MS = 1000;
+
+/** Previous / Next View's view waiting for its zoom to land before its scroll is set. */
+let placing: { docId: string; entry: ViewEntry } | null = null;
 
 /** First/previous/next/last page; in the facing modes previous/next move by spread. */
 export function move(m: PageMove): void {

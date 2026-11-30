@@ -52,6 +52,22 @@ interop is in the M6 pack (CHECKLIST §M6 R1–R4). Rev 0 (M0–M4) is complete 
 
 ## Done
 
+- **Fix — the status bar unfolds again after a save (D-70).** Main's full e2e had failed since M14-07
+  (2026-11-28) on "an edited and saved file reopens where it was left": with Same-Size Count Numbers
+  in the bar, a save's words and Cancel folded the view modes into a menu at 1,280 px, and the bar
+  kept the width it measured with those words, so it never unfolded. The bar now works out what each
+  fold saves from the parts it changes (the view-mode buttons against the menu, each toggle with
+  and without its words), so it unfolds once the level below fits with the parts it has now
+  (`src/app/statusFold.ts`, `StatusBar.tsx`; unit tests, and a passing part in
+  `e2e/view-history.spec.ts`).
+  - Also red since M15-03: "one history for the window". Previous View with another zoom set the
+    page at once but the scroll only after a fixed 150 ms, so a tab chosen (or a step taken) in
+    between recorded the new page on the old spot, and a scroll set before the zoom landed was
+    moved off again. `restoreView` now reports the view on its way (`viewOf`) and sets the scroll
+    once the zoom has landed and been drawn (`src/features/view/controller.ts`; e2e "a step left at
+    once …", 2 in 6 failed before).
+  - The owner dropped the 200-vertex Area perf test (`e2e/perf/measure.spec.ts`, red on every
+    main run since 2026-11-28): nobody draws polygons that large by hand.
 - **M15-08 — Mouse presets and tool polish (D-85; ADR-036; plan [M15](plan/M15.md) §8).**
   - **Settings › Mouse and tools** (`features/settings/MouseSection.tsx`): the **Document** preset
     (default, as before: the wheel scrolls, Ctrl+wheel zooms at the pointer) and the **CAD** preset
