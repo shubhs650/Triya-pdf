@@ -1,5 +1,5 @@
-// Help in its own window (M9, ADR-026 D-46): F1, Help → Help and a dialog's
-// "?" open /help at the right topic in one reused window; the page has a
+// Help in its own browser tab (M9, ADR-026 D-46, Amendment 1): F1, Help → Help and a dialog's
+// "?" open /help at the right topic in one reused tab; the page has a
 // contents list, search on Enter only (rule 3), screenshots that load, and it
 // works offline once the app is ready offline.
 import AxeBuilder from '@axe-core/playwright';
@@ -32,6 +32,8 @@ test('F1, Help → Help and a dialog\'s "?" open Help at the right topic, in one
   const help = await helpWindow(context, () => page.keyboard.press('F1'));
   await help.waitForLoadState();
   await expect(help).toHaveURL(/\/help#measure-tools$/);
+  // A browser tab, not a popup window (IT policies often block popups).
+  expect(await help.evaluate(() => window.toolbar.visible)).toBe(true);
   await expect(help).toHaveTitle('Measuring length, perimeter and area – Triya PDF Help');
   await expect(topic(help).getByRole('heading', { level: 1 })).toHaveText(
     'Measuring length, perimeter and area',
