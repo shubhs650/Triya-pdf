@@ -5,11 +5,11 @@ import { LinkAdd20Regular } from '@fluentui/react-icons/svg/link-add';
 import { ArrowRight20Regular } from '@fluentui/react-icons/svg/arrow-right';
 import { useEffect, useId, useMemo, useState, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { securityOf, useDocuments } from '../../app/store/documentStore';
+import { metaCan } from '../../app/store/capabilities';
+import { useDocuments } from '../../app/store/documentStore';
 import { format } from '../../i18n';
 import { linkInfo, type LinkProblem } from '../../model/links/linkInfo';
 import type { TriyaLink } from '../../model/links/linkTypes';
-import { allows } from '../../model/permissions';
 import { Button } from '../../ui/components';
 import { objectsOf, useAnnotationMap } from '../annotate/comments/commentsStore';
 import { useSelectedAnnotations } from '../annotate/selection';
@@ -46,10 +46,7 @@ export function LinksPane() {
   const docId = useDocuments((s) => s.activeId);
   const page = useDocuments((s) => (docId ? (s.docs[docId]?.view.page ?? 0) : 0));
   const pageCount = useDocuments((s) => (docId ? (s.docs[docId]?.meta.pageCount ?? 1) : 1));
-  const canEdit = useDocuments((s) => {
-    const meta = docId ? s.docs[docId]?.meta : undefined;
-    return meta ? allows(securityOf(meta), 'annotate') : false;
-  });
+  const canEdit = useDocuments((s) => metaCan(docId ? s.docs[docId]?.meta : undefined, 'annotate'));
   const byUid = useAnnotationMap(docId);
   const scope = useLinksPane((s) => s.scope);
   const check = useLinksPane((s) => (docId ? s.checks[docId] : undefined));

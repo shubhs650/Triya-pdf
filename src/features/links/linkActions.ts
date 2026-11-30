@@ -5,9 +5,9 @@ import { PdfAnnotationSubtype } from '@embedpdf/models';
 import type { AnnotationCapability } from '@embedpdf/plugin-annotation';
 import type { PluginRegistry } from '@embedpdf/core';
 import { recordError } from '../../app/diagnostics';
-import { documentStore, securityOf } from '../../app/store/documentStore';
+import { docCan } from '../../app/store/capabilities';
+import { documentStore } from '../../app/store/documentStore';
 import { isHighlight, type TriyaLink } from '../../model/links/linkTypes';
-import { allows } from '../../model/permissions';
 import { annotationCapability } from '../annotate/selection';
 import { openLinkEdit } from '../annotate/tools/linkEdit';
 import { draftOf } from '../annotate/tools/linkTarget';
@@ -19,8 +19,7 @@ import { linksStore, setCheck } from './linksStore';
 
 /** Links can be changed: the document allows comments (rule 9). */
 export function canEditLinks(docId: string): boolean {
-  const meta = documentStore.getState().docs[docId]?.meta;
-  return !!meta && allows(securityOf(meta), 'annotate');
+  return docCan(docId, 'annotate');
 }
 
 const pageCountOf = (docId: string): number =>
