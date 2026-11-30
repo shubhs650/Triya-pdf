@@ -84,6 +84,8 @@ type JobMethod =
   | 'ocrRaster'
   | 'ocrLayer'
   | 'readOutline'
+  | 'checkLinks'
+  | 'linkAddresses'
   | 'popupStates'
   | 'copyOutline'
   | 'editOutline'

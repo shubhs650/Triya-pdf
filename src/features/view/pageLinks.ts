@@ -2,19 +2,30 @@
 // page at MEDIUM priority, below tiles), cached until the document closes.
 import {
   PdfAnnotationSubtype,
+  type PdfAnnotationBorderStyle,
   type PdfAnnotationObject,
-  type PdfLinkAnnoObject,
   type PdfLinkTarget,
 } from '@embedpdf/models';
+import { isHighlight, type LinkHighlight, type TriyaLink } from '../../model/links/linkTypes';
 import { documentStore } from '../../app/store/documentStore';
 import { hostStore, renderEngine } from './host';
 
 export interface PageLink {
+  /** The Render worker's id: /NM, else one of its own (match a plugin link by its box). */
+  id: string;
   x: number;
   y: number;
   width: number;
   height: number;
   target: PdfLinkTarget | undefined;
+  /** The border (M15-06, D-83): drawn over the page, since links have no appearance. */
+  strokeWidth: number;
+  strokeStyle: PdfAnnotationBorderStyle | undefined;
+  strokeColor: string | undefined;
+  /** /H: the look while clicked (absent: invert). */
+  highlight: LinkHighlight | undefined;
+  /** A named destination (for its name when it is missing). */
+  destName: string | undefined;
 }
 
 const cache = new Map<string, Promise<PageLink[]>>();
@@ -37,13 +48,19 @@ export function linksOf(docId: string, pageIndex: number): Promise<PageLink[]> {
           (annots: PdfAnnotationObject[]) => {
             resolve(
               annots
-                .filter((a): a is PdfLinkAnnoObject => a.type === PdfAnnotationSubtype.LINK)
+                .filter((a): a is TriyaLink => a.type === PdfAnnotationSubtype.LINK)
                 .map((a) => ({
+                  id: a.id,
                   x: a.rect.origin.x,
                   y: a.rect.origin.y,
                   width: a.rect.size.width,
                   height: a.rect.size.height,
                   target: a.target,
+                  strokeWidth: a.strokeWidth ?? 0,
+                  strokeStyle: a.strokeStyle,
+                  strokeColor: a.strokeColor,
+                  highlight: isHighlight(a.highlight) ? a.highlight : undefined,
+                  destName: a.destName,
                 })),
             );
           },

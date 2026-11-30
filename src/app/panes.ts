@@ -6,6 +6,7 @@ import { AttachmentsPane } from '../features/attachments/AttachmentsPane';
 import { BookmarksPane } from '../features/bookmarks/BookmarksPane';
 import { CommentsPane } from '../features/annotate/comments/CommentsPane';
 import { LayersPane } from '../features/layers/LayersPane';
+import { LinksPane } from '../features/links/LinksPane';
 import { MeasurementsPane } from '../features/measure/pane/MeasurementsPane';
 import { SearchPane } from '../features/search/SearchPane';
 import { SignaturesPane } from '../features/signatures/SignaturesPane';
@@ -25,6 +26,8 @@ export const PANES: readonly PaneDef[] = [
   { id: 'rail.measurements', component: MeasurementsPane },
   { id: 'rail.search', component: SearchPane },
   { id: 'rail.attachments', component: AttachmentsPane },
+  // M15-06 (D-83, Q31): its own rail button.
+  { id: 'rail.links', component: LinksPane },
   { id: 'rail.layers', component: LayersPane },
   { id: 'rail.signatures', component: SignaturesPane },
 ];

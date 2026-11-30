@@ -50,7 +50,8 @@ export const targetKey = (t: PatchTarget): string =>
  * value goes to /Contents through EmbedPDF instead).
  */
 // /Open: a sticky note pop-up's open state, a boolean PDFium can't write (M7-06, S23).
-const ANNOT_KEYS = new Set(['Measure', 'IT', 'Cap', 'CP', 'LL', 'LLE', 'LLO', 'CO', 'Open']);
+// /H: a link's highlight mode, a name PDFium can't write (M15-06, D-83).
+const ANNOT_KEYS = new Set(['Measure', 'IT', 'Cap', 'CP', 'LL', 'LLE', 'LLO', 'CO', 'Open', 'H']);
 /**
  * /Tabs: the page's form tab order (M6-14). /PieceInfo and /LastModified: the
  * measurements' own data (ISO 32000-1 §14.5; spike S34, ADR-035 Amendment 1).

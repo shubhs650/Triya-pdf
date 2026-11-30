@@ -218,6 +218,7 @@ for (const [variant, url] of [
       'rail.measurements',
       'rail.search',
       'rail.attachments',
+      'rail.links',
       'rail.layers',
       'rail.signatures',
     ]) {

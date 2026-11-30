@@ -14,6 +14,7 @@ import { init, type WrappedPdfiumModule } from '@embedpdf/pdfium';
 import { RpcError } from '../engine/errors';
 import { Transfer } from '../engine/protocol';
 import { PDFIUM_ERROR_PREFIX, type RenderApi } from '../engine/renderApi';
+import { PdfName } from '../model/pdf/objects';
 import { fromJson } from '../model/pdf/wire';
 import { serve, type Handlers } from './rpc-host';
 import { CallOrder } from './render/callOrder';
@@ -43,6 +44,7 @@ import {
   takeMeasureFallbacks,
 } from './render/measureAppearance';
 import { installLeaderReadback } from './render/leaderReadback';
+import { installLinkTargets } from './render/linkTargets';
 import { fixLineEndingAppearance } from './render/lineEndingAppearance';
 import subsetWasmUrl from 'harfbuzzjs/dist/harfbuzz-subset.wasm?url';
 import {
@@ -171,6 +173,12 @@ const handlers: Handlers<RenderApi> = {
     installLeaderReadback(mod, native);
     const t = new SaveTracker(mod, native);
     tracker = t;
+    // Links to another PDF, highlight modes and /Border widths (M15-06, D-83); a /H
+    // staged since the file was read wins over the file's.
+    installLinkTargets(mod, native, (docId, page, id, key) => {
+      const v = t.stagedValue(docId, page, id, key);
+      return v instanceof PdfName ? v.name : undefined;
+    });
     thinCopies = new ThinCopies(mod, native, {
       openedLength: (id) => t.openedLength(id),
       password: (id) => t.copyPassword(id),

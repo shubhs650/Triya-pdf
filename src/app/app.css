@@ -3436,6 +3436,40 @@ body {
   outline: var(--focus-width) solid var(--color-focus);
 }
 
+/* A clicked link's highlight (/H, M15-06, D-83): invert, outline or push; none shows nothing. */
+.link-hit.is-flash-I {
+  backdrop-filter: invert(1);
+}
+
+.link-hit.is-flash-O {
+  box-shadow: inset var(--space-0) var(--space-0) var(--space-0) var(--focus-width)
+    var(--color-text);
+}
+
+.link-hit.is-flash-P {
+  box-shadow: inset var(--border-width) var(--border-width) var(--space-0) var(--focus-width)
+    var(--color-text);
+  transform: translate(var(--border-width), var(--border-width));
+}
+
+.link-hit.is-flash-I:hover,
+.link-hit.is-flash-O:hover,
+.link-hit.is-flash-P:hover {
+  background: transparent;
+  opacity: 1;
+}
+
+/* Select Comments: a click picks the link up (its style and target in Properties). */
+.link-layer.is-selecting .link-hit {
+  cursor: default;
+}
+
+.link-file-note {
+  margin: var(--space-2) var(--space-0) var(--space-0);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-s);
+}
+
 .link-url {
   margin: var(--space-0);
   padding: var(--space-2) var(--space-3);
@@ -10712,4 +10746,239 @@ textarea.form-field {
    plugin's image of the Stamp (which may lag behind its points) never shows. */
 .annotation-body[data-measure-curve] img {
   visibility: hidden;
+}
+
+/* The Links pane (M15-06, D-83): actions, This page or All pages, Check links, the list. */
+.links-pane {
+  position: absolute;
+  inset: var(--space-0);
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.lpane-actions,
+.lpane-row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: var(--density-pad-y) var(--density-pad-x) var(--space-0);
+}
+
+/* Go To, Edit… and Delete stay in reach below a long list. */
+.lpane-row-actions {
+  position: sticky;
+  bottom: var(--space-0);
+  margin: var(--space-0);
+  padding: var(--space-2) var(--density-pad-x);
+  border-top: var(--border-width) solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.lpane-scope {
+  display: flex;
+  margin: var(--density-pad-y) var(--density-pad-x);
+  padding: var(--space-1);
+  border: var(--border-width) solid var(--color-border-strong);
+  border-radius: var(--radius-l);
+  background: var(--color-surface);
+}
+
+.lpane-scope-option {
+  position: relative;
+  display: inline-flex;
+  flex: 1;
+  justify-content: center;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-m);
+  font-size: var(--font-size-s);
+  cursor: pointer;
+}
+
+.lpane-scope-option input {
+  position: absolute;
+  inset: var(--space-0);
+  margin: var(--space-0);
+  border-radius: inherit;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.lpane-scope-option:has(input:checked) {
+  background: var(--color-selected);
+  color: var(--color-selected-text);
+  font-weight: var(--font-weight-semibold);
+}
+
+.lpane-scope-option:has(input:focus-visible) {
+  outline: var(--focus-width) solid var(--color-focus);
+  outline-offset: var(--focus-offset);
+}
+
+.lpane-check {
+  display: grid;
+  gap: var(--space-1);
+  justify-items: start;
+  margin: var(--space-0) var(--density-pad-x) var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-m);
+  background: var(--color-surface);
+  font-size: var(--font-size-s);
+}
+
+.lpane-check.has-problems {
+  border-color: var(--color-danger);
+}
+
+.lpane-check p {
+  margin: var(--space-0);
+}
+
+.lpane-check-note {
+  color: var(--color-text-muted);
+}
+
+.lpane-only {
+  display: inline-flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.lpane-list {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--density-pad-x) var(--density-pad-y);
+}
+
+.lpane-list:focus-visible {
+  outline: var(--focus-width) solid var(--color-focus);
+  outline-offset: calc(-1 * var(--focus-width));
+}
+
+.lpane-row {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-3);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-m);
+  background: var(--color-surface);
+  cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-out);
+}
+
+.lpane-row:hover {
+  background: var(--color-hover);
+}
+
+.lpane-row.is-selected {
+  border-color: var(--color-accent);
+  background: var(--color-selected);
+}
+
+.lpane-list:focus-visible .lpane-row.is-active {
+  outline: var(--focus-width) solid var(--color-focus);
+  outline-offset: calc(-1 * var(--focus-width));
+}
+
+.lpane-row-target {
+  overflow-wrap: anywhere;
+}
+
+.lpane-row-meta {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-s);
+}
+
+.lpane-flag {
+  justify-self: start;
+  padding: var(--space-0) var(--space-2);
+  border: var(--border-width) solid var(--color-danger);
+  border-radius: var(--radius-round);
+  color: var(--color-danger);
+  font-size: var(--font-size-xs);
+}
+
+.lpane-flag::before {
+  content: '\26A0\FE0E  ';
+}
+
+.links-count {
+  margin: var(--space-0);
+  padding: var(--space-0) var(--density-pad-x) var(--density-pad-y);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-s);
+}
+
+.links-count:empty {
+  display: none;
+}
+
+/* The Properties pane's Link section: what is wrong with the link, and Edit…. */
+.prop-link-problem {
+  margin: var(--space-0);
+  color: var(--color-danger);
+  font-size: var(--font-size-s);
+}
+
+/* Auto-link's count (M15-06). */
+.auto-link {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.auto-link p,
+.auto-link-kinds {
+  margin: var(--space-0);
+}
+
+.auto-link-note {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-s);
+}
+
+/* The Link dialog's spot and other-file fields, and the bar shown while a spot is chosen. */
+.link-edit-spot {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+}
+
+.link-edit-spot-text,
+.link-edit-note {
+  margin: var(--space-0);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-s);
+}
+
+.link-edit-file {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-end;
+}
+
+.link-edit-file > :first-child {
+  flex: 1;
+}
+
+.link-spot-bar {
+  position: fixed;
+  top: calc(var(--space-6) * 4);
+  left: 50%;
+  z-index: var(--z-dialog);
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  padding: var(--space-2) var(--space-3);
+  border: var(--border-width) solid var(--color-border-strong);
+  border-radius: var(--radius-l);
+  background: var(--color-surface-raised);
+  box-shadow: var(--elevation-2);
+  transform: translateX(-50%);
+}
+
+.link-spot-bar-text {
+  margin: var(--space-0);
+  font-size: var(--font-size-s);
 }

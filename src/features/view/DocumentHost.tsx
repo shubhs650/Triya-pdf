@@ -27,6 +27,7 @@ import { installSignTools } from '../sign/signDocument';
 import { installFieldTools } from '../forms/fieldTools';
 import { installMarkupEvents } from '../collab/markupEvents';
 import { installAuthors } from '../collab/authors';
+import { installLinks } from '../links/linkActions';
 import { capability, setRegistry, useHost } from './host';
 import { installHandlerBatch } from './handlerBatch';
 import { installKeyedTiles } from './keyedTiles';
@@ -63,6 +64,8 @@ const onInitialized = (registry: Parameters<typeof setRegistry>[0]): Promise<voi
     installAttachmentRefresh(registry);
     installSignTools(registry);
     installFieldTools(registry);
+    // Link changes: the page's link buttons read again, /H staged (M15-06, D-83).
+    installLinks(registry);
     // Marquee, Shift+click (M7-04), the comment just drawn stays selected (B9)
     // and a change made during a commit is written too (B13).
     installCommentSelection(registry);

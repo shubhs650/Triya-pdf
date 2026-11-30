@@ -1286,6 +1286,26 @@ export const COMMANDS: readonly CommandDef[] = [
     shipped: true,
   },
   {
+    // M15-06 (D-83): the Links pane's Check links (Tell me finds it too).
+    id: 'links.check',
+    tab: 'menu',
+    group: 'menu',
+    size: 'small',
+    fluent: 'CheckmarkCircle',
+    milestone: 'M3',
+    shipped: true,
+  },
+  {
+    // M15-06 (D-83): web and email addresses in the text become links.
+    id: 'links.autoLink',
+    tab: 'menu',
+    group: 'menu',
+    size: 'small',
+    fluent: 'LinkAdd',
+    milestone: 'M3',
+    shipped: true,
+  },
+  {
     // M14-10 (D-76, Q32): the Measurements pane's Export… (Tell me finds it too).
     id: 'measure.export',
     tab: 'menu',
@@ -1975,6 +1995,17 @@ export const COMMANDS: readonly CommandDef[] = [
     milestone: 'M2',
     toggle: true,
     shipped: true, // M2-11
+  },
+  {
+    // M15-06 (D-83, Q15, Q31): the Links pane, its own rail button.
+    id: 'rail.links',
+    tab: 'rail',
+    group: 'panes',
+    size: 'small',
+    fluent: 'LinkMultiple',
+    milestone: 'M2',
+    toggle: true,
+    shipped: true,
   },
   {
     id: 'rail.signatures',

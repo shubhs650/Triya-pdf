@@ -234,7 +234,8 @@
       "attachments": "Attachments",
       "signatures": "Signatures",
       "search": "Search Results",
-      "layers": "Layers"
+      "layers": "Layers",
+      "links": "Links"
     },
     "status": {
       "readyOffline": "Ready offline",
@@ -306,6 +307,10 @@
       "sortByName": "Sort Tabs by Name",
       "copyName": "Copy File Name",
       "rename": "Rename File…"
+    },
+    "links": {
+      "check": "Check Links",
+      "autoLink": "Auto-Link Addresses"
     }
   },
   "ribbon": {
@@ -1098,7 +1103,94 @@
     "dialogBody": "This document links to the address below. {{app}} does not open it itself: your browser does, in a new tab.",
     "open": "Open in Browser",
     "cancel": "Cancel",
-    "blocked": "Only web (http, https) and email (mailto) links can be opened."
+    "blocked": "Only web (http, https) and email (mailto) links can be opened.",
+    "named": "{{text}} (“{{name}}”)",
+    "toNamed": "Link to “{{name}}”",
+    "toEmail": "Link to email {{address}}",
+    "toFile": "Link to {{file}}, page {{page}}",
+    "toNothing": "Link that goes nowhere",
+    "target": {
+      "page": "Page {{page}}",
+      "spot": "Page {{page}}, a spot",
+      "spotZoom": "Page {{page}} at {{zoom}}",
+      "named": "“{{name}}”",
+      "email": "Email {{address}}",
+      "file": "{{file}}, page {{page}}",
+      "launch": "Opens a file or program: {{file}} (never run)",
+      "action": "Runs a script or another action (never run)",
+      "none": "Goes nowhere"
+    },
+    "problem": {
+      "missingPage": "Page {{page}} is not in this file",
+      "missingDestination": "“{{name}}” is not in this file",
+      "noAction": "Does nothing"
+    },
+    "file": {
+      "title": "Open another PDF?",
+      "body": "This link goes to page {{page}} of the file below.",
+      "goToTab": "Go to Its Tab",
+      "open": "Open It",
+      "choose": "Choose the File…",
+      "inTab": "The file is open in a tab.",
+      "pickNote": "Choose the file once: {{app}} opens it from your choice for the rest of this session."
+    },
+    "pane": {
+      "noDocument": "Open a document to see its links.",
+      "actions": "Link actions",
+      "check": "Check Links",
+      "autoLink": "Auto-Link…",
+      "scope": "Links to show",
+      "thisPage": "This page",
+      "allPages": "All pages",
+      "loading": "Reading the links…",
+      "none": "No links yet. Draw one with the Link tool on the Comment tab, or use Auto-Link.",
+      "noneOnPage": "No links on this page.",
+      "noProblems": "No links with a problem here.",
+      "count_one": "{{n}} link",
+      "count_other": "{{n}} links",
+      "list": "Links",
+      "listHint": "Up and Down move through the links; Enter shows the link on its page and selects it; Delete removes it.",
+      "onPage": "On page {{page}}",
+      "rowActions": "Actions for the active link",
+      "goTo": "Go To",
+      "edit": "Edit…",
+      "delete": "Delete"
+    },
+    "check": {
+      "starting": "Checking the links…",
+      "running": "Checking the links: page {{done}} of {{total}}",
+      "failed": "The links couldn't be checked.",
+      "ok_one": "The link goes somewhere in this file.",
+      "ok_other": "All {{n}} links go somewhere in this file.",
+      "problems_one": "{{n}} of {{links}} links goes nowhere.",
+      "problems_other": "{{n}} of {{links}} links go nowhere.",
+      "outside_one": "{{n}} link goes to another file or program: not checked.",
+      "outside_other": "{{n}} links go to another file or program: not checked.",
+      "onlyProblems": "Show only links that go nowhere"
+    },
+    "auto": {
+      "title": "Auto-Link",
+      "description": "Web and email addresses in the page text become links.",
+      "findingStart": "Finding addresses…",
+      "finding": "Finding addresses: page {{done}} of {{total}}",
+      "findingName": "Finding addresses",
+      "making": "Making the links…",
+      "failed": "The addresses couldn't be found.",
+      "found_one": "{{n}} address will become a link.",
+      "found_other": "{{n}} addresses will become links.",
+      "web_one": "{{n}} web address",
+      "web_other": "{{n}} web addresses",
+      "email_one": "{{n}} email address",
+      "email_other": "{{n}} email addresses",
+      "linked_one": "{{n}} address already has a link and is left as it is.",
+      "linked_other": "{{n}} addresses already have links and are left as they are.",
+      "none": "No addresses without a link were found in the text.",
+      "make_one": "Make {{n}} Link",
+      "make_other": "Make {{n}} Links",
+      "made_one": "{{n}} link made.",
+      "made_other": "{{n}} links made.",
+      "close": "Close"
+    }
   },
   "attachments": {
     "list": "Embedded files",
@@ -1527,7 +1619,28 @@
       "pageRange": "Enter a page from 1 to {{count}}.",
       "address": "Web address",
       "badUrl": "Enter a web address such as https://example.com.",
-      "ok": "Create link"
+      "ok": "Create link",
+      "spot": "A spot in this document (page, position and zoom)",
+      "email": "An email address",
+      "file": "Another PDF",
+      "save": "Save",
+      "spotAt": "Page {{page}} at {{zoom}}",
+      "spotPage": "Page {{page}}, the zoom kept",
+      "noSpot": "No spot chosen yet.",
+      "chooseSpot": "Choose the Spot…",
+      "chooseAgain": "Choose Again…",
+      "spotMissing": "Choose the spot: go there, then press Use This View.",
+      "emailAddress": "Email address",
+      "badEmail": "Enter an email address such as name@example.com.",
+      "fileName": "File name",
+      "badFile": "Enter a PDF file name such as sheet-2.pdf, or a path next to this file such as details/sheet-2.pdf.",
+      "pickFile": "Choose File…",
+      "filePage": "Page in that file",
+      "badFilePage": "Enter a page number from 1.",
+      "fileNote": "Only the file name goes into the link. Keep the other PDF next to this one, so other readers find it too.",
+      "spotBar": "Choose the link's spot",
+      "spotHint": "Scroll and zoom to the spot, then press Use This View.",
+      "useThisView": "Use This View"
     }
   },
   "profile": {
@@ -1653,7 +1766,8 @@
     "section": {
       "general": "General",
       "style": "Style",
-      "text": "Text"
+      "text": "Text",
+      "link": "Link"
     },
     "name": "Name",
     "created": "Created",
@@ -1747,6 +1861,24 @@
       "measureRadius": "Radius",
       "measureDiameter": "Diameter",
       "measureCount": "Count"
+    },
+    "link": {
+      "summary_one": "1 link selected",
+      "summary_other": "{{count}} links selected",
+      "goesTo": "Goes to",
+      "edit": "Edit Link…",
+      "borderColor": "Border colour",
+      "noBorder": "No border",
+      "border": "Border",
+      "borderNone": "None",
+      "borderSolid": "Solid",
+      "borderDashed": "Dashed",
+      "borderUnderline": "Underline",
+      "highlight": "Highlight on click",
+      "highlightNone": "None",
+      "highlightInvert": "Invert",
+      "highlightOutline": "Outline",
+      "highlightPush": "Push"
     }
   },
   "comments": {

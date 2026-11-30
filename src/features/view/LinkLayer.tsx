@@ -1,14 +1,55 @@
-import type { PdfLinkTarget } from '@embedpdf/models';
-import { useEffect, useState } from 'react';
-import { useTranslation } from 'react-i18next';
-import { format } from '../../i18n';
-import { externalUrl, followTarget, internalDestination } from './links';
+import { PdfAnnotationBorderStyle } from '@embedpdf/models';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useApp } from '../../app/store/appStore';
+import { useDocuments } from '../../app/store/documentStore';
+import { linkInfo } from '../../model/links/linkInfo';
+import { isLink } from '../../model/links/linkTypes';
+import { annotationCapability, annotationState } from '../annotate/selection';
+import { linkName } from '../links/describe';
+import { followTarget } from './links';
 import { linksOf, onLinksInvalidated, SETTLE_MS, type PageLink } from './pageLinks';
+
+/** How long a clicked link shows its highlight (/H). */
+const FLASH_MS = 160;
+
+/** The border a link's /BS (or /Border) and /C ask for, at the page's scale. */
+function borderOf(l: PageLink, scale: number): CSSProperties {
+  if (!(l.strokeWidth > 0) || !l.strokeColor || l.strokeColor === 'transparent') return {};
+  const w = `${String(Math.max(1, l.strokeWidth * scale))}px`;
+  if (l.strokeStyle === PdfAnnotationBorderStyle.UNDERLINE)
+    return { borderBottom: `${w} solid ${l.strokeColor}` };
+  const style = l.strokeStyle === PdfAnnotationBorderStyle.DASHED ? 'dashed' : 'solid';
+  return { border: `${w} ${style} ${l.strokeColor}` };
+}
+
+/** The plugin's id for a link the Render worker read (same box on the same page). */
+function pluginLinkId(docId: string, page: number, l: PageLink): string | null {
+  const st = annotationState(docId);
+  if (!st) return null;
+  const near = (a: number, b: number): boolean => Math.abs(a - b) < 0.5;
+  for (const uid of st.pages[page] ?? []) {
+    const o = st.byUid[uid]?.object;
+    if (!isLink(o)) continue;
+    if (o.id === l.id) return o.id;
+    const r = o.rect;
+    if (
+      near(r.origin.x, l.x) &&
+      near(r.origin.y, l.y) &&
+      near(r.size.width, l.width) &&
+      near(r.size.height, l.height)
+    )
+      return o.id;
+  }
+  return null;
+}
 
 /**
  * Link annotations of one page as buttons over the page (M2-10): internal
- * links jump, external ones ask first (M2-Q4). Keyboard-reachable with a
- * name saying where they go (rule 12).
+ * links jump, external ones and links to another PDF ask first (M2-Q4,
+ * M15-06). Keyboard-reachable with a name saying where they go (rule 12).
+ * Each draws its border and, while clicked, its highlight (/H; M15-06, D-83).
+ * With Select Comments on, a click selects the link instead (its style and
+ * target in Properties).
  */
 export function LinkLayer({
   documentId,
@@ -19,8 +60,11 @@ export function LinkLayer({
   pageIndex: number;
   scale: number;
 }) {
-  const { t } = useTranslation();
   const [links, setLinks] = useState<PageLink[]>([]);
+  const pageCount = useDocuments((s) => s.docs[documentId]?.meta.pageCount ?? 0);
+  const selecting = useApp((s) => s.tool === 'selectObjects');
+  const [flash, setFlash] = useState<number | null>(null);
+  const flashTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   // Bumped when links change (the Link tool, M3-09), so the page reads them again.
   const [version, setVersion] = useState(0);
   useEffect(
@@ -28,6 +72,12 @@ export function LinkLayer({
       onLinksInvalidated(() => {
         setVersion((v) => v + 1);
       }),
+    [],
+  );
+  useEffect(
+    () => () => {
+      clearTimeout(flashTimer.current);
+    },
     [],
   );
 
@@ -48,34 +98,45 @@ export function LinkLayer({
   }, [documentId, pageIndex, version]);
 
   if (links.length === 0) return null;
-  const name = (target: PdfLinkTarget | undefined): string => {
-    const dest = internalDestination(target);
-    if (dest) return t('links.toPage', { page: format.number(dest.pageIndex + 1, 0) });
-    const url = externalUrl(target);
-    return url ? t('links.external', { url }) : t('links.otherFile');
-  };
   return (
-    <div className="link-layer">
-      {links.map((l, i) => (
-        <button
-          key={i}
-          type="button"
-          className="link-hit"
-          aria-label={name(l.target)}
-          title={name(l.target)}
-          data-link={i}
-          style={{
-            left: l.x * scale,
-            top: l.y * scale,
-            width: l.width * scale,
-            height: l.height * scale,
-          }}
-          onClick={(e) => {
-            e.stopPropagation();
-            followTarget(l.target);
-          }}
-        />
-      ))}
+    <div className={selecting ? 'link-layer is-selecting' : 'link-layer'}>
+      {links.map((l, i) => {
+        const name = linkName(linkInfo(l, pageCount || Number.MAX_SAFE_INTEGER));
+        const h = l.highlight ?? 'I';
+        return (
+          <button
+            key={i}
+            type="button"
+            className={`link-hit${flash === i ? ` is-flash-${h}` : ''}`}
+            aria-label={name}
+            title={name}
+            data-link={i}
+            data-highlight={h}
+            style={{
+              left: l.x * scale,
+              top: l.y * scale,
+              width: l.width * scale,
+              height: l.height * scale,
+              ...borderOf(l, scale),
+            }}
+            onClick={(e) => {
+              e.stopPropagation();
+              if (selecting) {
+                const id = pluginLinkId(documentId, pageIndex, l);
+                if (id)
+                  annotationCapability()?.forDocument(documentId).selectAnnotation(pageIndex, id);
+                return;
+              }
+              clearTimeout(flashTimer.current);
+              setFlash(i);
+              flashTimer.current = setTimeout(() => {
+                setFlash(null);
+              }, FLASH_MS);
+              followTarget(l.target);
+            }}
+          />
+        );
+      })}
     </div>
   );
 }

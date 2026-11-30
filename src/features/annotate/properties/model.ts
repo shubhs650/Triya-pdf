@@ -12,6 +12,7 @@ import {
   type PdfAnnotationObject,
 } from '@embedpdf/models';
 import { libraryFamily, standardFont } from '../../../model/fonts/library';
+import { isHighlight } from '../../../model/links/linkTypes';
 import { metaOf, type MeasureMeta } from '../../../model/measureMarkup';
 
 /** In grid order: Style, then Text, then the General texts. */
@@ -20,12 +21,14 @@ export const PROPS = [
   'stroke',
   'border',
   'style',
+  'linkBorder',
   'width',
   'opacity',
   'blendMode',
   'rotation',
   'lineStart',
   'lineEnd',
+  'highlight',
   'fontFamily',
   'bold',
   'italic',
@@ -46,17 +49,22 @@ export const SECTION_PROPS = {
     'stroke',
     'border',
     'style',
+    'linkBorder',
     'width',
     'opacity',
     'blendMode',
     'rotation',
     'lineStart',
     'lineEnd',
+    'highlight',
   ],
   text: ['fontFamily', 'bold', 'italic', 'fontSize', 'fontColor', 'textAlign', 'verticalAlign'],
 } as const satisfies Record<string, readonly Prop[]>;
 
 export type LineStyle = 'solid' | 'dashed' | 'cloudy';
+/** A link's border (M15-06, D-83): none (width 0), or drawn solid, dashed or as an underline. */
+export type LinkBorder = 'none' | 'solid' | 'dashed' | 'underline';
+export const LINK_BORDERS: readonly LinkBorder[] = ['none', 'solid', 'dashed', 'underline'];
 /** The standard families (form fields keep these, owner's Q3 in M11). */
 export type FontFamily = 'helvetica' | 'times' | 'courier';
 export const FONT_FAMILIES: readonly FontFamily[] = ['helvetica', 'times', 'courier'];
@@ -82,9 +90,20 @@ const LINES = [S.LINE, S.POLYLINE];
 const MARKUPS = [...SHAPES, ...LINES, ...TEXT_MARKUP, S.INK, S.CARET, S.TEXT, S.FREETEXT, S.STAMP];
 /** Attach File (M6-10): its paperclip's colour and its description (contents). */
 const ATTACHMENT = [S.FILEATTACHMENT];
+/** A link (M15-06, D-83): its border's colour, width and style, and its highlight on click. */
+const LINK = [S.LINK];
 
 const TYPES: Record<Prop, ReadonlySet<S>> = {
-  stroke: new Set([...SHAPES, ...LINES, ...TEXT_MARKUP, S.INK, S.CARET, S.TEXT, ...ATTACHMENT]),
+  stroke: new Set([
+    ...SHAPES,
+    ...LINES,
+    ...TEXT_MARKUP,
+    S.INK,
+    S.CARET,
+    S.TEXT,
+    ...ATTACHMENT,
+    ...LINK,
+  ]),
   // A text box's and a callout's border (/DA), apart from the text colour (ADR-024).
   border: new Set([S.FREETEXT]),
   fill: new Set([...SHAPES, ...LINES, S.FREETEXT]),
@@ -93,8 +112,10 @@ const TYPES: Record<Prop, ReadonlySet<S>> = {
   blendMode: new Set([...SHAPES, ...LINES, ...TEXT_MARKUP, S.INK, S.FREETEXT]),
   // The types EmbedPDF turns (its rotate handle): never callouts (see `has`).
   rotation: new Set([...SHAPES, ...LINES, S.INK, S.FREETEXT, S.STAMP]),
-  width: new Set([...SHAPES, ...LINES, S.INK]),
+  width: new Set([...SHAPES, ...LINES, S.INK, ...LINK]),
   style: new Set([...SHAPES, ...LINES]),
+  linkBorder: new Set(LINK),
+  highlight: new Set(LINK),
   lineStart: new Set(LINES),
   lineEnd: new Set(LINES),
   fontFamily: new Set([S.FREETEXT]),
@@ -215,6 +236,9 @@ function valueOf(a: PdfAnnotationObject, p: Prop): Plain | undefined {
   const endings = o['lineEndings'] as { start?: number; end?: number } | undefined;
   switch (p) {
     case 'stroke':
+      // A link without a colour or a width draws no border: "No colour" (M15-06).
+      if (a.type === S.LINK)
+        return num('strokeWidth') ? (str('strokeColor') ?? 'transparent') : 'transparent';
       return str('strokeColor') ?? str('color');
     case 'border':
       return str('strokeColor');
@@ -232,6 +256,10 @@ function valueOf(a: PdfAnnotationObject, p: Prop): Plain | undefined {
     case 'style':
       if ((num('cloudyBorderIntensity') ?? 0) > 0) return 'cloudy';
       return num('strokeStyle') === PdfAnnotationBorderStyle.DASHED ? 'dashed' : 'solid';
+    case 'linkBorder':
+      return linkBorderOf(num('strokeWidth'), num('strokeStyle'));
+    case 'highlight':
+      return isHighlight(o['highlight']) ? o['highlight'] : 'I';
     case 'lineStart':
       return endings?.start ?? 0;
     case 'lineEnd':
@@ -272,6 +300,43 @@ export function readProps(sel: readonly PdfAnnotationObject[]): Partial<Record<P
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
+/** A link's border as the grid shows it: a width of 0 draws none. */
+export function linkBorderOf(width: number | undefined, style: number | undefined): LinkBorder {
+  if (!width) return 'none';
+  if (style === PdfAnnotationBorderStyle.DASHED) return 'dashed';
+  if (style === PdfAnnotationBorderStyle.UNDERLINE) return 'underline';
+  return 'solid';
+}
+
+/** A colour picked for a link without a border gives it a 1 pt solid one. */
+const linkVisible = (o: Loose): Loose =>
+  typeof o['strokeWidth'] === 'number' && o['strokeWidth'] > 0
+    ? {}
+    : { strokeWidth: 1, strokeStyle: PdfAnnotationBorderStyle.SOLID, strokeDashArray: [] };
+
+/** The patch for a link's border; a border that was none comes back 1 pt wide. */
+function linkBorderPatch(v: Plain, width: number): Loose {
+  const w = width > 0 ? width : 1;
+  switch (v) {
+    case 'none':
+      return { strokeWidth: 0 };
+    case 'dashed':
+      return {
+        strokeWidth: w,
+        strokeStyle: PdfAnnotationBorderStyle.DASHED,
+        strokeDashArray: [3, 3],
+      };
+    case 'underline':
+      return {
+        strokeWidth: w,
+        strokeStyle: PdfAnnotationBorderStyle.UNDERLINE,
+        strokeDashArray: [],
+      };
+    default:
+      return { strokeWidth: w, strokeStyle: PdfAnnotationBorderStyle.SOLID, strokeDashArray: [] };
+  }
+}
+
 function styleValue(a: PdfAnnotationObject, s: LineStyle): Loose {
   const cloud = canBeCloudy(a) ? { cloudyBorderIntensity: s === 'cloudy' ? 2 : 0 } : {};
   if (s === 'dashed')
@@ -295,6 +360,10 @@ export function patchFor(
   let out: Loose;
   switch (p) {
     case 'stroke':
+      if (a.type === S.LINK) {
+        out = v === 'transparent' ? { strokeWidth: 0 } : { strokeColor: v, ...linkVisible(o) };
+        break;
+      }
       // Text markups keep /C in both fields (EmbedPDF's `color` is a deprecated alias).
       out = TEXT_MARKUP.includes(a.type) ? { strokeColor: v, color: v } : { strokeColor: v };
       break;
@@ -325,6 +394,13 @@ export function patchFor(
       break;
     case 'style':
       out = styleValue(a, v as LineStyle);
+      break;
+    case 'linkBorder':
+      out = linkBorderPatch(v, typeof o['strokeWidth'] === 'number' ? o['strokeWidth'] : 0);
+      break;
+    case 'highlight':
+      if (!isHighlight(v)) return null;
+      out = { highlight: v };
       break;
     case 'lineStart':
       out = { lineEndings: { ...ends, start: Number(v) } };
