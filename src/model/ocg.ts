@@ -7,6 +7,7 @@
 
 import { PdfRef, PdfString, isDict, nameOf as pdfNameOf, type PdfValue } from './pdf/objects';
 import { PdfReader } from './pdf/reader';
+import { stableAnnotId } from '../workers/shared/annotId';
 
 export interface Layer {
   name: string;
@@ -30,6 +31,18 @@ export interface LayerList {
   /** Encrypted and not readable here (no key for its handler or password). */
   encrypted: boolean;
   layers: Layer[];
+  /**
+   * The markups on layers (M15-05, D-81): each one's /NM (or stable id) and
+   * the groups its /OC names (a membership dictionary's groups in order).
+   * Read only when the file has markup layers.
+   */
+  markups?: MarkupOc[];
+}
+
+export interface MarkupOc {
+  page: number;
+  nm: string;
+  groups: number[];
 }
 
 /** The /Order heading over the markup layers (D-81, ADR-036 Amendment 1). */
@@ -357,6 +370,53 @@ async function layersFromReader(
     });
   }
   return { encrypted: false, layers };
+}
+
+/** The groups an /OC names: a group, or a membership dictionary's /OCGs. */
+async function ocGroups(r: PdfReader, oc: PdfValue | undefined): Promise<number[]> {
+  if (!(oc instanceof PdfRef)) return [];
+  const v = await r.get(oc);
+  if (!isDict(v)) return [];
+  if (pdfNameOf(v.get('Type')) !== 'OCMD') return [oc.num];
+  const list = v.get('OCGs');
+  if (list instanceof PdfRef) return [list.num];
+  return Array.isArray(list) ? list.filter((x) => x instanceof PdfRef).map((x) => x.num) : [];
+}
+
+/**
+ * Markups whose /OC names one of `groups` (M15-05): read from every page's
+ * /Annots, each by its /NM, else the stable id both workers give it.
+ */
+export async function readMarkupLayers(
+  bytes: Uint8Array,
+  inflate: Inflate,
+  groups: ReadonlySet<number>,
+  opts: { password?: string } = {},
+): Promise<MarkupOc[]> {
+  const r = await PdfReader.open(bytes, inflate, opts.password === undefined ? {} : opts);
+  if (r.encrypted && !r.crypt) return [];
+  const out: MarkupOc[] = [];
+  const pages = await r.pages();
+  for (let p = 0; p < pages.length; p++) {
+    const page = pages[p];
+    if (!page) continue;
+    const annots = await r.resolve(page.dict.get('Annots'));
+    if (!Array.isArray(annots)) continue;
+    for (let i = 0; i < annots.length; i++) {
+      const item = annots[i];
+      const a = await r.resolve(item);
+      if (!isDict(a) || !a.has('OC')) continue;
+      const list = (await ocGroups(r, a.get('OC'))).filter((g) => groups.has(g));
+      if (list.length === 0) continue;
+      const nmv = await r.resolve(a.get('NM'));
+      const nm =
+        nmv instanceof PdfString && nmv.text() !== ''
+          ? nmv.text()
+          : stableAnnotId(item instanceof PdfRef ? item.num : 0, p, i);
+      out.push({ page: p, nm, groups: list });
+    }
+  }
+  return out;
 }
 
 /**

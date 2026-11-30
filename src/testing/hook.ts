@@ -84,6 +84,9 @@ export function installTestHook(): TestHook {
   void import('./collabProbe').then((m) => {
     m.registerCollabProbe(hook);
   });
+  void import('./layersProbe').then((m) => {
+    m.registerLayersProbe(hook);
+  });
   void Promise.all([
     import('../app/store/appStore'),
     import('../app/store/documentStore'),

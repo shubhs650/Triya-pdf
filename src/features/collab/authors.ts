@@ -65,16 +65,25 @@ export const isOwnMarkup = (
   a: Pick<PdfAnnotationObject, 'id' | 'author'>,
 ): boolean => originalAuthor(docId, a) === currentAuthor();
 
+/** Whether the markup is on a locked markup layer (M15-05, layers/markupLayerStore.ts). */
+let layerLocked: (docId: string, nm: string) => boolean = () => false;
+
+export function setMarkupLockSource(fn: (docId: string, nm: string) => boolean): void {
+  layerLocked = fn;
+}
+
 /**
  * Whether this markup may be moved, changed or deleted: the document allows
  * annotating, and someone else's markup also needs `editOthersMarkups` (a
- * capability switch that follows annotating in this release, D-88).
+ * capability switch that follows annotating in this release, D-88); a markup
+ * on a locked layer may not (M15-05, D-81).
  */
 export function canEditMarkup(
   docId: string,
   a: Pick<PdfAnnotationObject, 'id' | 'author'>,
 ): boolean {
   if (!docCan(docId, 'annotate')) return false;
+  if (layerLocked(docId, a.id)) return false;
   return docCan(docId, 'editOthersMarkups') || isOwnMarkup(docId, a);
 }
 

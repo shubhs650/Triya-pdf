@@ -6,11 +6,21 @@
 type Source = (docId: string) => Record<number, boolean> | undefined;
 
 let source: Source = () => undefined;
+/**
+ * Print as shown (M15-05): the drawing layers and the markup layers as the view
+ * shows them, since a print copy draws the markups too (their /OC).
+ */
+let markupSource: Source = (docId) => source(docId);
 
 export function viewLayersFor(docId: string): Record<number, boolean> | undefined {
   return source(docId);
 }
 
-export function setViewLayersSource(fn: Source): void {
+export function setViewLayersSource(fn: Source, withMarkups?: Source): void {
   source = fn;
+  if (withMarkups) markupSource = withMarkups;
+}
+
+export function printLayersFor(docId: string): Record<number, boolean> | undefined {
+  return markupSource(docId);
 }

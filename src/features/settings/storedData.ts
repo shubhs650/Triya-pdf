@@ -16,6 +16,7 @@ import { COUNT_GROUPS_STORAGE_KEY, COUNT_NUMBERS_STORAGE_KEY } from '../measure/
 import { THIN_LINES_STORAGE_KEY } from '../view/thinLines';
 import { MOUSE_STORAGE_KEY } from '../view/mouseSettings';
 import { COMPARE_TIPS_STORAGE_KEY } from '../compare/tips/tipsKey';
+import { AUTO_LAYERS_STORAGE_KEY } from '../layers/layerSettings';
 import { DB_NAME } from '../../storage/idb';
 import { RECOVERY_DIR } from '../../storage/recoveryTypes';
 
@@ -257,6 +258,14 @@ export const LOCAL_DATA: readonly LocalDataItem[] = [
     location: MEASURE_EXPORT_STORAGE_KEY,
     store: MEASURE_EXPORT_STORAGE_KEY,
     what: msg('privacy.data.measureExport'),
+    cleared: true,
+  },
+  {
+    // Automatic markup layers on or off (M15-05, D-81): one setting for every document.
+    kind: 'localStorage',
+    location: AUTO_LAYERS_STORAGE_KEY,
+    store: AUTO_LAYERS_STORAGE_KEY,
+    what: msg('privacy.data.autoLayers'),
     cleared: true,
   },
   {

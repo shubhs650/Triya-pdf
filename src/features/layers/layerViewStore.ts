@@ -14,13 +14,14 @@ import { documentStore } from '../../app/store/documentStore';
 import {
   effectiveStates,
   fromStored,
+  isMarkupLayer,
   rebase,
   toStored,
   withSwitch,
   type StoredSwitch,
   type Switches,
 } from '../../model/layerView';
-import type { LayerList } from '../../model/ocg';
+import type { Layer, LayerList } from '../../model/ocg';
 import { layerKey } from '../../workers/shared/layerCopy';
 import { capability, hostStore, renderEngine, startedWorkClient, workClient } from '../view/host';
 import { setViewLayersSource } from '../view/viewLayers';
@@ -70,17 +71,52 @@ function patch(docId: string, fn: (d: DocLayers) => DocLayers): void {
   }));
 }
 
+/** The markup layers as the app has them now (M15-05, markupLayerStore.ts); null until read. */
+let markupSource: (docId: string) => Layer[] | null = () => null;
+
+export function setMarkupLayersSource(fn: (docId: string) => Layer[] | null): void {
+  markupSource = fn;
+}
+
+/**
+ * Every layer of the document: the drawing's from the file, and the markup
+ * layers as the app has them (new ones included, before any save, M15-05).
+ */
+export function layersOf(docId: string, d: DocLayers = docLayers(docId)): Layer[] {
+  const file = d.list?.layers ?? [];
+  const markup = markupSource(docId);
+  return markup ? [...file.filter((l) => !isMarkupLayer(l)), ...markup] : file;
+}
+
 /**
  * What a render of `docId`'s page content asks for: every layer's state as the
  * view shows it (nesting applied), or undefined to draw the document as opened.
  */
 export function viewLayersOf(docId: string): Record<number, boolean> | undefined {
-  const d = layerViewStore.getState().docs[docId];
-  if (!d?.switches || !d.list || d.list.layers.length === 0) return undefined;
-  return effectiveStates(d.list.layers, d.switches);
+  const all = allLayersOf(docId);
+  if (!all) return undefined;
+  // Page content draws drawing layers only; the app hides markups by layer itself (S35).
+  const markup = new Set(
+    layersOf(docId)
+      .filter(isMarkupLayer)
+      .map((l) => l.id),
+  );
+  const states = Object.fromEntries(
+    Object.entries(all).filter(([id]) => !markup.has(Number(id))),
+  ) as Record<number, boolean>;
+  return Object.keys(states).length ? states : undefined;
 }
 
-setViewLayersSource(viewLayersOf);
+/** Every layer's state as the view shows it, markup layers too (a print copy, M15-05). */
+function allLayersOf(docId: string): Record<number, boolean> | undefined {
+  const d = layerViewStore.getState().docs[docId];
+  if (!d?.switches || !d.list) return undefined;
+  const layers = layersOf(docId, d);
+  if (layers.length === 0) return undefined;
+  return effectiveStates(layers, d.switches);
+}
+
+setViewLayersSource(viewLayersOf, allLayersOf);
 
 /** The Work worker's copy gets the Render worker's unsaved state (a staged default). */
 async function syncLive(docId: string): Promise<void> {
@@ -99,8 +135,11 @@ export function viewLayersKey(docId: string): string {
 export function useViewLayersKey(docId: string): string {
   return useStore(layerViewStore, (s) => {
     const d = s.docs[docId];
-    if (!d?.switches || !d.list || d.list.layers.length === 0) return '';
-    return layerKey(effectiveStates(d.list.layers, d.switches));
+    if (!d?.switches || !d.list) return '';
+    // Page content draws drawing layers only: markup layers never change a preview.
+    const layers = d.list.layers.filter((l) => !isMarkupLayer(l));
+    if (layers.length === 0) return '';
+    return layerKey(effectiveStates(layers, d.switches));
   });
 }
 
@@ -125,7 +164,10 @@ export function loadLayers(docId: string, again = false): Promise<void> {
         list,
         status: 'ready',
         switches:
-          d.switches ?? (stored && list.layers.length ? fromStored(list.layers, stored) : null),
+          d.switches ??
+          (stored && list.layers.length
+            ? fromStored(layersOf(docId, { ...d, list }), stored)
+            : null),
       }));
       if (stored && layerViewStore.getState().docs[docId]?.switches) changed(docId);
     } catch (err) {
@@ -151,7 +193,7 @@ export function restoreSwitches(docId: string, stored: readonly StoredSwitch[]):
 export function storedSwitchesOf(docId: string): StoredSwitch[] | undefined {
   const d = layerViewStore.getState().docs[docId];
   if (!d?.list || !d.switches) return pendingStored.get(docId) as StoredSwitch[] | undefined;
-  return toStored(d.list.layers, d.switches);
+  return toStored(layersOf(docId, d), d.switches);
 }
 
 type Listener = (docId: string) => void;
@@ -165,31 +207,34 @@ export function onLayerViewChange(fn: Listener): () => void {
   };
 }
 
-/** The view changed: tiles draw again, previews and thumbnails follow their key. */
-function changed(docId: string): void {
+/**
+ * The view changed: tiles draw again (unless only markup layers changed: they
+ * are not page content), previews and thumbnails follow their key.
+ */
+function changed(docId: string, retile = true): void {
   patch(docId, (d) => ({ ...d, version: d.version + 1 }));
   const registry = hostStore.getState().registry;
-  if (registry) retileDocument(registry, docId);
+  if (registry && retile) retileDocument(registry, docId);
   for (const fn of listeners) fn(docId);
 }
 
+const drawingOnly = (layers: readonly Layer[], ids: readonly number[]): boolean =>
+  ids.some((id) => layers.some((l) => l.id === id && !isMarkupLayer(l)));
+
 /** Shows or hides one layer (a view only, D-80). */
 export function setLayerShown(docId: string, id: number, on: boolean): void {
-  const d = docLayers(docId);
-  if (!d.list) return;
-  const next = withSwitch(d.list.layers, d.switches, id, on);
-  patch(docId, (x) => ({ ...x, switches: next }));
-  changed(docId);
+  setLayersShown(docId, [id], on);
 }
 
-/** Shows or hides several layers at once (hide all / show all). */
+/** Shows or hides several layers at once (hide all / show all, hide others). */
 export function setLayersShown(docId: string, ids: readonly number[], on: boolean): void {
   const d = docLayers(docId);
   if (!d.list) return;
+  const layers = layersOf(docId, d);
   let next: Record<number, boolean> = { ...(d.switches ?? {}) };
-  for (const id of ids) next = withSwitch(d.list.layers, next, id, on);
+  for (const id of ids) next = withSwitch(layers, next, id, on);
   patch(docId, (x) => ({ ...x, switches: next }));
-  changed(docId);
+  changed(docId, drawingOnly(layers, ids));
 }
 
 /** Reset: back to the file's default layers. */
@@ -222,7 +267,7 @@ async function stageDefault(docId: string, states: Switches | null): Promise<voi
     // The view stays as it was; its switches now count from the new default.
     const d = docLayers(docId);
     if (d.list && shown)
-      patch(docId, (x) => ({ ...x, switches: rebase(d.list?.layers ?? [], shown) }));
+      patch(docId, (x) => ({ ...x, switches: rebase(layersOf(docId, d), shown) }));
     changed(docId);
   } catch (err) {
     recordError('layers.default', err);
@@ -237,7 +282,7 @@ async function stageDefault(docId: string, states: Switches | null): Promise<voi
 export async function saveAsFileDefault(docId: string): Promise<void> {
   const d = docLayers(docId);
   if (!d.list) return;
-  const after = effectiveStates(d.list.layers, d.switches);
+  const after = effectiveStates(layersOf(docId, d), d.switches);
   const before = d.staged;
   const h = historyOf(docId);
   if (!h) {
