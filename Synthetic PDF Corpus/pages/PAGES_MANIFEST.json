@@ -1,0 +1,130 @@
+{
+  "version": 1,
+  "generator": "e2e/fixtures/page-corpus (M15-02)",
+  "files": [
+    {
+      "file": "01_sheet_set_A3_6_sheets.pdf",
+      "title": "Six-sheet A3 drawing set, no page labels, no layers",
+      "purpose": "Main target: Import as layer, Page Marks (fields), Sheet names read from the title block (drawing number bottom right).",
+      "pages": [
+        {
+          "page": 1,
+          "mediaBox": [0, 0, 1190.551, 841.89],
+          "rotate": 0,
+          "drawingNo": "G-001",
+          "title": "GENERAL NOTES AND DRAWING LIST"
+        },
+        {
+          "page": 2,
+          "mediaBox": [0, 0, 1190.551, 841.89],
+          "rotate": 0,
+          "drawingNo": "P-101",
+          "title": "GROUND FLOOR PIPING PLAN"
+        },
+        {
+          "page": 3,
+          "mediaBox": [0, 0, 1190.551, 841.89],
+          "rotate": 0,
+          "drawingNo": "P-102",
+          "title": "FIRST FLOOR PIPING PLAN"
+        },
+        {
+          "page": 4,
+          "mediaBox": [0, 0, 1190.551, 841.89],
+          "rotate": 0,
+          "drawingNo": "P-103",
+          "title": "ROOF PIPING PLAN"
+        },
+        {
+          "page": 5,
+          "mediaBox": [0, 0, 1190.551, 841.89],
+          "rotate": 0,
+          "drawingNo": "E-201",
+          "title": "GROUND FLOOR LIGHTING LAYOUT"
+        },
+        {
+          "page": 6,
+          "mediaBox": [0, 0, 1190.551, 841.89],
+          "rotate": 0,
+          "drawingNo": "D-301",
+          "title": "TYPICAL SUPPORT DETAILS"
+        }
+      ],
+      "layers": []
+    },
+    {
+      "file": "02_overlay_source_4_layers.pdf",
+      "title": "Structural overlay with its own layers (source)",
+      "purpose": "Import source: its four layers must come in as sub-layers of the new layer, Notes still off and Setting-out still nested under Columns. Page 2 is the same drawing on a /Rotate 90 page.",
+      "pages": [
+        { "page": 1, "mediaBox": [0, 0, 1190.551, 841.89], "rotate": 0, "drawingNo": "S-501" },
+        { "page": 2, "mediaBox": [0, 0, 841.89, 1190.551], "rotate": 90, "drawingNo": "S-501" }
+      ],
+      "layers": [
+        { "name": "Grid", "on": true, "draws": "red dash-dot grid lines and bubbles" },
+        { "name": "Columns", "on": true, "draws": "red filled squares at grid crossings" },
+        {
+          "name": "Setting-out",
+          "on": true,
+          "parent": "Columns",
+          "draws": "red crosses at column centres"
+        },
+        { "name": "Notes", "on": false, "draws": "red text \"STRUCTURAL OVERLAY - NOTES LAYER\"" }
+      ]
+    },
+    {
+      "file": "03_letterhead_A4.pdf",
+      "title": "A4 letterhead with a vector logo and an image logo (source)",
+      "purpose": "Import source to place behind a page, with opacity and tint; the image logo tests images inside the imported form.",
+      "pages": [{ "page": 1, "mediaBox": [0, 0, 595.276, 841.89], "rotate": 0 }],
+      "layers": []
+    },
+    {
+      "file": "04_turned_and_cropped_targets.pdf",
+      "title": "Placement edge cases: a /Rotate 90 page and an offset /CropBox",
+      "purpose": "Import and page-mark placement must follow the page as displayed: on page 1 the media box is portrait and turned; on page 2 the visible page starts 40 mm, 30 mm into a larger grey media box.",
+      "pages": [
+        { "page": 1, "mediaBox": [0, 0, 841.89, 1190.551], "rotate": 90, "drawingNo": "X-401" },
+        {
+          "page": 2,
+          "mediaBox": [0, 0, 1417.323, 1011.969],
+          "cropBox": [113.386, 85.039, 1303.937, 926.929],
+          "rotate": 0,
+          "drawingNo": "X-402"
+        }
+      ],
+      "layers": []
+    },
+    {
+      "file": "05_existing_page_labels.pdf",
+      "title": "Page labels already in the file",
+      "purpose": "Reading: every range kind (free name, roman, decimal, prefix with a start). Each page prints the label a viewer should show.",
+      "pages": [
+        { "page": 1, "mediaBox": [0, 0, 595.276, 841.89], "rotate": 0, "label": "Cover" },
+        { "page": 2, "mediaBox": [0, 0, 595.276, 841.89], "rotate": 0, "label": "i" },
+        { "page": 3, "mediaBox": [0, 0, 595.276, 841.89], "rotate": 0, "label": "ii" },
+        { "page": 4, "mediaBox": [0, 0, 595.276, 841.89], "rotate": 0, "label": "iii" },
+        { "page": 5, "mediaBox": [0, 0, 595.276, 841.89], "rotate": 0, "label": "1" },
+        { "page": 6, "mediaBox": [0, 0, 595.276, 841.89], "rotate": 0, "label": "2" },
+        { "page": 7, "mediaBox": [0, 0, 595.276, 841.89], "rotate": 0, "label": "3" },
+        { "page": 8, "mediaBox": [0, 0, 595.276, 841.89], "rotate": 0, "label": "A-7" },
+        { "page": 9, "mediaBox": [0, 0, 595.276, 841.89], "rotate": 0, "label": "A-8" },
+        { "page": 10, "mediaBox": [0, 0, 595.276, 841.89], "rotate": 0, "label": "Index" }
+      ],
+      "layers": []
+    },
+    {
+      "file": "06_target_with_2_layers.pdf",
+      "title": "A target that already has layers",
+      "purpose": "New layers (an import, page marks) must join the existing /OCProperties: both old layers stay, listed first.",
+      "pages": [
+        { "page": 1, "mediaBox": [0, 0, 1190.551, 841.89], "rotate": 0, "drawingNo": "L-601" },
+        { "page": 2, "mediaBox": [0, 0, 1190.551, 841.89], "rotate": 0, "drawingNo": "L-602" }
+      ],
+      "layers": [
+        { "name": "A-WALLS", "on": true, "draws": "the black room outlines" },
+        { "name": "M-PIPING", "on": true, "draws": "the blue pipe runs" }
+      ]
+    }
+  ]
+}

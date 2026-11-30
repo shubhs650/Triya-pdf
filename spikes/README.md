@@ -32,6 +32,7 @@ Throwaway spike code for [docs/plan/M0.md](../docs/plan/M0.md) (S1–S8) and M1-
 | S32     | [`s32-thin-lines/`](s32-thin-lines/) (M13-03)            | [ADR-034](../docs/adr/034-m13-final-improvements.md) Amendment 2; [RESULTS.md](s32-thin-lines/RESULTS.md)      | Works (route b)       |
 | S33     | [`s33-crs-templates/`](s33-crs-templates/) (M13-06)      | [ADR-034](../docs/adr/034-m13-final-improvements.md) Amendment 1; [RESULTS.md](s33-crs-templates/RESULTS.md)   | Works with workaround |
 | S34     | [`s34-measure-markups/`](s34-measure-markups/) (M14-01)  | [ADR-035](../docs/adr/035-m14-measuring-overhaul.md) Amendment 1; [RESULTS.md](s34-measure-markups/RESULTS.md) | Works (owner checked) |
+| S36     | [`s36-page-content/`](s36-page-content/) (M15-02)        | [ADR-036](../docs/adr/036-m15-layers-links-pages.md) Amendment 2; [RESULTS.md](s36-page-content/RESULTS.md)    | Works with workaround |
 
 ## Shared pieces (`shared/`)
 
@@ -74,6 +75,10 @@ npx vitest run spikes/s28-alignment
 # S27 several documents on screen (M12-02): the app's real view layer in two and three
 # windows; numbers → test-results/s27-results.json, findings in s27-linked-views/RESULTS.md
 SPIKE=s27 npm run spikes -- --project=s27
+
+# S36 page content and page labels (M15-02): the owner packs → Synthetic PDF Corpus/pages/interop/,
+# checks and 500-page numbers → test-results/s36-node.json, findings in s36-page-content/RESULTS.md
+npm run corpus:pages && npm run spike:s36
 
 # S29 the overlay on screen and the vector overlay PDF (M12-04): PDFium directly, worker against
 # compositor; the vector overlay pack → spikes/s29-overlay/out/pack/ (PDFJS_DIR optional, see RESULTS.md)
