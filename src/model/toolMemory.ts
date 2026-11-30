@@ -12,6 +12,7 @@ export const PASSING_TOOLS: ReadonlySet<string> = new Set([
   'snapshot',
   'calibrate',
   'cropArea',
+  'sheetBox',
   'measureCutout',
   'attachFile',
   'scaleViewport',

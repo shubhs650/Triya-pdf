@@ -48,6 +48,7 @@ import { inspectTemplate } from './work/crsTemplate/inspect';
 import { previewOf } from './work/crsTemplate/previewCache';
 import { workbookKind } from './work/crsTemplate/kind';
 import { readPageLabels } from './work/pageLabels';
+import { readBoxText, readSheetNames, writeSheetNames, type BoxRead } from './work/sheetNames';
 import { readTemplateFile, writeTemplateFile } from '../model/crs/templateFile';
 import { buildGrid, DENSE_BYTES, DENSE_SEGMENTS, thin } from '../model/snapIndex';
 import { OxideHost, webLoader } from './work/oxide';
@@ -430,7 +431,7 @@ serve<WorkApi>(self, {
       }
     }),
 
-  ocrRaster: ({ docId, pageIndex, dpi, force }, ctx) =>
+  ocrRaster: ({ docId, pageIndex, dpi, force, region }, ctx) =>
     scheduler.run('interactive', ctx.signal, async () => {
       const m = mod;
       if (!m) throw new RpcError('not-initialized', 'The work worker is not initialized');
@@ -438,7 +439,7 @@ serve<WorkApi>(self, {
       const ptr = docPtrOf(need(), doc.id);
       requireCapability(securityOf(m, ptr), 'modify');
       try {
-        const r = rasterForOcr(m, ptr, pageIndex, dpi, force ?? false);
+        const r = rasterForOcr(m, ptr, pageIndex, dpi, force ?? false, region);
         const data = r.data.buffer;
         return new Transfer({ hasText: r.hasText, width: r.width, height: r.height, data }, [data]);
       } finally {
@@ -984,6 +985,43 @@ serve<WorkApi>(self, {
       if (!mod) throw new RpcError('not-initialized', 'The work worker is not initialized');
       const { doc } = await docs.get(docId);
       return readPageLabels(mod, docPtrOf(need(), doc.id), pages);
+    }),
+
+  // Sheet names (M15-10, D-86): from the current bytes (live section synced first).
+  readSheetNames: ({ docId }, ctx) =>
+    scheduler.run('interactive', ctx.signal, async () => {
+      const { doc } = await docs.get(docId);
+      return { names: await readSheetNames(await liveReader(docId), doc.pageCount) };
+    }),
+
+  writeSheetNames: ({ docId, names }, ctx) =>
+    scheduler.run('interactive', ctx.signal, async () => {
+      if (!mod) throw new RpcError('not-initialized', 'The work worker is not initialized');
+      const { doc } = await docs.get(docId);
+      requireCapability(securityOf(mod, docPtrOf(need(), doc.id)), 'assemble'); // rule 9
+      if (names.length !== doc.pageCount)
+        throw new RpcError('sheets-stale', 'The page count changed since the names were made');
+      const r = await writeSheetNames(await liveReader(docId), names);
+      return new Transfer(r, [...new Set(r.objects.map((o) => o.bytes.buffer as ArrayBuffer))]);
+    }),
+
+  // Read from the title block (M15-10): the text in the boxes, page by page.
+  readSheetBoxes: ({ docId, pages, from, numberBox, titleBox }, ctx) =>
+    scheduler.run('interactive', ctx.signal, async (slice) => {
+      const m = mod;
+      if (!m) throw new RpcError('not-initialized', 'The work worker is not initialized');
+      const { doc } = await docs.get(docId);
+      const out: BoxRead[] = [];
+      try {
+        for (const [i, page] of pages.entries()) {
+          await slice.checkpoint();
+          out.push(readBoxText(m, need(), doc, page, from, numberBox, titleBox));
+          ctx.progress({ done: i + 1, total: pages.length });
+        }
+      } finally {
+        wasmBytes();
+      }
+      return { pages: out };
     }),
 
   // The current state (a staged Save as file's default included, M15-03), read with the password.

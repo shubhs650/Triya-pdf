@@ -12,42 +12,54 @@
           "mediaBox": [0, 0, 1190.551, 841.89],
           "rotate": 0,
           "drawingNo": "G-001",
-          "title": "GENERAL NOTES AND DRAWING LIST"
+          "title": "GENERAL NOTES AND DRAWING LIST",
+          "numberBox": { "x": 654.803, "y": 786.614, "width": 306.142, "height": 24.094 },
+          "titleBox": { "x": 654.803, "y": 684.567, "width": 306.142, "height": 29.764 }
         },
         {
           "page": 2,
           "mediaBox": [0, 0, 1190.551, 841.89],
           "rotate": 0,
           "drawingNo": "P-101",
-          "title": "GROUND FLOOR PIPING PLAN"
+          "title": "GROUND FLOOR PIPING PLAN",
+          "numberBox": { "x": 654.803, "y": 786.614, "width": 306.142, "height": 24.094 },
+          "titleBox": { "x": 654.803, "y": 684.567, "width": 306.142, "height": 29.764 }
         },
         {
           "page": 3,
           "mediaBox": [0, 0, 1190.551, 841.89],
           "rotate": 0,
           "drawingNo": "P-102",
-          "title": "FIRST FLOOR PIPING PLAN"
+          "title": "FIRST FLOOR PIPING PLAN",
+          "numberBox": { "x": 654.803, "y": 786.614, "width": 306.142, "height": 24.094 },
+          "titleBox": { "x": 654.803, "y": 684.567, "width": 306.142, "height": 29.764 }
         },
         {
           "page": 4,
           "mediaBox": [0, 0, 1190.551, 841.89],
           "rotate": 0,
           "drawingNo": "P-103",
-          "title": "ROOF PIPING PLAN"
+          "title": "ROOF PIPING PLAN",
+          "numberBox": { "x": 654.803, "y": 786.614, "width": 306.142, "height": 24.094 },
+          "titleBox": { "x": 654.803, "y": 684.567, "width": 306.142, "height": 29.764 }
         },
         {
           "page": 5,
           "mediaBox": [0, 0, 1190.551, 841.89],
           "rotate": 0,
           "drawingNo": "E-201",
-          "title": "GROUND FLOOR LIGHTING LAYOUT"
+          "title": "GROUND FLOOR LIGHTING LAYOUT",
+          "numberBox": { "x": 654.803, "y": 786.614, "width": 306.142, "height": 24.094 },
+          "titleBox": { "x": 654.803, "y": 684.567, "width": 306.142, "height": 29.764 }
         },
         {
           "page": 6,
           "mediaBox": [0, 0, 1190.551, 841.89],
           "rotate": 0,
           "drawingNo": "D-301",
-          "title": "TYPICAL SUPPORT DETAILS"
+          "title": "TYPICAL SUPPORT DETAILS",
+          "numberBox": { "x": 654.803, "y": 786.614, "width": 306.142, "height": 24.094 },
+          "titleBox": { "x": 654.803, "y": 684.567, "width": 306.142, "height": 29.764 }
         }
       ],
       "layers": []
@@ -125,6 +137,179 @@
         { "name": "A-WALLS", "on": true, "draws": "the black room outlines" },
         { "name": "M-PIPING", "on": true, "draws": "the blue pipe runs" }
       ]
+    },
+    {
+      "file": "07_sheet_names_written.pdf",
+      "title": "The six-sheet set with sheet names already written",
+      "purpose": "Reading back: page labels G-001, P-101 … D-301 (one range for P-101 to P-103) and the titles in the catalog Triya data; the page box, thumbnails and Go to page use them; a page delete or move must keep each title with its sheet.",
+      "pages": [
+        {
+          "page": 1,
+          "mediaBox": [0, 0, 1190.551, 841.89],
+          "rotate": 0,
+          "drawingNo": "G-001",
+          "title": "GENERAL NOTES AND DRAWING LIST",
+          "label": "G-001",
+          "sheetTitle": "General notes and drawing list",
+          "numberBox": { "x": 654.803, "y": 786.614, "width": 306.142, "height": 24.094 },
+          "titleBox": { "x": 654.803, "y": 684.567, "width": 306.142, "height": 29.764 }
+        },
+        {
+          "page": 2,
+          "mediaBox": [0, 0, 1190.551, 841.89],
+          "rotate": 0,
+          "drawingNo": "P-101",
+          "title": "GROUND FLOOR PIPING PLAN",
+          "label": "P-101",
+          "sheetTitle": "Ground floor piping plan",
+          "numberBox": { "x": 654.803, "y": 786.614, "width": 306.142, "height": 24.094 },
+          "titleBox": { "x": 654.803, "y": 684.567, "width": 306.142, "height": 29.764 }
+        },
+        {
+          "page": 3,
+          "mediaBox": [0, 0, 1190.551, 841.89],
+          "rotate": 0,
+          "drawingNo": "P-102",
+          "title": "FIRST FLOOR PIPING PLAN",
+          "label": "P-102",
+          "sheetTitle": "First floor piping plan",
+          "numberBox": { "x": 654.803, "y": 786.614, "width": 306.142, "height": 24.094 },
+          "titleBox": { "x": 654.803, "y": 684.567, "width": 306.142, "height": 29.764 }
+        },
+        {
+          "page": 4,
+          "mediaBox": [0, 0, 1190.551, 841.89],
+          "rotate": 0,
+          "drawingNo": "P-103",
+          "title": "ROOF PIPING PLAN",
+          "label": "P-103",
+          "sheetTitle": "Roof piping plan",
+          "numberBox": { "x": 654.803, "y": 786.614, "width": 306.142, "height": 24.094 },
+          "titleBox": { "x": 654.803, "y": 684.567, "width": 306.142, "height": 29.764 }
+        },
+        {
+          "page": 5,
+          "mediaBox": [0, 0, 1190.551, 841.89],
+          "rotate": 0,
+          "drawingNo": "E-201",
+          "title": "GROUND FLOOR LIGHTING LAYOUT",
+          "label": "E-201",
+          "sheetTitle": "Ground floor lighting layout",
+          "numberBox": { "x": 654.803, "y": 786.614, "width": 306.142, "height": 24.094 },
+          "titleBox": { "x": 654.803, "y": 684.567, "width": 306.142, "height": 29.764 }
+        },
+        {
+          "page": 6,
+          "mediaBox": [0, 0, 1190.551, 841.89],
+          "rotate": 0,
+          "drawingNo": "D-301",
+          "title": "TYPICAL SUPPORT DETAILS",
+          "label": "D-301",
+          "sheetTitle": "Typical support details",
+          "numberBox": { "x": 654.803, "y": 786.614, "width": 306.142, "height": 24.094 },
+          "titleBox": { "x": 654.803, "y": 684.567, "width": 306.142, "height": 29.764 }
+        }
+      ],
+      "layers": []
+    },
+    {
+      "file": "08_scanned_title_blocks.pdf",
+      "title": "Three scanned sheets: images only, no text",
+      "purpose": "Read from Title Block finds no text in the box on any page and offers to recognize it there with OCR: P-101, P-102 and P-103 and their titles.",
+      "pages": [
+        {
+          "page": 1,
+          "mediaBox": [0, 0, 1190.551, 841.89],
+          "rotate": 0,
+          "drawingNo": "P-101",
+          "title": "GROUND FLOOR PIPING PLAN",
+          "scanned": true,
+          "numberBox": { "x": 654.803, "y": 786.614, "width": 306.142, "height": 24.094 },
+          "titleBox": { "x": 654.803, "y": 684.567, "width": 306.142, "height": 29.764 }
+        },
+        {
+          "page": 2,
+          "mediaBox": [0, 0, 1190.551, 841.89],
+          "rotate": 0,
+          "drawingNo": "P-102",
+          "title": "FIRST FLOOR PIPING PLAN",
+          "scanned": true,
+          "numberBox": { "x": 654.803, "y": 786.614, "width": 306.142, "height": 24.094 },
+          "titleBox": { "x": 654.803, "y": 684.567, "width": 306.142, "height": 29.764 }
+        },
+        {
+          "page": 3,
+          "mediaBox": [0, 0, 1190.551, 841.89],
+          "rotate": 0,
+          "drawingNo": "P-103",
+          "title": "ROOF PIPING PLAN",
+          "scanned": true,
+          "numberBox": { "x": 654.803, "y": 786.614, "width": 306.142, "height": 24.094 },
+          "titleBox": { "x": 654.803, "y": 684.567, "width": 306.142, "height": 29.764 }
+        }
+      ],
+      "layers": []
+    },
+    {
+      "file": "09_mixed_sheet_sizes.pdf",
+      "title": "Mixed sheet sizes (A3, A1, A2, A3)",
+      "purpose": "Read from Title Block: a box drawn round the number on the A3 sheet keeps its distance from the bottom-right corner, so the A1 and A2 sheets are read too (M-101 … M-104).",
+      "pages": [
+        {
+          "page": 1,
+          "mediaBox": [0, 0, 1190.551, 841.89],
+          "rotate": 0,
+          "drawingNo": "M-101",
+          "title": "PLANT ROOM GENERAL ARRANGEMENT",
+          "numberBox": { "x": 654.803, "y": 786.614, "width": 306.142, "height": 24.094 },
+          "titleBox": { "x": 654.803, "y": 684.567, "width": 306.142, "height": 29.764 }
+        },
+        {
+          "page": 2,
+          "mediaBox": [0, 0, 2383.937, 1683.78],
+          "rotate": 0,
+          "drawingNo": "M-102",
+          "title": "PLANT ROOM PIPING LAYOUT",
+          "numberBox": { "x": 1848.189, "y": 1628.504, "width": 306.142, "height": 24.094 },
+          "titleBox": { "x": 1848.189, "y": 1526.457, "width": 306.142, "height": 29.764 }
+        },
+        {
+          "page": 3,
+          "mediaBox": [0, 0, 1683.78, 1190.551],
+          "rotate": 0,
+          "drawingNo": "M-103",
+          "title": "PLANT ROOM SECTIONS",
+          "numberBox": { "x": 1148.031, "y": 1135.276, "width": 306.142, "height": 24.094 },
+          "titleBox": { "x": 1148.031, "y": 1033.228, "width": 306.142, "height": 29.764 }
+        },
+        {
+          "page": 4,
+          "mediaBox": [0, 0, 1190.551, 841.89],
+          "rotate": 0,
+          "drawingNo": "M-104",
+          "title": "PLANT ROOM DETAILS",
+          "numberBox": { "x": 654.803, "y": 786.614, "width": 306.142, "height": 24.094 },
+          "titleBox": { "x": 654.803, "y": 684.567, "width": 306.142, "height": 29.764 }
+        }
+      ],
+      "layers": []
+    },
+    {
+      "file": "10_page_labels_kids_unicode.pdf",
+      "title": "Page labels the hard way: /Kids, Unicode, letters",
+      "purpose": "Reading: an indirect /PageLabels with two /Kids leaves and no range at page 0, a Unicode prefix (Ü-, Ω- from 10) and letters. Each page prints the label a viewer should show; Sheet Names must read them all and keep them when it writes.",
+      "pages": [
+        { "page": 1, "mediaBox": [0, 0, 595.276, 841.89], "rotate": 0, "label": "1" },
+        { "page": 2, "mediaBox": [0, 0, 595.276, 841.89], "rotate": 0, "label": "2" },
+        { "page": 3, "mediaBox": [0, 0, 595.276, 841.89], "rotate": 0, "label": "Ü-1" },
+        { "page": 4, "mediaBox": [0, 0, 595.276, 841.89], "rotate": 0, "label": "Ü-2" },
+        { "page": 5, "mediaBox": [0, 0, 595.276, 841.89], "rotate": 0, "label": "Ü-3" },
+        { "page": 6, "mediaBox": [0, 0, 595.276, 841.89], "rotate": 0, "label": "A" },
+        { "page": 7, "mediaBox": [0, 0, 595.276, 841.89], "rotate": 0, "label": "B" },
+        { "page": 8, "mediaBox": [0, 0, 595.276, 841.89], "rotate": 0, "label": "Ω-10" },
+        { "page": 9, "mediaBox": [0, 0, 595.276, 841.89], "rotate": 0, "label": "Ω-11" }
+      ],
+      "layers": []
     }
   ]
 }

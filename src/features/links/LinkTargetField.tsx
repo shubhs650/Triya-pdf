@@ -1,3 +1,4 @@
+import { useSheetNames } from '../sheets/sheetStore';
 import type { PdfAnnotationObject } from '@embedpdf/models';
 import { useTranslation } from 'react-i18next';
 import { useDocuments } from '../../app/store/documentStore';
@@ -24,11 +25,12 @@ export function LinkTargetField({
 }) {
   const { t } = useTranslation();
   const pageCount = useDocuments((s) => s.docs[docId]?.meta.pageCount ?? 1);
+  const sheets = useSheetNames(docId);
   if (!isLink(link)) return null;
   const info = linkInfo(link, pageCount);
   return (
     <GridSection id="link" title={t('annotProps.section.link')}>
-      <InfoField label={t('annotProps.link.goesTo')} value={targetText(info)} />
+      <InfoField label={t('annotProps.link.goesTo')} value={targetText(info, sheets)} />
       {info.problem ? (
         <p className="prop-link-problem" role="note">
           {problemText(info.problem, info)}

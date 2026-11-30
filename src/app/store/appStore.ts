@@ -34,6 +34,8 @@ export type Tool =
   | 'zoomArea'
   // Crop Tool (M11-08·O9): a drag on a page draws the area to keep; Crop Pages opens.
   | 'cropArea'
+  // Sheet Names' Read from Title Block (M15-10): a drag draws the box round the number or title.
+  | 'sheetBox'
   // Select Fields (M6-14): form fields are selected, moved and resized; nothing is filled.
   | 'selectFields'
   // Note, text and drawing tools (M3-09): EmbedPDF tool ids.
