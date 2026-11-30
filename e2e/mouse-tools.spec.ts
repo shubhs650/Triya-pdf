@@ -367,20 +367,36 @@ test('Previous Tool (W and the page menu) and Return to Select after each markup
   await expect.poll(async () => (await appState(page)).tool).toBe('square');
   await drag(60, 320);
   await expect.poll(async () => (await appState(page)).tool).toBe('select');
-  // Undo and Redo never turn a tool off (nothing to turn off here, the tool stays Select).
+  // Undo and Redo never turn a tool off.
+  await viewport(page).focus();
+  await page.keyboard.press('w');
+  await expect.poll(async () => (await appState(page)).tool).toBe('square');
   await page.keyboard.press('Control+z');
+  await expect
+    .poll(async () => ((await cap(page, 'annotate', 'objects', id)) as Obj[]).length)
+    .toBe(1);
   await page.keyboard.press('Control+y');
   await expect
     .poll(async () => ((await cap(page, 'annotate', 'objects', id)) as Obj[]).length)
     .toBe(2);
+  await page.waitForTimeout(300);
+  expect((await appState(page)).tool).toBe('square');
+  await page.keyboard.press('Escape');
 
   // A text box: made, edited, then Select.
   await viewport(page).focus();
   await page.keyboard.press('t');
   await page.mouse.click(box.x + 300, box.y + 450);
+  const editor = page.locator('[data-text-comment] [contenteditable="true"]');
+  await expect(editor).toBeFocused();
   await page.keyboard.type('Checked');
-  await expect.poll(async () => (await appState(page)).tool).toBe('select');
+  await expect(editor).toHaveText('Checked');
+  // Still the text tool while the new text box is edited; Select once its editing ends.
+  expect((await appState(page)).tool).toBe('freeText');
+  // A click elsewhere ends the editing (it makes no second text box).
   await page.mouse.click(box.x + 40, box.y + 700);
+  await expect.poll(async () => (await appState(page)).tool).toBe('select');
+  expect((await cap(page, 'annotate', 'objects', id)) as Obj[]).toHaveLength(3);
   await expect
     .poll(async () =>
       ((await cap(page, 'annotate', 'objects', id)) as (Obj & { contents?: string })[]).some(

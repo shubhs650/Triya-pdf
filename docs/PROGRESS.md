@@ -73,7 +73,8 @@ interop is in the M6 pack (CHECKLIST §M6 R1–R4). Rev 0 (M0–M4) is complete 
     are skipped (`model/toolMemory.ts`).
   - **Return to Select after each markup** (setting, off): comment and measuring tools go back to
     Select after one markup (`annotate/returnToSelect.ts`, on the plugin's createAnnotation, so
-    Undo, Redo, paste and import never turn a tool off); a new text box is still edited first.
+    Undo, Redo, paste and import never turn a tool off); a new text box, typewriter or callout is
+    edited first and Select comes once its editing ends.
   - **Off-page markups**: the Comments pane flags "3 outside the page" (markups wholly off their
     page, or outside the crop box) with Bring Back; the page menu's **Bring Off-Page Markups Back**
     moves them onto their pages, nearby ones together so their spacing is kept, in one undo step,

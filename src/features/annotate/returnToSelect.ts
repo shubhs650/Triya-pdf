@@ -9,7 +9,8 @@
 import type { PluginRegistry } from '@embedpdf/core';
 import { appStore, type Tool } from '../../app/store/appStore';
 import { mouseSettingsStore } from '../view/mouseSettings';
-import { isDrawTool } from './tools/drawModel';
+import { isEditingText } from './textEdit';
+import { isDrawTool, isTextTool } from './tools/drawModel';
 import { isMarkupTool } from './tools/markupModel';
 
 /** Drawing tools that are not markup tools, or that end by themselves already. */
@@ -30,6 +31,9 @@ const NOT_ONE_SHOT: ReadonlySet<string> = new Set([
 export const isOneShot = (tool: Tool): boolean =>
   isMarkupTool(tool) || (isDrawTool(tool) && !NOT_ONE_SHOT.has(tool));
 
+/** How long a text tool's new comment may take to open its editor (then: Select at once). */
+const EDITOR_WAIT_MS = 2000;
+
 interface CreateInternals {
   createAnnotation(...args: unknown[]): void;
 }
@@ -44,12 +48,30 @@ export function installReturnToSelect(registry: PluginRegistry): () => void {
     const tool = appStore.getState().tool;
     create(...args);
     if (!mouseSettingsStore.getState().returnToSelect || !isOneShot(tool)) return;
-    // After the tool's own handling of its new markup (selecting it, opening its
-    // editor or a note's window) has run.
+    // After the tool's own handling of its new markup (selecting it, opening a
+    // note's window) has run. A text box, typewriter or callout is edited first: a
+    // tool change ends its editing, so Select comes once the editing has ended (Esc,
+    // a click elsewhere), or if no editor opened at all.
     clearTimeout(pending);
-    pending = setTimeout(() => {
+    const until = performance.now() + EDITOR_WAIT_MS;
+    let edited = false;
+    const done = (): void => {
       if (appStore.getState().tool === tool) appStore.getState().setTool('select');
-    }, 0);
+    };
+    const wait = (): void => {
+      if (appStore.getState().tool !== tool) return;
+      if (isTextTool(tool)) {
+        if (isEditingText()) edited = true;
+        else if (edited || performance.now() > until) {
+          done();
+          return;
+        }
+        pending = setTimeout(wait, 100);
+        return;
+      }
+      done();
+    };
+    pending = setTimeout(wait, 0);
   };
   return () => {
     clearTimeout(pending);
