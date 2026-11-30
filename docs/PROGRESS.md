@@ -86,6 +86,16 @@ interop is in the M6 pack (CHECKLIST §M6 R1–R4). Rev 0 (M0–M4) is complete 
     back and forward, the tip once only and Use It, Tell Me, W and the page menu, Return to
     Select with a rectangle and a text box, Bring back and its undo on the layer corpus's sheet 04,
     axe light and dark). Screenshots in `/mnt/project-files/M15-08/`.
+- **Fix: a click selects a measurement (owner's bug report, 2026-11-30; D-74, D-78).** A click on
+  an Angle, Radius, Diameter or Count did nothing (their Stamp had no hit area once its image was
+  hidden), and neither did a click on a caption, inside an Area's see-through fill or on a Length's
+  dimension line moved off its points; only a marquee over the whole measurement selected one. Now
+  `src/model/measureHit.ts` (pure) gives the lines, arcs, symbol, fill and caption as the sheet shows
+  them, and `src/features/measure/MeasureHitArea.tsx` lays a transparent SVG over each unselected
+  measurement with the plugin's 20-pixel reach round a line; a press selects it and a drag moves it,
+  as on a comment. With a drawing or measuring tool on, nothing changes (the plugin's lock mode). Also
+  for measurements read back from a file. Tests: `tests/measure/measureHit.test.ts`,
+  `e2e/measure-click-select.spec.ts`.
 
 - **M15-06 — Links (D-83; ADR-036; plan [M15](plan/M15.md) §6).**
   - **Links pane** on its own rail button: This page or All pages, where each link goes and its
