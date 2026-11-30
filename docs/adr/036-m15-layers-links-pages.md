@@ -1,8 +1,8 @@
 # ADR-036: M15 — Layers, links, page tools and groundwork, folded into 1.2.0
 
-- **Status:** Proposed. The owner made the decisions on 2026-11-30 (33 questions, one at a time)
-  and asked for this plan ("OK write M15 plan"). It becomes Accepted when the owner approves
-  [docs/plan/M15.md](../plan/M15.md).
+- **Status:** Accepted by the owner on 2026-11-30: the decisions (33 questions answered one at a
+  time, then the written summary, "OK write M15 plan") and the plan
+  [docs/plan/M15.md](../plan/M15.md) ("Approved, start work").
 - **Date:** 2026-11-30
 - **Deciders:** owner (Shubham) / agent (M15 planning thread)
 - **Adds:** D-80 … D-89. **Amends:** §2, §7.1, §7.8, §7.13, §8, §13, §14 of ARCHITECTURE.md
