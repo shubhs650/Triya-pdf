@@ -49,7 +49,7 @@ import {
 } from '../../model/markupLayers';
 import type { Layer } from '../../model/ocg';
 import type { LayerInfo } from '../annotate/comments/commentsModel';
-import { isReplaying, joinStep } from '../annotate/historyJoin';
+import { isLastStepUndone, isReplaying, joinStep } from '../annotate/historyJoin';
 import { setMarkupLockSource } from '../collab/authors';
 import { trackEdit } from '../save/pendingEdits';
 import { kindOf } from '../measure/measurements';
@@ -757,6 +757,9 @@ export function installMarkupLayers(registry: PluginRegistry): () => void {
       return;
     }
     if (e.type !== 'create' || !e.committed || isReplaying()) return;
+    // Undo brought it back (Undo of a delete or a cut): not a new item, and placing
+    // it would be a new step that clears Redo.
+    if (isLastStepUndone(e.documentId)) return;
     if (!documentStore.getState().docs[e.documentId]?.meta) return;
     placeNew(e.documentId, e.annotation);
   });

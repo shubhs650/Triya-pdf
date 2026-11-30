@@ -32,6 +32,14 @@ const lastStep = new Map<string, Step>();
 /** True while undo/redo replays a step: derived edits must not be made again. */
 export const isReplaying = (): boolean => replaying > 0;
 
+/**
+ * True when the document's last step is undone: a markup that appears now was
+ * brought back by Undo, not made by the user (its events come after the replay).
+ * A new step here would clear Redo.
+ */
+export const isLastStepUndone = (documentId: string): boolean =>
+  lastStep.get(documentId)?.active === false;
+
 function ids(parts: readonly Command[]): { annotationIds: string[] } {
   const all = parts.flatMap((p) => {
     const m = p.metadata as { annotationIds?: unknown } | undefined;
