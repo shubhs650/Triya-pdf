@@ -5,6 +5,7 @@ import { useDocuments } from '../../../app/store/documentStore';
 import { format, msg, type MessageKey } from '../../../i18n';
 import { pickPdfFiles } from '../../../storage/fileAccess';
 import { Button, Dialog, TextField } from '../../../ui/components';
+import { dialogHelp } from '../../help/openHelp';
 import {
   cancelSpotPick,
   closeLinkEdit,
@@ -63,6 +64,7 @@ function LinkForm({ docId, isNew }: { docId: string; isNew: boolean }) {
       title={t('annotate.link.title')}
       description={t('annotate.link.description')}
       closeIcon={<Dismiss20Regular />}
+      help={dialogHelp('links')}
       footer={
         <>
           <Button

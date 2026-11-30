@@ -2,8 +2,8 @@
   "releases": [
     {
       "id": "v1.2.0",
-      "date": "2026-11-28",
-      "title": "Version 1.2.0: measuring, rebuilt for engineers",
+      "date": "2026-11-30",
+      "title": "Version 1.2.0: measuring rebuilt, with layers, links and sheet tools",
       "items": [
         "Ten measuring tools on the Measure tab: Length, Polylength, Perimeter, Area, Volume, Cutout, Angle, Radius, Diameter and Count. On Home and Comment, one Measure button starts the tool you used last.",
         "Each measurement is now one standard PDF comment with its value drawn inside it, so other PDF viewers and editors show it, select it, move it and delete it as one item. A file measured with 1.1.0 offers Update old measurements.",
@@ -16,8 +16,20 @@
         "Scale viewports are moved, resized, renamed and deleted on the page, and measurements follow any change of scale, in one Undo step.",
         "A page with no scale asks once: set a scale, calibrate, or measure at paper size. A measurement that runs into another scale area warns you while you draw.",
         "Export measurements to Excel or CSV, with a picture of each one if you like, attach the workbook to the PDF, or place a table of the totals on the sheet.",
-        "All of it on this device and offline. Help has a new topic for each of these, and a shortcut sheet with Shift for measuring.",
-        "A calmer status bar: Thin Lines and Enable Snapping are icons with their names on hover, and the Document or CAD mouse is one click away there and in Home › Tools."
+        "Layers: show or hide a drawing's own layers, one trade at a time. Your view is remembered for each file, printing follows it, and Save as File's Default writes it into the PDF.",
+        "Comments and measurements go on layers of their own, Markups and Measurements, made for you. Choose an active layer, lock a layer, set how it prints, and use every layer command in the Layers pane. Other PDF viewers show and hide them too.",
+        "Hidden layers drop out of the Measurements pane totals, the summary and exports, with a note. The Comments pane dims their comments and filters by layer, and Export CRS can take only visible layers.",
+        "Import as Layer: place a page of another PDF, such as a letterhead or another trade's drawing, in front of or behind your pages, on its own layer, by dragging it on the page.",
+        "Links: a Links pane with Check Links, Auto-Link for the web and email addresses in the text, links to a spot, an email address or another PDF, and a border and highlight for each link.",
+        "Combine Files joins open documents, PDF files and images, with page ranges, and keeps bookmarks, comments, form fields, layers and sheet names.",
+        "Sheet names: a sheet number and title for every page, typed, filled by ranges or read from the title blocks (with OCR for scans). They show under the thumbnails and in the page box, where you can type a sheet number to go there.",
+        "Page Marks: headers, footers, page numbers and watermarks on their own layer, with page, sheet number, date and file name fields that stay right when pages change.",
+        "File › New has templates: square and dot grids, engineering paper, an isometric grid, and a sketch sheet with a title block to fill in.",
+        "The CAD mouse: the wheel zooms at the pointer, and a middle-button drag pans. The mouse's back and forward buttons go to the previous and next view, W goes back to the previous tool, and markups lost outside the page can be brought back.",
+        "Export Comments to JSON and import it again: measurements come back as measurements, with their scales, layers and original authors.",
+        "A calmer status bar: Thin Lines and Enable Snapping are icons with their names on hover, and the Document or CAD mouse is one click away there and in Home › Tools.",
+        "On a wide screen the ribbon shows every command with its name, and the main ones large.",
+        "All of it on this device and offline. Help has new topics for measuring, layers, links, sheet names, page marks, templates and the mouse, and the shortcut sheet lists the new keys."
       ]
     },
     {

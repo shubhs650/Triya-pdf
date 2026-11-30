@@ -119,7 +119,7 @@ test('the Help page: contents, pager, search on Enter only, screenshots and ligh
   await page.goto('/help#welcome');
   const nav = page.getByRole('navigation', { name: 'Contents' });
   // 44 topics, and 8 in Compare revisions (M12-22; on while Compare is switched on).
-  await expect(nav.getByRole('link')).toHaveCount(65); // + 5 topics (M13-09), + 8 measuring topics (M14-11)
+  await expect(nav.getByRole('link')).toHaveCount(74); // + 5 topics (M13-09), + 8 measuring topics (M14-11), + 9 topics (M15-14)
   await expect(topic(page).getByRole('heading', { level: 1 })).toHaveText('Welcome to Triya PDF');
 
   // Contents and the pager move between topics.
@@ -130,7 +130,7 @@ test('the Help page: contents, pager, search on Enter only, screenshots and ligh
     .getByRole('navigation', { name: 'Previous and next topic' })
     .getByRole('link', { name: /Next/ })
     .click();
-  await expect(page).toHaveURL(/#comment-tab$/);
+  await expect(page).toHaveURL(/#links$/); // Links follows Bookmarks (M15-14)
 
   // Search runs on Enter, not while typing.
   const box = page.getByRole('searchbox', { name: 'Search Help' });

@@ -2,6 +2,7 @@ import { Dismiss20Regular } from '@fluentui/react-icons/svg/dismiss';
 import { useTranslation } from 'react-i18next';
 import { format, msg } from '../../i18n';
 import { Button, Dialog, ProgressBar } from '../../ui/components';
+import { dialogHelp } from '../help/openHelp';
 import { showStatusToast } from '../snapshot/snapshot';
 import { closeAutoLink, makeAutoLinks, useAutoLink } from './autoLink';
 
@@ -33,6 +34,7 @@ export function AutoLinkDialog() {
       title={t('links.auto.title')}
       description={t('links.auto.description')}
       closeIcon={<Dismiss20Regular />}
+      help={dialogHelp('links')}
       footer={
         <>
           {plan && count > 0 ? (

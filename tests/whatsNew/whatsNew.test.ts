@@ -67,6 +67,22 @@ describe('release list', () => {
       expect(text, words).toContain(words);
   });
 
+  it('1.2.0 also announces layers, links and the page tools (M15-14)', () => {
+    const text = list[0]?.items.join(' ') ?? '';
+    for (const words of [
+      'Layers',
+      'Import as Layer',
+      'Links pane',
+      'Combine Files',
+      'Sheet names',
+      'Page Marks',
+      'templates',
+      'CAD mouse',
+      'JSON',
+    ])
+      expect(text, words).toContain(words);
+  });
+
   it('1.1.0 announces Compare (M12-22)', () => {
     const text = list[1]?.items.join(' ') ?? '';
     for (const words of ['PDF Overlay', 'Text Comparison', 'change register', 'offline'])
