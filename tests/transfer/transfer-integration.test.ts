@@ -263,6 +263,29 @@ describe('comment transfer: the Work worker jobs and the Render apply', () => {
     await close(doc.id);
   });
 
+  it('a comment without /NM gets one when copied in (M15-04, D-88)', async () => {
+    // Made by another editor without /NM, on page 3 (object 8), as foreignAnnotations.
+    const source = revDoc(
+      'Old',
+      3,
+      () => A4,
+      [
+        '<< /Type /Annot /Subtype /Square /Rect [100 100 200 200] /T (Old Editor) /F 4 /C [1 0 0] /P 8 0 R >>',
+      ],
+      '[10 0 R]',
+    );
+    expect((await annots(source)).map((a) => a.nm)).toEqual(['']);
+    const file = revDoc('Rev B', 3);
+    const doc = await open(file);
+    const counts = await importInto(doc.id, { bytes: buf(source) });
+    expect(counts.selected).toBe(1);
+    const { saved } = await save(doc.id, file);
+    const [copy] = await annots(saved);
+    expect(copy?.nm).toMatch(/^[0-9a-f-]{36}$/);
+    expect(copy?.author).toBe('Old Editor');
+    await close(doc.id);
+  });
+
   it('an edit between the copy and the apply is caught (transfer-stale)', async () => {
     const file = revDoc('Rev B', 3);
     const doc = await open(file);

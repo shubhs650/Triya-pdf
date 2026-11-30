@@ -1,13 +1,13 @@
 // Print dialog state (M2-15): the options (kept for the session), the job's
 // progress, and running it: targets → Work-worker renders → print frame.
 import { createStore, useStore } from 'zustand';
-import { documentStore, securityOf } from '../../app/store/documentStore';
-import { allows } from '../../model/permissions';
+import { documentStore } from '../../app/store/documentStore';
 import { buildPrintReady } from './exportPrintReady';
 import { DEFAULT_OPTIONS, isPercentValid, viewerBlock, type PrintOptions } from './options';
 import { buildPrintFrame, printFrame } from './printFrame';
 import { PrintCancelled, renderTargets, targetsOf, type Target } from './printJob';
 import { openViewerFrame, printViewerFrame } from './viewerRoute';
+import { metaCan } from '../../app/store/capabilities';
 
 interface PrintState {
   docId: string | null;
@@ -51,11 +51,7 @@ export function cancelPrint(): void {
 /** Whether the browser-viewer route can print `docId` with `opts` (null) or why not. */
 export function viewerBlockFor(docId: string, opts: PrintOptions) {
   const meta = documentStore.getState().docs[docId]?.meta;
-  return viewerBlock(
-    opts,
-    !!meta && allows(securityOf(meta), 'printHighQuality'),
-    navigator.pdfViewerEnabled,
-  );
+  return viewerBlock(opts, !!meta && metaCan(meta, 'printHighQuality'), navigator.pdfViewerEnabled);
 }
 
 /**

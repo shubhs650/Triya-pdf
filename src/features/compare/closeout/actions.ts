@@ -13,12 +13,11 @@
 // grouped check highlight. Carried over first copies the comment.
 import { PdfAnnotationState, uuidV4, type PdfAnnotationObject } from '@embedpdf/models';
 import { recordError } from '../../../app/diagnostics';
-import { documentStore, securityOf } from '../../../app/store/documentStore';
+import { documentStore } from '../../../app/store/documentStore';
 import { RpcError } from '../../../engine/errors';
 import { msg, t, type MessageKey } from '../../../i18n';
 import type { WindowRole } from '../../../model/compare/link';
 import type { Affine } from '../../../model/compare/material';
-import { allows } from '../../../model/permissions';
 import { currentAuthor } from '../../annotate/authoring';
 import { objectsOf } from '../../annotate/comments/commentsStore';
 import { STATUS_KEYS } from '../../annotate/comments/statusLabels';
@@ -32,6 +31,7 @@ import { workClient } from '../../view/host';
 import { closeOutParts, partsOf, type Outcome } from './closeOutModel';
 import { landing, nameOf, pasteLanding, windowOf } from './context';
 import { closeOutStore } from './closeOutStore';
+import { metaCan } from '../../../app/store/capabilities';
 
 /** The other revision: Copy to New Revision from A (and the notes), back to Old from B. */
 export type CopyDirection = 'a' | 'b';
@@ -114,7 +114,7 @@ export function copyToBlocked(
   const w = windowOf(docId);
   if (!docId || !w || w.role === to) return msg('compare.closeout.notInComparison');
   const d = documentStore.getState().docs[docId];
-  if (!d || !allows(securityOf(d.meta), 'copy')) return msg('protect.restricted');
+  if (!d || !metaCan(d.meta, 'copy')) return msg('protect.restricted');
   if (roots.length === 0) return msg('transfer.copy.none');
   const batches = batchesOf(docId, roots, to);
   if (!batches || batches.length === 0) return msg('compare.closeout.noMatch');
@@ -214,7 +214,7 @@ export function closeOutBlocked(docId: string | null): MessageKey | null {
   const w = windowOf(docId);
   if (!docId || w?.role !== 'a') return msg('compare.closeout.oldOnly');
   const d = documentStore.getState().docs[docId];
-  if (!d || !allows(securityOf(d.meta), 'annotate')) return msg('protect.restricted');
+  if (!d || !metaCan(d.meta, 'annotate')) return msg('protect.restricted');
   return null;
 }
 

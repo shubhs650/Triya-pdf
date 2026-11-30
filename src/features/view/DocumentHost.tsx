@@ -25,6 +25,8 @@ import { installCommitGuard } from '../annotate/commitGuard';
 import { installAttachmentRefresh } from '../attachments/attachments';
 import { installSignTools } from '../sign/signDocument';
 import { installFieldTools } from '../forms/fieldTools';
+import { installMarkupEvents } from '../collab/markupEvents';
+import { installAuthors } from '../collab/authors';
 import { capability, setRegistry, useHost } from './host';
 import { installHandlerBatch } from './handlerBatch';
 import { installKeyedTiles } from './keyedTiles';
@@ -40,6 +42,9 @@ const onInitialized = (registry: Parameters<typeof setRegistry>[0]): Promise<voi
     // Select Comments (M7-04): presses go to comments and the marquee, never to text.
     im.registerMode({ id: SELECT_COMMENTS_MODE, scope: 'page', exclusive: false });
     installAuthoring(registry);
+    // One typed stream of markup changes and the original authors it records (M15-04, D-88).
+    installMarkupEvents(registry);
+    installAuthors();
     installFlagPolicy(registry);
     installHistoryJoin(registry);
     // Before installDrawTools rewraps the line/polyline/polygon tools they build on.

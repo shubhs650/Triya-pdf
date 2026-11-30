@@ -4,13 +4,13 @@
 // page first shows with a note on it; windows the file has open open here too.
 import { PdfAnnotationSubtype, type PdfAnnotationObject } from '@embedpdf/models';
 import { useEffect, useMemo } from 'react';
-import { securityOf, useDocuments } from '../../../app/store/documentStore';
-import { allows } from '../../../model/permissions';
+import { useDocuments } from '../../../app/store/documentStore';
 import { objectsOf, useAnnotationMap, type ByUid } from '../comments/commentsStore';
 import { buildThread, childrenOf, type StateEntry } from '../comments/thread';
 import { NotePopup } from './NotePopup';
 import { popupsOf, readPagePopups, useNotePopups } from './notePopupStore';
 import { leader, popupToView, rectToView, type PageFrame } from './popupGeometry';
+import { metaCan } from '../../../app/store/capabilities';
 
 export function NotePopupLayer({
   documentId,
@@ -62,7 +62,7 @@ function OpenWindows({
   const byUid = useAnnotationMap(documentId);
   const canEdit = useDocuments((s) => {
     const meta = s.docs[documentId]?.meta;
-    return meta ? allows(securityOf(meta), 'annotate') : false;
+    return metaCan(meta, 'annotate');
   });
   const all = useMemo(() => (byUid ? objectsOf(byUid) : []), [byUid]);
   const byId = useMemo(() => new Map(all.map((a) => [a.id, a])), [all]);

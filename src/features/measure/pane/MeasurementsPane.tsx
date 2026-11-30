@@ -2,9 +2,8 @@ import { ArrowExport20Regular } from '@fluentui/react-icons/svg/arrow-export';
 import { TableCalculator20Regular } from '@fluentui/react-icons/svg/table-calculator';
 import { useEffect, useId, useMemo, useState, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { securityOf, useDocuments } from '../../../app/store/documentStore';
+import { useDocuments } from '../../../app/store/documentStore';
 import { readStamp } from '../../../model/measureExport';
-import { allows } from '../../../model/permissions';
 import { Button } from '../../../ui/components';
 import { loadAttached, setRefreshing, useAttached } from '../export/attachedExport';
 import {
@@ -36,6 +35,7 @@ import {
   type PaneScope,
 } from './measureEntries';
 import { ScalesSection } from './ScalesSection';
+import { metaCan } from '../../../app/store/capabilities';
 
 const SCOPES: readonly PaneScope[] = ['page', 'all'];
 
@@ -134,7 +134,7 @@ function MeasureActions({
   const hintId = useId();
   const annotate = useDocuments((s) => {
     const meta = s.docs[docId]?.meta;
-    return meta ? allows(securityOf(meta), 'annotate') : false;
+    return metaCan(meta, 'annotate');
   });
   return (
     <div className="mpane-actions" role="group" aria-label={t('measureExport.pane.actions')}>
@@ -235,7 +235,7 @@ function RenumberGroups({ docId, groups }: { docId: string; groups: readonly Mea
   const { t } = useTranslation();
   const annotate = useDocuments((s) => {
     const meta = s.docs[docId]?.meta;
-    return meta ? allows(securityOf(meta), 'annotate') : false;
+    return metaCan(meta, 'annotate');
   });
   // Gaps across every page, whichever pages the list shows.
   const gapped = useMemo(() => {

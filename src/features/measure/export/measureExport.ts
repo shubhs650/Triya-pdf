@@ -9,7 +9,7 @@
 import type { PdfAnnotationObject } from '@embedpdf/models';
 import { createStore, useStore } from 'zustand';
 import { recordError } from '../../../app/diagnostics';
-import { documentStore, securityOf } from '../../../app/store/documentStore';
+import { documentStore } from '../../../app/store/documentStore';
 import { isAbortError } from '../../../engine/errors';
 import { format, t } from '../../../i18n';
 import {
@@ -27,7 +27,6 @@ import {
   type MeasureEntry,
   type MeasureGroup,
 } from '../../../model/measureList';
-import { allows } from '../../../model/permissions';
 import { ratioLabel } from '../../../model/scale';
 import {
   accessStrategy,
@@ -45,6 +44,7 @@ import { measureEntries, measurePaneStore } from '../pane/measureEntries';
 import { loadScales, scaleStore } from '../scaleStore';
 import { noteAttached } from './attachedExport';
 import { exportSettingsStore, setExportSettings, type ExportFormat } from './exportSettings';
+import { metaCan } from '../../../app/store/capabilities';
 
 export interface ExportOptions {
   scope: ExportScope;
@@ -88,7 +88,7 @@ let job: AbortController | null = null;
 /** May the document take an attachment (rule 9: modify)? */
 export function canAttach(docId: string): boolean {
   const meta = documentStore.getState().docs[docId]?.meta;
-  return !!meta && allows(securityOf(meta), 'modify');
+  return !!meta && metaCan(meta, 'modify');
 }
 
 /** Opens the dialog: the pane's This page or All pages, the remembered format and pictures. */

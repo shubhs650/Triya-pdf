@@ -2,9 +2,8 @@ import { Delete20Regular } from '@fluentui/react-icons/svg/delete';
 import { Edit20Regular } from '@fluentui/react-icons/svg/edit';
 import { useId, useMemo, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { securityOf, useDocuments } from '../../../app/store/documentStore';
+import { useDocuments } from '../../../app/store/documentStore';
 import { format } from '../../../i18n';
-import { allows } from '../../../model/permissions';
 import { ratioLabel } from '../../../model/scale';
 import { coversPage, layoutOf, normBox, type Box } from '../../../model/scaleViewport';
 import { Button, IconButton } from '../../../ui/components';
@@ -16,6 +15,7 @@ import {
   useMeasurePane,
   type PaneScope,
 } from './measureEntries';
+import { metaCan } from '../../../app/store/capabilities';
 
 const STEP = 1;
 const BIG_STEP = 10;
@@ -64,7 +64,7 @@ export function ScalesSection({
   const picked = useMeasurePane((s) => s.viewport);
   const canEdit = useDocuments((s) => {
     const meta = s.docs[docId]?.meta;
-    return meta ? allows(securityOf(meta), 'annotate') : false;
+    return metaCan(meta, 'annotate');
   });
   const pages = useMemo((): PageScales[] => {
     if (!entry || typeof entry === 'string') return [];

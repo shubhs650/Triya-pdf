@@ -75,6 +75,7 @@ import {
 import { flattenBlocked, transferBlocked } from '../pages/pageOps';
 import { flattenSelected, flattenSelectedBlocked, openFlatten } from './flatten/flatten';
 import { picksComments } from './pointerModes';
+import { canEditMarkup } from '../collab/authors';
 
 const activeId = (): string | null => selectActive(documentStore.getState())?.meta.id ?? null;
 
@@ -132,7 +133,10 @@ const withMovable: Pick<CommandHandler, 'requires' | 'disabledReason'> = {
   disabledReason: () => {
     const id = activeId();
     const sel = id ? selectedOf(id).map((t) => t.object) : [];
-    return sel.length > 0 ? fixedReason(sel) : msg('annotate.noneSelected');
+    if (sel.length === 0) return msg('annotate.noneSelected');
+    // Someone else's markup (capability switches, M15-04, D-88; never off in this release).
+    if (id && sel.some((a) => !canEditMarkup(id, a))) return msg('collab.othersMarkup');
+    return fixedReason(sel);
   },
 };
 

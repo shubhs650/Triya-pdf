@@ -2,9 +2,8 @@ import { PdfAnnotationLineEnding as LE } from '@embedpdf/models';
 import { useTranslation } from 'react-i18next';
 import { Fragment, useId, useState, type ReactNode } from 'react';
 import { useApp } from '../../../app/store/appStore';
-import { documentStore, securityOf, useDocuments } from '../../../app/store/documentStore';
+import { documentStore, useDocuments } from '../../../app/store/documentStore';
 import { format, msg, type MessageKey } from '../../../i18n';
-import { allows } from '../../../model/permissions';
 import { Button } from '../../../ui/components';
 import { useSelectedAnnotations } from '../selection';
 import { annotationTypeKey } from '../annotationTypes';
@@ -46,6 +45,7 @@ import { CurveMethodField } from '../../measure/CurveMethodField';
 import { QuantityToolFields } from '../../measure/QuantityFields';
 import { CountGroupBox } from '../../measure/CountGroupBox';
 import type { PdfAnnotationObject } from '@embedpdf/models';
+import { metaCan } from '../../../app/store/capabilities';
 
 const ENDINGS: readonly { value: LE; key: MessageKey }[] = [
   { value: LE.None, key: msg('annotProps.ending.none') },
@@ -117,7 +117,7 @@ function Empty() {
 function useCanEdit(): boolean {
   return useDocuments((s) => {
     const meta = s.activeId ? s.docs[s.activeId]?.meta : undefined;
-    return meta ? allows(securityOf(meta), 'annotate') : false;
+    return metaCan(meta, 'annotate');
   });
 }
 

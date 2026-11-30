@@ -4,8 +4,7 @@
 // only passes transferred buffers along (rule 1); each band is a checkpoint
 // for Cancel (rule 2).
 import type { SelectionCapability } from '@embedpdf/plugin-selection';
-import { documentStore, securityOf } from '../../app/store/documentStore';
-import { allows } from '../../model/permissions';
+import { documentStore } from '../../app/store/documentStore';
 import { editsSettled } from '../save/pendingEdits';
 import { capability, hostStore, renderEngine, workClient } from '../view/host';
 import {
@@ -18,6 +17,7 @@ import {
   type RangeResult,
   type Region,
 } from './options';
+import { metaCan } from '../../app/store/capabilities';
 
 export interface PrintedPage {
   /** PNG bands, top to bottom. */
@@ -115,7 +115,7 @@ const whole = (pageIndex: number): Target => ({ pageIndex, region: null });
 /** The resolution the document allows: high-quality print denied → standard (rule 9). */
 export function dpiFor(docId: string, opts: PrintOptions): number {
   const meta = documentStore.getState().docs[docId]?.meta;
-  const high = opts.quality === 'high' && meta && allows(securityOf(meta), 'printHighQuality');
+  const high = opts.quality === 'high' && meta && metaCan(meta, 'printHighQuality');
   return high ? DPI.high : DPI.standard;
 }
 

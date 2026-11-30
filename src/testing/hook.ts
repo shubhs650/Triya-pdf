@@ -56,23 +56,33 @@ export function installTestHook(): TestHook {
   void import('./compareProbe').then((m) => {
     m.registerCompareProbe(hook);
   });
-  void import('../app/commands/dispatch').then((d) => {
-    const calls: string[] = [];
-    hook.capabilities['commands'] = {
-      /** Replaces the handlers of `ids` with recorders (e2e only). */
-      spy: (ids: string[]) => {
-        for (const id of ids) {
-          d.registerCommand(id, {
-            run: () => {
-              calls.push(id);
-            },
-          });
-        }
-      },
-      calls: () => [...calls],
-      /** Runs a command as the ribbon would (e2e: reach dialogs in any locale). */
-      run: (id: string) => d.runCommand(id),
-    };
+  void Promise.all([import('../app/commands/dispatch'), import('../app/commands')]).then(
+    ([d, c]) => {
+      const calls: string[] = [];
+      hook.capabilities['commands'] = {
+        /** Replaces the handlers of `ids` with recorders (e2e only). */
+        spy: (ids: string[]) => {
+          for (const id of ids) {
+            d.registerCommand(id, {
+              run: () => {
+                calls.push(id);
+              },
+            });
+          }
+        },
+        calls: () => [...calls],
+        /** Runs a command as the ribbon would (e2e: reach dialogs in any locale). */
+        run: (id: string) => d.runCommand(id),
+        /** Every ribbon command's state for the active document (M15-04: the capability gate). */
+        states: () => {
+          const ctx = d.commandContext();
+          return Object.fromEntries(c.COMMANDS.map((x) => [x.id, d.commandState(x.id, ctx)]));
+        },
+      };
+    },
+  );
+  void import('./collabProbe').then((m) => {
+    m.registerCollabProbe(hook);
   });
   void Promise.all([
     import('../app/store/appStore'),

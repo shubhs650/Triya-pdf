@@ -15,7 +15,7 @@ import { recordError } from '../../app/diagnostics';
 import { registerCommand } from '../../app/commands/dispatch';
 import { fromKeyboard } from '../../app/commands/inputSource';
 import { appStore } from '../../app/store/appStore';
-import { documentStore, securityOf, selectActive } from '../../app/store/documentStore';
+import { documentStore, selectActive } from '../../app/store/documentStore';
 import { format, msg, t } from '../../i18n';
 import {
   ATTACH_DEFAULT_COLOR,
@@ -23,7 +23,6 @@ import {
   attachRect,
   type Point,
 } from '../../model/attachFile';
-import { allows } from '../../model/permissions';
 import {
   downloadBytes,
   pickAnyFile,
@@ -35,6 +34,7 @@ import { requestProfile } from '../settings/profile/profileStore';
 import { pageSize, showStatusToast } from '../snapshot/snapshot';
 import { renderEngine } from '../view/host';
 import { isAbortError } from '../../engine/errors';
+import { metaCan } from '../../app/store/capabilities';
 
 export const isFileAttachment = (a: Pick<PdfAnnotationObject, 'type'>): boolean =>
   a.type === PdfAnnotationSubtype.FILEATTACHMENT;
@@ -45,7 +45,7 @@ const activeId = (): string | null => selectActive(documentStore.getState())?.me
 export function attachBlocked(docId: string): string | null {
   const d = documentStore.getState().docs[docId];
   if (!d) return t('ribbon.needsDocument');
-  return allows(securityOf(d.meta), 'annotate') ? null : t('attachFile.restricted');
+  return metaCan(d.meta, 'annotate') ? null : t('attachFile.restricted');
 }
 
 /**

@@ -19,8 +19,7 @@ import {
 } from 'react';
 import { libraryFamily } from '../../model/fonts/library';
 import { cssFontStack, registerCommentFonts } from './fonts/commentFonts';
-import { documentStore, securityOf, useDocuments } from '../../app/store/documentStore';
-import { allows } from '../../model/permissions';
+import { useDocuments } from '../../app/store/documentStore';
 import { ATTACH_DEFAULT_COLOR } from '../../model/attachFile';
 import { saveAttachmentById } from '../attachments/attachFile';
 import { FIELD_RENDERER } from '../forms/fieldDesign';
@@ -34,6 +33,8 @@ import { isSummary } from '../measure/summary/summary';
 import { SummaryPreview } from '../measure/summary/SummaryPreview';
 import { useEditPreview } from '../measure/pointEdit';
 import { isStampTool, metaOf } from '../../model/measureMarkup';
+import { metaCan } from '../../app/store/capabilities';
+import { canEditMarkup } from '../collab/authors';
 
 const readLibraryFont = (a: PdfAnnotationObject): string | undefined => {
   const v = (a as unknown as { libraryFont?: unknown }).libraryFont;
@@ -131,12 +132,12 @@ function isMeasureCurve(a: PdfAnnotationObject): boolean {
 }
 
 /**
- * Whether a comment may move: the document allows annotating (rule 9) and the
- * comment is not locked or read only (M6-06).
+ * Whether a comment may move: the document allows annotating (rule 9), someone
+ * else's comment also editing others' markups (capability switches, M15-04,
+ * D-88), and the comment is not locked or read only (M6-06).
  */
 function canMove(docId: string, annotation: PdfAnnotationObject): boolean {
-  const meta = documentStore.getState().docs[docId]?.meta;
-  if (!meta || !allows(securityOf(meta), 'annotate')) return false;
+  if (!canEditMarkup(docId, annotation)) return false;
   try {
     return !annotationCapability()?.forDocument(docId).isAnnotationStructurallyLocked(annotation);
   } catch {
@@ -294,7 +295,7 @@ export function AnnotationLayer({
   // Read only or protected: no move cursor (the security comes with the document).
   const annotate = useDocuments((s) => {
     const meta = s.docs[documentId]?.meta;
-    return meta ? allows(securityOf(meta), 'annotate') : false;
+    return metaCan(meta, 'annotate');
   });
   const renderBody = useMemo(() => bodyRenderer(documentId), [documentId, annotate]); // eslint-disable-line react-hooks/exhaustive-deps
   const vertexUI = useMemo(() => vertexUIFor(documentId), [documentId]);

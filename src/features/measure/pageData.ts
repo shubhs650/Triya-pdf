@@ -6,7 +6,8 @@
 // writes its `measure` field; one read from the file and not touched keeps the
 // entry it had; a removed one loses its entry. Other applications' /PieceInfo
 // entries are kept (model/measureData.ts). Never undoable on its own: it
-// follows the annotations, which are.
+// follows the annotations, which are. The markups' original authors (M15-04,
+// D-88, collab/authors.ts) ride the same page data.
 import { PdfAnnotationSubtype, type PdfAnnotationObject } from '@embedpdf/models';
 import { recordError } from '../../app/diagnostics';
 import { documentStore } from '../../app/store/documentStore';
@@ -22,6 +23,7 @@ import {
   type MeasureEntry,
 } from '../../model/measureData';
 import type { Box } from '../../model/measureGeometry';
+import { readAuthors } from '../../model/markupAuthors';
 import { isAreaTool, isStampTool, metaOf, type MeasureMeta } from '../../model/measureMarkup';
 import { summaryOf, summaryToPdf } from '../../model/measureSummary';
 import { fromUserSpace, measurePoints, toUserSpace } from '../../model/measurement';
@@ -204,6 +206,23 @@ export function itemsFor(
   return out;
 }
 
+/**
+ * The original authors to keep on a page (M15-04, D-88; collab/authors.ts sets
+ * it): by /NM, for the annotations on it now. None until it is set.
+ */
+let authorsOf: (
+  docId: string,
+  page: number,
+  annots: readonly PdfAnnotationObject[],
+) => Map<string, string> = () => new Map();
+
+export function setAuthorSource(fn: typeof authorsOf): void {
+  authorsOf = fn;
+}
+
+const sorted = <V>(m: ReadonlyMap<string, V>): [string, V][] =>
+  [...m].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+
 /** What was last staged per page (`doc/page` → items), so an unchanged page stages nothing. */
 const staged = new Map<string, string>();
 const queued = new Map<string, { docId: string; page: number }>();
@@ -230,14 +249,14 @@ async function stageNow(
 ): Promise<void> {
   const key = `${docId}/${String(page)}`;
   const items = itemsFor(docId, page, annots);
-  const fileItems = readItems(filePieceInfo(docId, page));
-  const sig = JSON.stringify([...items].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
+  const authors = authorsOf(docId, page, annots);
+  const file = filePieceInfo(docId, page);
+  const sig = JSON.stringify([sorted(items), sorted(authors)]);
   const before =
-    staged.get(key) ??
-    JSON.stringify([...fileItems].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
+    staged.get(key) ?? JSON.stringify([sorted(readItems(file)), sorted(readAuthors(file))]);
   if (sig === before) return;
   staged.set(key, sig);
-  const { set, remove } = pageData(filePieceInfo(docId, page), items, pdfDate(new Date()));
+  const { set, remove } = pageData(file, items, pdfDate(new Date()), authors);
   try {
     await renderEngine().rpc.call('stageObjects', {
       docId,

@@ -23,14 +23,14 @@ import {
 import { registerCommand } from '../../app/commands/dispatch';
 import { recordError } from '../../app/diagnostics';
 import { appStore } from '../../app/store/appStore';
-import { documentStore, securityOf, selectActive } from '../../app/store/documentStore';
-import { allows } from '../../model/permissions';
+import { documentStore, selectActive } from '../../app/store/documentStore';
 import type { StoredEntry } from '../../model/visualSignature';
 import { annotationCapability } from '../annotate/selection';
 import { applyFlatten, previewFlatten } from '../annotate/flatten/flatten';
 import { requestProfile } from '../settings/profile/profileStore';
 import { capability, hostStore } from '../view/host';
 import { closeSignDialog, openSignDialog } from './signStore';
+import { metaCan } from '../../app/store/capabilities';
 
 export type SignatureKind = 'signature' | 'initials';
 
@@ -70,15 +70,13 @@ function signatureCap(): SignatureCapability | null {
 /** Why the document can't be signed (null: it can; rule 9). */
 export function signBlocked(docId: string): 'restricted' | null {
   const d = documentStore.getState().docs[docId];
-  return d && allows(securityOf(d.meta), 'annotate') ? null : 'restricted';
+  return d && metaCan(d.meta, 'annotate') ? null : 'restricted';
 }
 
 /** Whether a placed signature may be flattened in this document (modify + annotate). */
 export function canFlatten(docId: string): boolean {
   const d = documentStore.getState().docs[docId];
-  if (!d) return false;
-  const sec = securityOf(d.meta);
-  return allows(sec, 'modify') && allows(sec, 'annotate');
+  return metaCan(d?.meta, 'modify') && metaCan(d?.meta, 'annotate');
 }
 
 /** The tool a field is placed with: Ink for a drawing, Stamp for a picture. */

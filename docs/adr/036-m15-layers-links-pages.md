@@ -137,6 +137,21 @@ What Triya PDF has today:
 
    Not built: a storage adapter or named UI slots, which wait for a real consumer.
 
+   **As built (M15-04, 2026-11-30).** The switches are `src/model/capabilities.ts`: read only
+   (also true when the flags allow no change at all), organize pages (assembling) and edit others'
+   markups (annotating), with every permission capability behind the same gate; a switch only takes
+   away. Commands declare `requires`, and the UI asks `metaCan`/`docCan`; a unit test keeps the UI
+   off the flags themselves. The events are `annotation:created`, `annotation:updated` and
+   `annotation:deleted` with document id, page, `/NM` and subtype, from the annotation plugin's
+   committed changes (Undo and Redo replay through it) and from comparing each reload of a
+   document's annotations after our own writers (paste, import, page operations) with an index;
+   form fields and pop-ups are left out. Original authors are `/Authors << /<NM> (name) >>` in the
+   page's `/PieceInfo /TriyaPDF /Private`, next to the measurements' `/Items`: the `/T` a markup
+   had when Triya PDF first recorded it (made, pasted or imported here, or a file's markup on its
+   first change), never written for a file that is only opened, nor in a document with signature
+   fields. Copies of a markup without `/NM` get their own, and the Render worker names a page's
+   markups with their stable ids before its reader would give them random ones.
+
 10. **D-89 Placement, release and acceptance.**
     - **Placement:** one rail button (Links) and two Organize buttons (Sheet Names, a Page Marks
       split button) are added, and Merge Files is renamed Combine Files. Import as layer sits on

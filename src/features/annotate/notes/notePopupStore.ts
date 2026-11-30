@@ -10,10 +10,10 @@
 // nothing is written.
 import type { PdfAnnotationObject } from '@embedpdf/models';
 import { createStore, useStore } from 'zustand';
-import { documentStore, securityOf } from '../../../app/store/documentStore';
-import { allows } from '../../../model/permissions';
+import { documentStore } from '../../../app/store/documentStore';
 import { hostStore, renderEngine, workClient } from '../../view/host';
 import { defaultPopupRect, type DeviceRect, type PageFrame } from './popupGeometry';
+import { metaCan } from '../../../app/store/capabilities';
 
 export interface OpenPopup {
   noteId: string;
@@ -61,7 +61,7 @@ function update(docId: string, fn: (d: DocPopups, top: number) => Partial<DocPop
 /** Whether the document lets the user change comments (rule 9). */
 export function canAnnotate(docId: string): boolean {
   const meta = documentStore.getState().docs[docId]?.meta;
-  return meta ? allows(securityOf(meta), 'annotate') : false;
+  return metaCan(meta, 'annotate');
 }
 
 /** The page as the view draws it: unrotated size, quarter turns, zoom. */

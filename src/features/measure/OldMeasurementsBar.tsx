@@ -3,12 +3,12 @@ import { useTranslation } from 'react-i18next';
 import { BarCloseButton } from '../../app/BarCloseButton';
 import { runCommand } from '../../app/commands/dispatch';
 import { useBarClosed } from '../../app/infoBars';
-import { securityOf, useDocuments } from '../../app/store/documentStore';
-import { allows } from '../../model/permissions';
+import { useDocuments } from '../../app/store/documentStore';
 import { Button } from '../../ui/components';
 import { objectsOf, useAnnotationMap } from '../annotate/comments/commentsStore';
 import { focusDocumentView } from '../view/focus';
 import { pairsOf, useUpgraded } from './upgradeOld';
+import { metaCan } from '../../app/store/capabilities';
 
 const UPDATE_COMMAND = 'measure.updateOld';
 
@@ -25,7 +25,7 @@ export function OldMeasurementsBar({ documentId }: { documentId: string }) {
   const byUid = useAnnotationMap(closed ? null : documentId);
   const canEdit = useDocuments((s) => {
     const meta = s.docs[documentId]?.meta;
-    return meta ? allows(securityOf(meta), 'annotate') : false;
+    return metaCan(meta, 'annotate');
   });
   const done = useUpgraded(documentId);
   const count = useMemo(

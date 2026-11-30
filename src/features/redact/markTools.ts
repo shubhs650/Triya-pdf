@@ -11,12 +11,12 @@ import { uuidV4, type PdfAnnotationObject, type Rect } from '@embedpdf/models';
 import type { SelectionHandlerFactory } from '@embedpdf/plugin-annotation';
 import type { SelectionCapability } from '@embedpdf/plugin-selection';
 import { createStore, useStore } from 'zustand';
-import { documentStore, securityOf } from '../../app/store/documentStore';
-import { allows } from '../../model/permissions';
+import { documentStore } from '../../app/store/documentStore';
 import { textsPerPage, type PageSelection } from '../annotate/tools/markupModel';
 import { annotationCapability } from '../annotate/selection';
 import { capability, hostStore } from '../view/host';
 import { areaMark, MIN_AREA, textMarks } from './markModel';
+import { metaCan } from '../../app/store/capabilities';
 
 export const REDACT_TEXT_TOOL = 'redactText';
 
@@ -31,7 +31,7 @@ function selection(): SelectionCapability | null {
 
 const mayCopy = (docId: string): boolean => {
   const meta = documentStore.getState().docs[docId]?.meta;
-  return meta ? allows(securityOf(meta), 'copy') : false;
+  return metaCan(meta, 'copy');
 };
 
 function selectedText(docId: string): Promise<string[] | undefined> {

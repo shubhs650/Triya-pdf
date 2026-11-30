@@ -11,13 +11,13 @@ import type { PdfDocumentObject, PdfPageObject } from '@embedpdf/models';
 import type { HistoryCapability } from '@embedpdf/plugin-history';
 import { createStore, useStore } from 'zustand';
 import { recordError } from '../../app/diagnostics';
-import { documentStore, securityOf } from '../../app/store/documentStore';
+import { documentStore } from '../../app/store/documentStore';
 import { isAbortError } from '../../engine/errors';
 import type { PageInfo, PageOp } from '../../engine/renderApi';
 import type { FlattenCounts, FlattenPage } from '../../workers/render/flatten';
 import type { TransferObject } from '../../workers/work/transferJobs';
 import { msg, type MessageKey } from '../../i18n';
-import { allows, type Capability } from '../../model/permissions';
+import type { Capability } from '../../model/permissions';
 import { annotationCapability } from '../annotate/selection';
 import { phaseOf } from '../save/save';
 import { isActive } from '../save/saveMachine';
@@ -27,6 +27,7 @@ import { capability, hostStore, renderEngine, startedWorkClient } from '../view/
 import { changedPages, contentPages } from './changed';
 import { invalidatePages } from './invalidate';
 import { remapPageSelection } from './selection';
+import { metaCan } from '../../app/store/capabilities';
 
 /** What one undo step does again on redo: a page operation, or copied objects (M4-20/21). */
 export type Change =
@@ -148,7 +149,7 @@ export function answerSigned(ok: boolean): void {
 export function pageOpBlocked(docId: string): MessageKey | null {
   const d = documentStore.getState().docs[docId];
   if (!d) return msg('pages.noDocument');
-  if (!allows(securityOf(d.meta), 'assemble')) return msg('pages.restricted');
+  if (!metaCan(d.meta, 'organizePages')) return msg('pages.restricted');
   if (pagesBusy()) return msg('pages.busy');
   if (isActive(phaseOf(docId))) return msg('pages.saving');
   return null;
@@ -161,8 +162,7 @@ export function pageOpBlocked(docId: string): MessageKey | null {
 export function flattenBlocked(docId: string): MessageKey | null {
   const d = documentStore.getState().docs[docId];
   if (!d) return msg('pages.noDocument');
-  const sec = securityOf(d.meta);
-  if (!allows(sec, 'modify') || !allows(sec, 'annotate')) return msg('flatten.restricted');
+  if (!metaCan(d.meta, 'modify') || !metaCan(d.meta, 'annotate')) return msg('flatten.restricted');
   if (pagesBusy()) return msg('pages.busy');
   if (isActive(phaseOf(docId))) return msg('pages.saving');
   return null;
@@ -175,7 +175,7 @@ export function flattenBlocked(docId: string): MessageKey | null {
 export function cropBlocked(docId: string): MessageKey | null {
   const d = documentStore.getState().docs[docId];
   if (!d) return msg('pages.noDocument');
-  if (!allows(securityOf(d.meta), 'modify')) return msg('crop.restricted');
+  if (!metaCan(d.meta, 'modify')) return msg('crop.restricted');
   if (pagesBusy()) return msg('pages.busy');
   if (isActive(phaseOf(docId))) return msg('pages.saving');
   return null;
@@ -318,7 +318,7 @@ export function transferBlocked(
 ): MessageKey | null {
   const d = documentStore.getState().docs[docId];
   if (!d) return msg('pages.noDocument');
-  if (!allows(securityOf(d.meta), capability)) return restricted;
+  if (!metaCan(d.meta, capability)) return restricted;
   if (pagesBusy()) return msg('pages.busy');
   if (isActive(phaseOf(docId))) return msg('pages.saving');
   return null;

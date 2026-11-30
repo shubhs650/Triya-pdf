@@ -31,7 +31,11 @@ export function rotatePages(docId: string, quarter: 1 | 3): Promise<boolean> {
 }
 
 export function registerPageCommands(): () => void {
-  const common = { requiresDocument: true, requires: 'assemble' as const, disabledReason: blocked };
+  const common = {
+    requiresDocument: true,
+    requires: 'organizePages' as const,
+    disabledReason: blocked,
+  };
   const offs = [
     registerCommand('organize.rotateCw', {
       ...common,

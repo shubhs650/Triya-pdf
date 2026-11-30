@@ -11,13 +11,13 @@ import { recordError } from '../../app/diagnostics';
 import { registerCommand } from '../../app/commands/dispatch';
 import { fromKeyboard } from '../../app/commands/inputSource';
 import { appStore } from '../../app/store/appStore';
-import { documentStore, securityOf, selectActive } from '../../app/store/documentStore';
+import { documentStore, selectActive } from '../../app/store/documentStore';
 import { t } from '../../i18n';
-import { allows } from '../../model/permissions';
 import { noteOutsideCopy } from '../annotate/transfer/clipboardClock';
 import { announceTransfer } from '../annotate/transfer/transferAnnounce';
 import { hostStore, renderEngine } from '../view/host';
 import { nudgeRect, snapshotScale, startRect } from './snapshotModel';
+import { metaCan } from '../../app/store/capabilities';
 
 interface SnapshotState {
   /** The keyboard rectangle (rule 12): a page and a rect in page points. */
@@ -67,7 +67,7 @@ export function pageSize(docId: string, page: number): { width: number; height: 
 export function snapshotBlocked(docId: string): string | null {
   const d = documentStore.getState().docs[docId];
   if (!d) return t('ribbon.needsDocument');
-  return allows(securityOf(d.meta), 'copy') ? null : t('snapshot.restricted');
+  return metaCan(d.meta, 'copy') ? null : t('snapshot.restricted');
 }
 
 /** The region as a PNG: drawn by the Render worker, encoded by the Encoder worker. */
