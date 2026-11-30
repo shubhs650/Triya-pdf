@@ -40,7 +40,7 @@ import { toCsv } from '../../crs/csv';
 import { editsSettled } from '../../save/pendingEdits';
 import { renderEngine, workClient } from '../../view/host';
 import { choiceFor, TOOL_SUBJECT, withFileMeta } from '../measurements';
-import { measureEntries, measurePaneStore } from '../pane/measureEntries';
+import { countedEntries, measurePaneStore } from '../pane/measureEntries';
 import { loadScales, scaleStore } from '../scaleStore';
 import { noteAttached } from './attachedExport';
 import { exportSettingsStore, setExportSettings, type ExportFormat } from './exportSettings';
@@ -221,8 +221,9 @@ export function buildExport(
     .filter((t) => t.commitState !== 'deleted')
     .map((t) => withFileMeta(docId, t.object));
   const byId = new Map(objects.map((a) => [a.id, a]));
-  const entries = measureEntries(docId, objects);
-  const groups = groupMeasurements(entries, scope.all ? {} : { page: scope.page });
+  // Measurements on hidden layers leave the export (M15-07, D-81).
+  const where = scope.all ? {} : { page: scope.page };
+  const groups = groupMeasurements(countedEntries(docId, objects, where).entries, where);
   const items: ExportItem[] = [];
   for (const e of groups.flatMap((g) => g.entries)) {
     const a = byId.get(e.id);

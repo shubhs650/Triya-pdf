@@ -340,3 +340,42 @@ export function groupMeasurements(
   }
   return out;
 }
+
+/** What the hidden layers took out of a list (M15-07): the pane's note. */
+export interface LeftOutByLayers {
+  /** The hidden layers (keys) that hold measurements on the pages asked for. */
+  layers: string[];
+  /** How many measurements on those pages they hold. */
+  count: number;
+}
+
+/**
+ * M15-07 (D-81, plan M15 §7): measurements on a layer the view hides leave the
+ * list and the totals, the summary table and the export. `layerOf` names a
+ * measurement's layer (null: on none); `hidden` holds the layers the view
+ * hides (nesting already applied). `o` limits the note to the pages the list
+ * shows (This page); the kept entries are every page's, for groupMeasurements.
+ */
+export function withoutHidden(
+  entries: readonly MeasureEntry[],
+  layerOf: (id: string) => string | null,
+  hidden: ReadonlySet<string>,
+  o: GroupOptions = {},
+): { entries: MeasureEntry[]; leftOut: LeftOutByLayers } {
+  if (hidden.size === 0) return { entries: [...entries], leftOut: { layers: [], count: 0 } };
+  const page = o.page ?? null;
+  const kept: MeasureEntry[] = [];
+  const layers = new Set<string>();
+  let count = 0;
+  for (const e of entries) {
+    const key = layerOf(e.id);
+    if (key === null || !hidden.has(key)) {
+      kept.push(e);
+      continue;
+    }
+    if (page !== null && e.page !== page) continue;
+    layers.add(key);
+    count++;
+  }
+  return { entries: kept, leftOut: { layers: [...layers], count } };
+}
