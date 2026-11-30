@@ -48,6 +48,7 @@ import {
   type PrintUsage,
 } from '../../model/markupLayers';
 import type { Layer } from '../../model/ocg';
+import type { LayerInfo } from '../annotate/comments/commentsModel';
 import { isLastStepUndone, isReplaying, joinStep } from '../annotate/historyJoin';
 import { setMarkupLockSource } from '../collab/authors';
 import { trackEdit } from '../save/pendingEdits';
@@ -205,6 +206,61 @@ export function isMarkupOutOfReach(docId: string, nm: string): boolean {
   if (key === null) return false;
   const r = reachOf(docId);
   return !!r && (r.hidden.has(key) || r.locked.has(key));
+}
+
+const NONE: ReadonlySet<string> = new Set();
+
+/** The markup layers (keys) the view hides, nesting applied (M15-07). */
+export function hiddenMarkupLayers(docId: string): ReadonlySet<string> {
+  return reachOf(docId)?.hidden ?? NONE;
+}
+
+/** The ids of the markups on layers the view hides (M15-07: a CRS of visible layers only). */
+export function hiddenMarkupIds(docId: string): ReadonlySet<string> {
+  const hidden = hiddenMarkupLayers(docId);
+  if (hidden.size === 0) return NONE;
+  const out = new Set<string>();
+  for (const [nm, key] of Object.entries(docMarkup(docId).assign))
+    if (key != null && hidden.has(key)) out.add(nm);
+  return out;
+}
+
+/**
+ * Where each markup sits among the markup layers, for the Comments pane's
+ * dimming and Layer filter and the CRS (M15-07); null without markup layers.
+ */
+export function markupLayerInfo(docId: string): LayerInfo | null {
+  const d = markupLayerStore.getState().docs[docId];
+  if (d?.status !== 'ready' || d.tree.layers.length === 0) return null;
+  const hidden = hiddenMarkupLayers(docId);
+  const chains = new Map<string, string[]>();
+  const chain = (key: string): string[] => {
+    let c = chains.get(key);
+    if (!c) {
+      c = ancestry(d.tree, key).map((l) => l.key);
+      chains.set(key, c);
+    }
+    return c;
+  };
+  return {
+    layers: (id) => {
+      const key = d.assign[id];
+      return key == null || !layerOf(d.tree, key) ? [] : chain(key);
+    },
+    hidden: (id) => {
+      const key = d.assign[id];
+      return key != null && hidden.has(key);
+    },
+  };
+}
+
+/** Shows these markup layers and the layers they are nested under (the pane note's Show them). */
+export function showMarkupLayers(docId: string, keys: readonly string[]): void {
+  const tree = docMarkup(docId).tree;
+  const nums = new Set<number>();
+  for (const key of keys)
+    for (const l of ancestry(tree, key)) if (l.num !== undefined) nums.add(l.num);
+  if (nums.size) setLayersShown(docId, [...nums], true);
 }
 
 /** Bumped whenever what is hidden or locked may have changed (tiles and hit areas follow). */

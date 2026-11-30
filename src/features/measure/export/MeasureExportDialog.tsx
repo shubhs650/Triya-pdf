@@ -1,5 +1,5 @@
 import { Dismiss20Regular } from '@fluentui/react-icons/svg/dismiss';
-import { useId, useState } from 'react';
+import { useId, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useDocuments } from '../../../app/store/documentStore';
 import { format, msg, type MessageKey } from '../../../i18n';
@@ -14,6 +14,10 @@ import {
   type ExportOptions,
 } from './measureExport';
 import type { ExportFormat } from './exportSettings';
+import { objectsOf, useAnnotationMap } from '../../annotate/comments/commentsStore';
+import { useDocMarkup, useLayerReachVersion } from '../../layers/markupLayerStore';
+import { HiddenLayersNote } from '../pane/HiddenLayersNote';
+import { countedEntries } from '../pane/measureEntries';
 
 /**
  * Export measurements (M14-10, D-76, Q32, Q33, Q17): which measurements (This
@@ -76,6 +80,18 @@ function ExportForm({ docId, initial }: { docId: string; initial: ExportOptions 
     </label>
   );
   const nothing = !o.saveFile && !(o.attach && xlsx && attachable);
+  // Measurements on hidden layers stay out of the export (M15-07): the dialog says so.
+  const byUid = useAnnotationMap(docId);
+  const reach = useLayerReachVersion();
+  const markup = useDocMarkup(docId);
+  const leftOut = useMemo(
+    () =>
+      byUid
+        ? countedEntries(docId, objectsOf(byUid), o.scope.all ? {} : { page: o.scope.page }).leftOut
+        : null,
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [docId, byUid, o.scope, reach, markup],
+  );
 
   return (
     <Dialog
@@ -142,6 +158,7 @@ function ExportForm({ docId, initial }: { docId: string; initial: ExportOptions 
             {t('measureExport.allPages')}
           </label>
         </fieldset>
+        {leftOut ? <HiddenLayersNote docId={docId} leftOut={leftOut} showButton={false} /> : null}
         <fieldset className="scale-where">
           <legend className="ui-field-label">{t('measureExport.format')}</legend>
           {FORMATS.map((f) => (
