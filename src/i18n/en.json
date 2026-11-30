@@ -2371,8 +2371,7 @@
       "next": "Next click: {{text}}",
       "groupHint": "Changes to the group apply to all its counts.",
       "showNumber": "Show number",
-      "symbol": "Symbol",
-      "sameSizeHint": "Keeps count numbers readable at any zoom, on screen only"
+      "symbol": "Symbol"
     }
   },
   "measurements": {
@@ -3527,6 +3526,9 @@
     "reRecognize": "Also recognize pages that already have text (a text layer this app added before is replaced; other text stays)"
   },
   "commandShort": {
+    "view": {
+      "cadMouse": "CAD Mouse"
+    },
     "comment": {
       "commentsPane": "Comments",
       "filter": "Filter",
@@ -4664,6 +4666,15 @@
   },
   "mouse": {
     "noPreviousTool": "No other tool was used before this one yet",
+    "status": {
+      "name": "Mouse: {{preset}}",
+      "document": "Document",
+      "cad": "CAD",
+      "custom": "Custom",
+      "tipDocument": "Mouse: Document. The wheel scrolls. Click to use the CAD mouse.",
+      "tipCad": "Mouse: CAD. The wheel zooms at the pointer. Click to go back to Document.",
+      "tipCustom": "Mouse: custom settings. Click to use the CAD mouse."
+    },
     "tip": {
       "kicker": "Tip",
       "title": "Use the CAD mouse?",

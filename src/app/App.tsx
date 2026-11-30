@@ -76,7 +76,7 @@ import { CalibrateDialog, SetScaleDialog } from '../features/measure/ScaleDialog
 import { ViewportDialog } from '../features/measure/ViewportDialog';
 import { SnapStatus } from '../features/measure/SnapStatus';
 import { ThinLinesStatus } from '../features/view/ThinLinesStatus';
-import { CountNumbersStatus } from '../features/measure/CountNumbersStatus';
+import { MousePresetStatus } from '../features/view/MousePresetStatus';
 import { CrsDialog } from '../features/crs/CrsDialog';
 import { MeasureExportDialog } from '../features/measure/export/MeasureExportDialog';
 import { TemplateManager } from '../features/crs/templates/TemplateManager';
@@ -226,13 +226,14 @@ export function App() {
                 <ViewHistoryNav />
               </>
             ),
-            // M13-04 (D-70): the scale, the labelled toggles (Thin Lines, M13-05, then
-            // Enable Snapping), a divider, the view modes and the zoom.
+            // M13-04 (D-70): the scale, the mouse preset in words, the icon-only toggles
+            // (Thin Lines, M13-05, then Enable Snapping), a divider, the view modes and
+            // the zoom (owner, 2026-11-30; ADR-036 Amendment 2).
             view: (
               <>
                 <ScaleIndicator />
+                <MousePresetStatus />
                 <ThinLinesStatus />
-                <CountNumbersStatus />
                 <SnapStatus />
                 <StatusDivider />
                 <ViewModeSwitch />

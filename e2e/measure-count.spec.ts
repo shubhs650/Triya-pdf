@@ -12,7 +12,7 @@ import { expect, test } from './support/fixtures.ts';
 // closes the gaps in one undo step. Changing the group changes every count of
 // it in one undo step. Show number hides the number. Saved with Ctrl+S (one
 // shared caption font) and read back. Same-size count numbers: a view option
-// from the status bar, screen only, at several zooms.
+// from View › Page Display, screen only, at several zooms.
 /* eslint-disable @typescript-eslint/no-non-null-assertion -- objects known to exist */
 
 interface P {
@@ -303,7 +303,7 @@ test('Count: groups, numbers across the document, gaps and Renumber group, the g
   expect(await axe(page)).toEqual([]);
 });
 
-test('Same-size count numbers: from the status bar, screen only, at several zooms; axe dark @a11y', async ({
+test('Same-size count numbers: from View › Page Display, screen only, at several zooms; axe dark @a11y', async ({
   page,
 }) => {
   test.setTimeout(150_000);
@@ -319,7 +319,11 @@ test('Same-size count numbers: from the status bar, screen only, at several zoom
     .poll(() => texts(page, id))
     .toEqual(['Socket 1', 'Socket 2', 'Socket 3', 'Socket 4']);
 
-  const toggle = statusBar(page).getByRole('button', { name: 'Same-Size Count Numbers' });
+  // View › Page Display (off the status bar since 2026-11-30, ADR-038).
+  await page.getByRole('tab', { name: 'View' }).click();
+  const toggle = page
+    .getByRole('toolbar', { name: 'View commands' })
+    .getByRole('button', { name: 'Same-Size Count Numbers' });
   await expect(toggle).toHaveAttribute('aria-pressed', 'false');
   await expect(page.getByTestId('count-number-label')).toHaveCount(0);
   await toggle.click();
