@@ -221,6 +221,40 @@ test('the status bar fits at 1280 px; with less room, the view modes fold before
 
   await squeeze(page, null);
   await expect(bar(page)).toHaveAttribute('data-fold', '0');
+
+  // A part that comes and goes, like a save's words and Cancel: the bar folds while it
+  // is shown and unfolds once it is gone, at the same width (it used to stay folded).
+  const passing = async (stay: boolean): Promise<void> => {
+    await bar(page)
+      .locator('.status-bar-slot--start')
+      .evaluate((slot, keep) => {
+        const words = document.createElement('span');
+        words.id = 'e2e-passing-part';
+        words.style.whiteSpace = 'nowrap';
+        words.textContent = 'Saving… Cancel '.repeat(6);
+        slot.append(words);
+        // Gone again before the bar has drawn its fold: a save that takes one frame.
+        if (!keep)
+          requestAnimationFrame(() =>
+            requestAnimationFrame(() => {
+              words.remove();
+            }),
+          );
+      }, stay);
+  };
+  await passing(true);
+  await expect(bar(page)).toHaveAttribute('data-fold', /^[12]$/);
+  await expect(modes).toBeHidden();
+  await page.locator('#e2e-passing-part').evaluate((el) => {
+    el.remove();
+  });
+  await expect(bar(page)).toHaveAttribute('data-fold', '0');
+  await expect(modes).toBeVisible();
+  await expect(toggle.locator('.status-toggle-label')).toBeVisible();
+  await passing(false);
+  await expect(page.locator('#e2e-passing-part')).toHaveCount(0);
+  await expect(bar(page)).toHaveAttribute('data-fold', '0');
+  await expect(modes).toBeVisible();
 });
 
 test('a measured distance has an open arrow at each end (owner, 2026-11-24)', async ({ page }) => {
