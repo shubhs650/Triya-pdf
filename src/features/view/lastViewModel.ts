@@ -4,6 +4,7 @@
 // stored record is read back (it may come from an older version, or be damaged)
 // and how it fits a file that now has fewer pages.
 import type { Rotation, ViewMode, ViewState, ZoomSetting } from '../../app/store/documentStore';
+import { parseStored, type StoredSwitch } from '../../model/layerView';
 import { VIEW_MODES } from './viewModes';
 import { clampZoom } from './zoom';
 
@@ -20,14 +21,20 @@ export interface LastView {
   rotation: Rotation;
   /** Epoch ms; the oldest records are dropped first. */
   savedAt: number;
+  /** Drawing layer switches that differ from the file's default (M15-03, D-80). */
+  layers?: StoredSwitch[];
 }
 
 const FIT_MODES: ReadonlySet<unknown> = new Set(['fitPage', 'fitWidth', 'fitVisible']);
 const ROTATIONS: ReadonlySet<unknown> = new Set([0, 90, 180, 270]);
 const MODES: ReadonlySet<unknown> = new Set(VIEW_MODES);
 
-/** The record for a document's view now. */
-export function lastViewOf(view: ViewState, now: number): LastView {
+/** The record for a document's view now (and its layer switches, M15-03). */
+export function lastViewOf(
+  view: ViewState,
+  now: number,
+  layers?: readonly StoredSwitch[],
+): LastView {
   return {
     v: LAST_VIEW_VERSION,
     page: view.page,
@@ -35,6 +42,7 @@ export function lastViewOf(view: ViewState, now: number): LastView {
     mode: view.mode,
     rotation: view.rotation,
     savedAt: now,
+    ...(layers?.length ? { layers: [...layers] } : {}),
   };
 }
 
@@ -58,6 +66,7 @@ export function parseLastView(raw: unknown): LastView | null {
   if (typeof zoom === 'number' && Number.isFinite(zoom) && zoom > 0) z = clampZoom(zoom);
   else if (FIT_MODES.has(zoom)) z = zoom as ZoomSetting;
   else return null;
+  const layers = parseStored(r['layers']);
   return {
     v: LAST_VIEW_VERSION,
     page,
@@ -65,6 +74,7 @@ export function parseLastView(raw: unknown): LastView | null {
     mode: mode as ViewMode,
     rotation: rotation as Rotation,
     savedAt,
+    ...(layers.length ? { layers } : {}),
   };
 }
 

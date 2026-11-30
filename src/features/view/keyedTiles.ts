@@ -68,3 +68,17 @@ export function retileAll(registry: PluginRegistry): boolean {
   }
   return true;
 }
+
+/**
+ * Draws one document's visible tiles again (its drawing layers switched,
+ * M15-03, D-80), as `retileAll` does for every document.
+ */
+export function retileDocument(registry: PluginRegistry, documentId: string): boolean {
+  const tiling = registry.getPlugin('tiling') as unknown as RetileInternals | null;
+  const recalc = tiling?.recalculateTiles?.bind(tiling);
+  if (!recalc) return false;
+  const count = registry.getStore().getState().core.documents[documentId]?.document?.pageCount ?? 0;
+  if (count > 0)
+    void recalc({ documentId, pageIndexes: Array.from({ length: count }, (_, i) => i) });
+  return true;
+}

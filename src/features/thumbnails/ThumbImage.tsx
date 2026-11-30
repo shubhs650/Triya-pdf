@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { isAbortError } from '../../engine/errors';
 import { LoadingPlaceholder } from '../../ui/components';
+import { useViewLayersKey } from '../layers/layerViewStore';
 import { thumbnails } from './loader';
 import type { PageInfo } from './pageInfo';
 
@@ -32,11 +33,19 @@ export function ThumbImage({
   const renderWidth = turned ? (width * page.width) / page.height : width;
   const dpr = typeof window === 'undefined' ? 1 : window.devicePixelRatio;
   const scale = (renderWidth * dpr) / page.width;
+  // Thumbnails follow the view's drawing layers (M15-03): drawn again when they change.
+  const view = useViewLayersKey(documentId);
 
   useEffect(() => {
     let live = true;
     let objectUrl: string | null = null;
-    const job = thumbnails.request({ docId: documentId, pageIndex, scale, priority });
+    const job = thumbnails.request({
+      docId: documentId,
+      pageIndex,
+      scale,
+      priority,
+      ...(view ? { view } : {}),
+    });
     job.promise.then(
       (blob) => {
         if (!live) return;
@@ -53,7 +62,7 @@ export function ThumbImage({
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- priority changes go through reprioritize(), not a new request
-  }, [documentId, pageIndex, scale]);
+  }, [documentId, pageIndex, scale, view]);
 
   if (!url) return failed ? null : <LoadingPlaceholder />;
   const h = (renderWidth * page.height) / page.width;

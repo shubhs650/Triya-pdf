@@ -9,6 +9,7 @@ import { renderEngine } from '../view/host';
 import { Loupe, type LoupeJob } from '../view/loupe/Loupe';
 import { LOUPE_SIDES, loupeShown, type LoupeRegion } from '../view/loupe/loupeModel';
 import { useThinLines } from '../view/thinLines';
+import { viewLayersFor } from '../view/viewLayers';
 import { useLoupeSettings } from './loupeSettings';
 import { LOUPE_TOOLS, pageFrame, useLoupeEditing, useLoupePointer } from './loupePointer';
 import { useSnapping } from './snapping';
@@ -20,6 +21,12 @@ const LOUPE_TEST_ID = 'measure-loupe';
 const MAX_ZOOM = 48;
 
 const noop = (): void => undefined;
+
+/** The drawing layers as the view shows them (M15-03), when switched. */
+function layerOption(docId: string): { layers?: Record<number, boolean> } {
+  const layers = viewLayersFor(docId);
+  return layers ? { layers } : {};
+}
 
 const KIND_LABEL: Record<SnapKind, MessageKey> = {
   endpoint: msg('snap.kind.endpoint'),
@@ -81,8 +88,9 @@ export function MeasureLoupe() {
         },
         scale: r.scale,
         rotation: f.rotation,
-        // The page content as the view draws it (Thin Lines, M13-05).
+        // The page content as the view draws it (Thin Lines, M13-05; drawing layers, M15-03).
         ...(thin ? { thin } : {}),
+        ...layerOption(docId),
       });
       return {
         promise: j.promise.then((x) => x.bitmap),

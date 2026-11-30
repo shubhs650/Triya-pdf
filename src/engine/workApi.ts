@@ -475,9 +475,14 @@ export interface WorkApi {
   formFacts: MethodSpec<{ docId: string }, FormFacts>;
   /**
    * Printing (M2-15): a separate copy of the current revision, with the
-   * Render worker's unsaved edits (`piece`, a narrow tail) appended.
+   * Render worker's unsaved edits (`piece`, a narrow tail) appended. `layers`:
+   * print the drawing layers as shown (M15-03, D-80; object number → shown),
+   * never-print layers staying out; absent: the file's default layers.
    */
-  printOpen: MethodSpec<{ docId: string; piece?: ArrayBuffer }, { printId: string }>;
+  printOpen: MethodSpec<
+    { docId: string; piece?: ArrayBuffer; layers?: Record<number, boolean> },
+    { printId: string }
+  >;
   /** Displayed size (points, /Rotate applied) and rotation of each page. */
   printPages: MethodSpec<
     { printId: string; pages: number[] },
@@ -490,10 +495,11 @@ export interface WorkApi {
    * Export Print-Ready PDF (M2-16, ADR-013 decision 6): a copy of the current
    * revision plus `piece` (unsaved edits) with annotations and form fields
    * flattened, rewritten in full, /AcroForm dropped. Progress counts pages;
-   * cancellable between pages. The kept copy is untouched.
+   * cancellable between pages. The kept copy is untouched. `layers`: as for
+   * printOpen (M15-03).
    */
   printReady: MethodSpec<
-    { docId: string; piece?: ArrayBuffer } & FlattenOptions,
+    { docId: string; piece?: ArrayBuffer; layers?: Record<number, boolean> } & FlattenOptions,
     { bytes: ArrayBuffer },
     { done: number; total: number }
   >;

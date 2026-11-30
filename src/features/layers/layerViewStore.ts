@@ -1,0 +1,289 @@
+// Drawing layer switches as the reader's view (M15-03, D-80, ADR-036
+// Amendment 1). Each open document's layers (read in the Work worker), the
+// switches the reader set, and what every render of the page content asks for:
+// the layers' states as the view shows them, which the Render worker draws
+// from its view copy (tiles, previews, thumbnails, the loupe) and the Work
+// worker from its print copy. A document whose layers were never touched asks
+// nothing, so it costs nothing. The switches are kept on this device per file
+// next to its last view (D-53, lastView.ts) and never change the file; only
+// Save as file's default writes /D, in the next Ctrl+S, as one undo step.
+import type { HistoryCapability } from '@embedpdf/plugin-history';
+import { createStore, useStore } from 'zustand';
+import { recordError } from '../../app/diagnostics';
+import { documentStore } from '../../app/store/documentStore';
+import {
+  effectiveStates,
+  fromStored,
+  rebase,
+  toStored,
+  withSwitch,
+  type StoredSwitch,
+  type Switches,
+} from '../../model/layerView';
+import type { LayerList } from '../../model/ocg';
+import { layerKey } from '../../workers/shared/layerCopy';
+import { capability, hostStore, renderEngine, startedWorkClient, workClient } from '../view/host';
+import { setViewLayersSource } from '../view/viewLayers';
+import { retileDocument } from '../view/keyedTiles';
+
+export interface DocLayers {
+  /** The layers as the file has them now (a staged Save as file's default included). */
+  list: LayerList | null;
+  status: 'loading' | 'ready' | 'failed';
+  /**
+   * The reader's switches against `list`'s defaults. Null until the reader
+   * touches a switch: the document then draws as PDFium opened it. Once set it
+   * stays set ({} after Reset), so a staged default or its undo draws right.
+   */
+  switches: Record<number, boolean> | null;
+  /** States staged by Save as file's default in this session (null: none). */
+  staged: Record<number, boolean> | null;
+  /** Bumped on every change of what the view draws (render keys, thumbnails). */
+  version: number;
+}
+
+interface LayerViewState {
+  docs: Record<string, DocLayers>;
+}
+
+export const layerViewStore = createStore<LayerViewState>()(() => ({ docs: {} }));
+
+const EMPTY: DocLayers = {
+  list: null,
+  status: 'loading',
+  switches: null,
+  staged: null,
+  version: 0,
+};
+
+export function docLayers(docId: string): DocLayers {
+  return layerViewStore.getState().docs[docId] ?? EMPTY;
+}
+
+export function useDocLayers(docId: string | null): DocLayers {
+  return useStore(layerViewStore, (s) => (docId ? (s.docs[docId] ?? EMPTY) : EMPTY));
+}
+
+function patch(docId: string, fn: (d: DocLayers) => DocLayers): void {
+  layerViewStore.setState((s) => ({
+    docs: { ...s.docs, [docId]: fn(s.docs[docId] ?? EMPTY) },
+  }));
+}
+
+/**
+ * What a render of `docId`'s page content asks for: every layer's state as the
+ * view shows it (nesting applied), or undefined to draw the document as opened.
+ */
+export function viewLayersOf(docId: string): Record<number, boolean> | undefined {
+  const d = layerViewStore.getState().docs[docId];
+  if (!d?.switches || !d.list || d.list.layers.length === 0) return undefined;
+  return effectiveStates(d.list.layers, d.switches);
+}
+
+setViewLayersSource(viewLayersOf);
+
+/** The Work worker's copy gets the Render worker's unsaved state (a staged default). */
+async function syncLive(docId: string): Promise<void> {
+  const work = startedWorkClient();
+  if (!work?.has(docId)) return;
+  const { tail } = await renderEngine().rpc.call('snapshotTail', { docId }).promise;
+  await work.setLive(docId, tail);
+}
+
+/** A key for what the view draws ('' when it draws the document as opened). */
+export function viewLayersKey(docId: string): string {
+  return layerKey(viewLayersOf(docId));
+}
+
+/** Re-renders when what `docId`'s view draws changes (previews and thumbnails). */
+export function useViewLayersKey(docId: string): string {
+  return useStore(layerViewStore, (s) => {
+    const d = s.docs[docId];
+    if (!d?.switches || !d.list || d.list.layers.length === 0) return '';
+    return layerKey(effectiveStates(d.list.layers, d.switches));
+  });
+}
+
+/** Switches to put in place once the list is read (from the file's stored last view). */
+const pendingStored = new Map<string, readonly StoredSwitch[]>();
+const loading = new Map<string, Promise<void>>();
+
+/** Reads (or reads again) the document's layers from the Work worker's current copy. */
+export function loadLayers(docId: string, again = false): Promise<void> {
+  const had = loading.get(docId);
+  if (had && !again) return had;
+  if (!again && layerViewStore.getState().docs[docId]?.status === 'ready') return Promise.resolve();
+  if (!layerViewStore.getState().docs[docId]) patch(docId, (d) => d);
+  const run: Promise<void> = (async (): Promise<void> => {
+    try {
+      const list = await workClient().run('listLayers', { docId }).promise;
+      if (!documentStore.getState().docs[docId]) return;
+      const stored = pendingStored.get(docId);
+      pendingStored.delete(docId);
+      patch(docId, (d) => ({
+        ...d,
+        list,
+        status: 'ready',
+        switches:
+          d.switches ?? (stored && list.layers.length ? fromStored(list.layers, stored) : null),
+      }));
+      if (stored && layerViewStore.getState().docs[docId]?.switches) changed(docId);
+    } catch (err) {
+      recordError('layers.list', err);
+      patch(docId, (d) => ({ ...d, status: 'failed' }));
+    }
+  })();
+  loading.set(docId, run);
+  void run.finally(() => {
+    if (loading.get(docId) === run) loading.delete(docId);
+  });
+  return run;
+}
+
+/** A file's stored switches (lastView.ts): applied once its layers are read. */
+export function restoreSwitches(docId: string, stored: readonly StoredSwitch[]): void {
+  if (stored.length === 0) return;
+  pendingStored.set(docId, stored);
+  void loadLayers(docId);
+}
+
+/** What lastView.ts keeps for the file: the switches that differ from its default. */
+export function storedSwitchesOf(docId: string): StoredSwitch[] | undefined {
+  const d = layerViewStore.getState().docs[docId];
+  if (!d?.list || !d.switches) return pendingStored.get(docId) as StoredSwitch[] | undefined;
+  return toStored(d.list.layers, d.switches);
+}
+
+type Listener = (docId: string) => void;
+const listeners = new Set<Listener>();
+
+/** Called after what a document's view draws changed (lastView.ts writes it). */
+export function onLayerViewChange(fn: Listener): () => void {
+  listeners.add(fn);
+  return () => {
+    listeners.delete(fn);
+  };
+}
+
+/** The view changed: tiles draw again, previews and thumbnails follow their key. */
+function changed(docId: string): void {
+  patch(docId, (d) => ({ ...d, version: d.version + 1 }));
+  const registry = hostStore.getState().registry;
+  if (registry) retileDocument(registry, docId);
+  for (const fn of listeners) fn(docId);
+}
+
+/** Shows or hides one layer (a view only, D-80). */
+export function setLayerShown(docId: string, id: number, on: boolean): void {
+  const d = docLayers(docId);
+  if (!d.list) return;
+  const next = withSwitch(d.list.layers, d.switches, id, on);
+  patch(docId, (x) => ({ ...x, switches: next }));
+  changed(docId);
+}
+
+/** Shows or hides several layers at once (hide all / show all). */
+export function setLayersShown(docId: string, ids: readonly number[], on: boolean): void {
+  const d = docLayers(docId);
+  if (!d.list) return;
+  let next: Record<number, boolean> = { ...(d.switches ?? {}) };
+  for (const id of ids) next = withSwitch(d.list.layers, next, id, on);
+  patch(docId, (x) => ({ ...x, switches: next }));
+  changed(docId);
+}
+
+/** Reset: back to the file's default layers. */
+export function resetLayers(docId: string): void {
+  const d = docLayers(docId);
+  if (!d.switches || Object.keys(d.switches).length === 0) return;
+  patch(docId, (x) => ({ ...x, switches: {} }));
+  changed(docId);
+}
+
+function historyOf(docId: string): ReturnType<HistoryCapability['forDocument']> | null {
+  const registry = hostStore.getState().registry;
+  if (!registry) return null;
+  try {
+    return capability<HistoryCapability>(registry, 'history').forDocument(docId);
+  } catch {
+    return null;
+  }
+}
+
+/** Stages `states` as the file's default (null: takes it back), then reads the layers again. */
+async function stageDefault(docId: string, states: Switches | null): Promise<void> {
+  const shown = viewLayersOf(docId);
+  try {
+    await renderEngine().rpc.call('stageLayerDefault', { docId, states }).promise;
+    documentStore.getState().markDirty(docId);
+    patch(docId, (d) => ({ ...d, staged: states ? { ...states } : null }));
+    await syncLive(docId);
+    await loadLayers(docId, true);
+    // The view stays as it was; its switches now count from the new default.
+    const d = docLayers(docId);
+    if (d.list && shown)
+      patch(docId, (x) => ({ ...x, switches: rebase(d.list?.layers ?? [], shown) }));
+    changed(docId);
+  } catch (err) {
+    recordError('layers.default', err);
+    throw err;
+  }
+}
+
+/**
+ * Save as file's default (D-80): the layers as shown become the file's /D at
+ * the next Ctrl+S, one undo step (rule 7: nothing is written now).
+ */
+export async function saveAsFileDefault(docId: string): Promise<void> {
+  const d = docLayers(docId);
+  if (!d.list) return;
+  const after = effectiveStates(d.list.layers, d.switches);
+  const before = d.staged;
+  const h = historyOf(docId);
+  if (!h) {
+    await stageDefault(docId, after);
+    return;
+  }
+  const first: { p: Promise<void> | null } = { p: null };
+  h.register(
+    {
+      execute: () => {
+        const p = stageDefault(docId, after);
+        first.p ??= p;
+        p.catch(() => undefined);
+      },
+      undo: () => {
+        void stageDefault(docId, before).catch(() => undefined);
+      },
+    },
+    'layers',
+  );
+  await (first.p ?? Promise.resolve());
+}
+
+/** The document closed: forget its layers. */
+documentStore.subscribe((s, prev) => {
+  if (s.docs === prev.docs) return;
+  const gone = Object.keys(layerViewStore.getState().docs).filter((id) => !(id in s.docs));
+  if (gone.length === 0) return;
+  for (const id of gone) {
+    pendingStored.delete(id);
+    loading.delete(id);
+  }
+  layerViewStore.setState((st) => {
+    const docs = Object.fromEntries(Object.entries(st.docs).filter(([id]) => !gone.includes(id)));
+    return { docs };
+  });
+});
+
+/** Clear all local data: no document keeps its switches; each draws as the file has it. */
+export function resetLayerViews(): void {
+  pendingStored.clear();
+  const switched = Object.entries(layerViewStore.getState().docs)
+    .filter(([, d]) => d.switches !== null)
+    .map(([id]) => id);
+  for (const id of switched) {
+    patch(id, (d) => ({ ...d, switches: null }));
+    changed(id);
+  }
+}

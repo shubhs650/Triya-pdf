@@ -3,7 +3,14 @@ import { useTranslation } from 'react-i18next';
 import { useDocuments } from '../../app/store/documentStore';
 import { format } from '../../i18n';
 import { Button, Dialog, ProgressBar } from '../../ui/components';
-import { cancelExport, closeExport, startExport, useExport } from './exportPrintReady';
+import {
+  cancelExport,
+  closeExport,
+  setExportFileLayers,
+  startExport,
+  useExport,
+} from './exportPrintReady';
+import { PrintLayers } from './PrintLayers';
 
 /**
  * File → Export Print-Ready PDF (D-25, M2-16): what the copy is, a warning on
@@ -14,6 +21,7 @@ export function PrintReadyDialog() {
   const { t } = useTranslation();
   const docId = useExport((s) => s.docId);
   const running = useExport((s) => s.running);
+  const fileLayers = useExport((s) => s.fileLayers);
   const failed = useExport((s) => s.error === 'failed');
   const doc = useDocuments((s) => (docId ? s.docs[docId] : undefined));
   if (!docId || !doc) return null;
@@ -51,6 +59,12 @@ export function PrintReadyDialog() {
             {t('printReady.signed')}
           </p>
         ) : null}
+        <PrintLayers
+          docId={docId}
+          fileDefault={fileLayers}
+          disabled={running !== null}
+          onChange={setExportFileLayers}
+        />
         {running ? (
           <>
             <ProgressBar

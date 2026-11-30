@@ -15,6 +15,7 @@ import {
   type ScaleMode,
 } from './options';
 import { targetsOf } from './printJob';
+import { PrintLayers } from './PrintLayers';
 import {
   cancelPrint,
   closePrint,
@@ -222,6 +223,15 @@ export function PrintDialog() {
             />
           ))}
         </fieldset>
+
+        <PrintLayers
+          docId={docId}
+          fileDefault={o.fileLayers}
+          disabled={busy}
+          onChange={(fileLayers) => {
+            setOptions({ fileLayers });
+          }}
+        />
 
         <fieldset>
           <legend>{t('print.quality.legend')}</legend>

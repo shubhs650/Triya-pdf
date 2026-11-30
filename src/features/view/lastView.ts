@@ -20,6 +20,8 @@ import { storageClient } from '../../engine/storageClient';
 import { appDb } from '../../storage/appDb';
 import { goToPage, setViewMode, setViewRotation, setZoom } from './controller';
 import { fitToDocument, lastViewOf, parseLastView, sameView, type LastView } from './lastViewModel';
+import { sameStored } from '../../model/layerView';
+import { onLayerViewChange, restoreSwitches, storedSwitchesOf } from '../layers/layerViewStore';
 
 /** A view is written this long after it last changed. */
 export const WRITE_DELAY_MS = 1000;
@@ -74,6 +76,8 @@ export function trackView(
   keys.set(docId, fp);
   if (!last) return;
   written.set(docId, last);
+  // The file's drawing layer switches (M15-03): applied once its layers are read.
+  if (last.layers) restoreSwitches(docId, last.layers);
   const view = fitToDocument(last, pageCount);
   if (sameView(DEFAULT_VIEW, view)) return; // nothing to restore
   pending.set(docId, view);
@@ -157,8 +161,9 @@ async function write(docId: string): Promise<void> {
   const view = documentStore.getState().docs[docId]?.view;
   // Not restored yet: the store still holds the default view, not the user's.
   if (!fp || !view || pending.has(docId)) return;
-  const record = lastViewOf(view, Date.now());
-  if (sameView(written.get(docId), record)) return;
+  const record = lastViewOf(view, Date.now(), storedSwitchesOf(docId));
+  const before = written.get(docId);
+  if (sameView(before, record) && sameStored(before?.layers, record.layers)) return;
   written.set(docId, record);
   try {
     await (await appDb()).putLastView(fp, record);
@@ -223,6 +228,19 @@ export function installLastViews(): () => void {
     prev = next;
   };
   const off = documentStore.subscribe(onChange);
+  // A drawing layer switched (M15-03): kept with the view, a second later.
+  const offLayers = onLayerViewChange((id) => {
+    if (!keys.has(id)) return;
+    const timer = timers.get(id);
+    if (timer !== undefined) clearTimeout(timer);
+    timers.set(
+      id,
+      setTimeout(() => {
+        timers.delete(id);
+        void write(id);
+      }, WRITE_DELAY_MS),
+    );
+  });
   // Leaving or hiding the app: write what is waiting.
   const onHide = (): void => {
     for (const id of [...timers.keys()]) flush(id);
@@ -234,6 +252,7 @@ export function installLastViews(): () => void {
   document.addEventListener('visibilitychange', onVisibility);
   return () => {
     off();
+    offLayers();
     window.removeEventListener('pagehide', onHide);
     document.removeEventListener('visibilitychange', onVisibility);
   };

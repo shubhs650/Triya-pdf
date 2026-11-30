@@ -17,7 +17,7 @@ import {
   type PdfTask,
 } from '@embedpdf/models';
 import { RpcError, isAbortError } from './errors';
-import { THIN_METHODS, isMutation } from './mutations';
+import { LAYER_METHODS, THIN_METHODS, isMutation } from './mutations';
 import { PDFIUM_ERROR_PREFIX, type RenderApi } from './renderApi';
 import type { RpcClient } from './rpc';
 
@@ -81,19 +81,47 @@ export type MutationListener = (method: string, docId: string) => void;
 export const THIN_OPTION = 'thinLines';
 
 /**
+ * The render option a view render or thumbnail carries while the view switches
+ * drawing layers (M15-03, D-80): object number → shown, as the view draws them.
+ */
+export const LAYERS_OPTION = 'triyaLayers';
+
+/**
  * A view render that asks for Thin Lines: the call and its arguments as sent
  * (the option taken out), or null when it does not ask.
  */
 export function thinCall(method: string, args: unknown[]): unknown[] | null {
-  if (!THIN_METHODS.has(method)) return null;
+  const v = viewCall(method, args);
+  return v?.thin ? v.args : null;
+}
+
+/**
+ * A render that asks for a view (Thin Lines, drawing layers): the arguments as
+ * sent (the options taken out) and what it asks for; null when it asks nothing.
+ */
+export function viewCall(
+  method: string,
+  args: unknown[],
+): { args: unknown[]; thin: boolean; layers?: Record<number, boolean> } | null {
+  if (!THIN_METHODS.has(method) && !LAYER_METHODS.has(method)) return null;
   const at = method === 'renderPageRect' ? 3 : 2;
   const options = args[at];
-  if (!options || typeof options !== 'object' || !(THIN_OPTION in options)) return null;
-  const { [THIN_OPTION]: thin, ...rest } = options as Record<string, unknown>;
-  if (thin !== true) return null;
+  if (!options || typeof options !== 'object') return null;
+  if (!(THIN_OPTION in options) && !(LAYERS_OPTION in options)) return null;
+  const {
+    [THIN_OPTION]: thin,
+    [LAYERS_OPTION]: layers,
+    ...rest
+  } = options as Record<string, unknown>;
   const out = [...args];
   out[at] = rest;
-  return out;
+  const wantsLayers =
+    LAYER_METHODS.has(method) && !!layers && typeof layers === 'object' && !Array.isArray(layers);
+  return {
+    args: out,
+    thin: thin === true && THIN_METHODS.has(method),
+    ...(wantsLayers ? { layers: layers as Record<number, boolean> } : {}),
+  };
 }
 
 export function createHostedExecutor(
@@ -106,11 +134,16 @@ export function createHostedExecutor(
       return (...args: unknown[]) => {
         renderCallCounts.set(method, (renderCallCounts.get(method) ?? 0) + 1);
         const task = new Task<unknown, { code: PdfErrorCode; message: string }>();
-        const thinArgs = thinCall(method, args);
+        const view = viewCall(method, args);
         const job = rpc.call(
           'exec',
-          thinArgs
-            ? { method, args: slimArgs(thinArgs), thin: true }
+          view
+            ? {
+                method,
+                args: slimArgs(view.args),
+                ...(view.thin ? { thin: true } : {}),
+                ...(view.layers ? { layers: view.layers } : {}),
+              }
             : { method, args: slimArgs(args) },
           {
             transfer: transferablesFor(method, args),

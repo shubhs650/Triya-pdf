@@ -18,6 +18,7 @@ import {
   type Region,
 } from './options';
 import { metaCan } from '../../app/store/capabilities';
+import { viewLayersFor } from '../view/viewLayers';
 
 export interface PrintedPage {
   /** PNG bands, top to bottom. */
@@ -119,6 +120,14 @@ export function dpiFor(docId: string, opts: PrintOptions): number {
   return high ? DPI.high : DPI.standard;
 }
 
+/** The layers a print copy draws: as the view shows them, or undefined for the file's own. */
+export function printLayersOf(
+  docId: string,
+  opts: Pick<PrintOptions, 'fileLayers'>,
+): Record<number, boolean> | undefined {
+  return opts.fileLayers ? undefined : viewLayersFor(docId);
+}
+
 /**
  * Renders the targets. Progress counts bands; the signal stops it between
  * bands. The Work worker's print copy is always closed.
@@ -142,11 +151,13 @@ export async function renderTargets(
   // No respawn while the print copy is open (it lives in the worker).
   const release = work.hold();
   const piece = tail.byteLength > 0 ? tail : undefined;
+  // The drawing layers as shown (M15-03), unless the file's default was asked for.
+  const layers = printLayersOf(docId, opts);
   let printId: string;
   try {
     ({ printId } = await work.run(
       'printOpen',
-      piece ? { docId, piece } : { docId },
+      { docId, ...(piece ? { piece } : {}), ...(layers ? { layers } : {}) },
       piece ? { transfer: [piece] } : {},
     ).promise);
   } catch (err) {

@@ -62,6 +62,17 @@ export const isMutation = (method: string): boolean =>
 export const THIN_METHODS: ReadonlySet<string> = new Set(['renderPageRect', 'renderPageRaw']);
 
 /**
+ * Executor calls that draw a page's content with the drawing layers as the
+ * view shows them (M15-03, D-80): view renders and thumbnails ("Thumbnails
+ * follow the view").
+ */
+export const LAYER_METHODS: ReadonlySet<string> = new Set([
+  'renderPageRect',
+  'renderPageRaw',
+  'renderThumbnailRaw',
+]);
+
+/**
  * Executor calls that change what a page's content draws: Thin Lines' copy is
  * opened again after them. Comments, form values, bookmarks, attachments,
  * metadata and security never do (content tiles draw no comments or fields).

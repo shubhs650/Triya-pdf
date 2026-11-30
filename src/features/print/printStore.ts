@@ -5,7 +5,7 @@ import { documentStore } from '../../app/store/documentStore';
 import { buildPrintReady } from './exportPrintReady';
 import { DEFAULT_OPTIONS, isPercentValid, viewerBlock, type PrintOptions } from './options';
 import { buildPrintFrame, printFrame } from './printFrame';
-import { PrintCancelled, renderTargets, targetsOf, type Target } from './printJob';
+import { PrintCancelled, printLayersOf, renderTargets, targetsOf, type Target } from './printJob';
 import { openViewerFrame, printViewerFrame } from './viewerRoute';
 import { metaCan } from '../../app/store/capabilities';
 
@@ -77,6 +77,7 @@ async function printViaViewer(
     (p) => {
       if (!signal.aborted) printStore.setState({ running: p });
     },
+    printLayersOf(docId, opts),
   );
   const frame = await openViewerFrame(pdf, signal);
   printStore.setState({ docId: null, running: null });
