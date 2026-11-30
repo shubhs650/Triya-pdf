@@ -165,7 +165,7 @@ async function streamObject(num: number, dict: PdfDict, data: Uint8Array): Promi
 }
 
 /** A page's resources, inherited from the page tree where the page has none. */
-async function pageResources(r: PdfReader, page: PdfDict): Promise<PdfValue | undefined> {
+export async function pageResources(r: PdfReader, page: PdfDict): Promise<PdfValue | undefined> {
   let node: PdfDict | undefined = page;
   for (let depth = 0; node && depth < 64; depth++) {
     const res = node.get('Resources');
@@ -198,7 +198,7 @@ async function layerDefaults(r: PdfReader): Promise<(num: number) => boolean> {
  * (PDFium copies the resource dictionaries key for key) and reports each
  * optional content group or membership dictionary of the source with its copy.
  */
-async function pairLayers(
+export async function pairLayers(
   src: PdfReader,
   srcRes: PdfValue | undefined,
   out: PdfReader,
