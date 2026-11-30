@@ -12,13 +12,15 @@ export interface AnnotCommon {
   subject: string;
   contents: string;
   date: string;
+  /** More dictionary entries, e.g. `/OC 12 0 R` (layer corpus, M15-01). */
+  extra?: string;
 }
 
 type Rgb = readonly [number, number, number];
 const rgb = (c: Rgb): string => c.map(num).join(' ');
 
 function common(a: AnnotCommon, page: number): string {
-  return `/P ${String(page)} 0 R /NM ${pdfString(a.name)} /T ${pdfString(a.author)} /Subj ${pdfString(a.subject)} /Contents ${pdfString(a.contents)} /M (${a.date}) /CreationDate (${a.date}) /F 4`;
+  return `/P ${String(page)} 0 R /NM ${pdfString(a.name)} /T ${pdfString(a.author)} /Subj ${pdfString(a.subject)} /Contents ${pdfString(a.contents)} /M (${a.date}) /CreationDate (${a.date}) /F 4${a.extra ? ` ${a.extra}` : ''}`;
 }
 
 function form(
