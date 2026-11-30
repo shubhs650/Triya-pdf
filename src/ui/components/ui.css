@@ -136,6 +136,11 @@
   font-size: var(--font-size-m);
 }
 
+/* A menu opened from inside a dialog (e.g. Page Marks › Insert Field) sits above it. */
+.ui-menu.ui-menu-in-dialog {
+  z-index: var(--z-popover);
+}
+
 .ui-menu-item {
   display: flex;
   align-items: center;

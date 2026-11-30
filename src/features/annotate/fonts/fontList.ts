@@ -57,19 +57,24 @@ export function fontOption(id: string): FontOption | null {
   return { id, name: { text: lib.name }, ...(lib.sample ? { sample: lib.sample } : {}) };
 }
 
-/** The list's sections: Recently used (if any), Standard, then the library's groups. */
-export function fontSections(recent: readonly string[]): FontSection[] {
+/**
+ * The list's sections: Recently used (if any), Standard, then the library's
+ * groups. `libraryOnly`: the library's fonts only (page marks embed the font).
+ */
+export function fontSections(recent: readonly string[], libraryOnly = false): FontSection[] {
   const out: FontSection[] = [];
   const rec = recent
     .filter(isCommentFont)
+    .filter((id) => !libraryOnly || !!libraryFamily(id)?.group)
     .map(fontOption)
     .filter((o): o is FontOption => !!o);
   if (rec.length) out.push({ id: 'recent', title: SECTION_TITLES.recent, options: rec });
-  out.push({
-    id: 'standard',
-    title: SECTION_TITLES.standard,
-    options: FONT_FAMILIES.map((f) => fontOption(f)).filter((o): o is FontOption => !!o),
-  });
+  if (!libraryOnly)
+    out.push({
+      id: 'standard',
+      title: SECTION_TITLES.standard,
+      options: FONT_FAMILIES.map((f) => fontOption(f)).filter((o): o is FontOption => !!o),
+    });
   for (const g of FONT_GROUPS) {
     const options = PICKER_FAMILIES.filter((f) => f.group === g)
       .map((f) => fontOption(f.id))

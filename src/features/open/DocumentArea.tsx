@@ -4,6 +4,7 @@ import { PermissionBanner } from '../protect/PermissionBanner';
 import { XfaBanner } from '../forms/XfaBanner';
 import { OldMeasurementsBar } from '../measure/OldMeasurementsBar';
 import { ScaleNoteBar } from '../measure/ScaleNoteBar';
+import { PageMarksNote } from '../pageMarks/PageMarksNote';
 import { SignatureBanner } from '../signatures/SignatureBanner';
 import { FindBar } from '../search/FindBar';
 import { ScalePrompt } from '../measure/ScalePrompt';
@@ -77,6 +78,8 @@ export function DocumentArea() {
               <ScalePrompt documentId={activeId} />
               {/* "12 measurements updated" after a scale change (M14-04), floating too. */}
               <ScaleNoteBar documentId={activeId} />
+              {/* "Page numbers … updated" after a page operation (M15-12), floating too. */}
+              <PageMarksNote documentId={activeId} />
             </div>
           </div>
         ) : (

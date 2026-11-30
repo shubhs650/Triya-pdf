@@ -38,10 +38,12 @@ export function changedPages(before: readonly Identity[], after: readonly Identi
  */
 export const contentPages = (change: Change): number[] => {
   if (change.kind === 'op') {
-    if (change.op.kind === 'flatten') return change.op.pages.map((p) => p.page);
+    // Pages a follower drew again in place (page marks after a page operation, M15-12).
+    const drawn = change.content ?? [];
+    if (change.op.kind === 'flatten') return [...change.op.pages.map((p) => p.page), ...drawn];
     // A crop moves the page's origin even where its size stays (M11-08·O9).
-    if (change.op.kind === 'crop') return [...change.op.pages];
-    return [];
+    if (change.op.kind === 'crop') return [...change.op.pages, ...drawn];
+    return [...drawn];
   }
   return change.content ?? [];
 };

@@ -68,6 +68,8 @@ type JobMethod =
   | 'readSheetNames'
   | 'writeSheetNames'
   | 'readSheetBoxes'
+  | 'readPageMarks'
+  | 'writePageMarks'
   | 'oxideWarm'
   | 'extract'
   | 'exportImages'

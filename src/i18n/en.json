@@ -184,7 +184,13 @@
       "rotateCcw": "Rotate Counterclockwise",
       "crop": "Crop Pages",
       "cropTool": "Crop Tool",
-      "sheetNames": "Sheet Names"
+      "sheetNames": "Sheet Names",
+      "pageMarks": "Page Marks",
+      "headerFooter": "Header & Footer",
+      "pageNumbers": "Page Numbers",
+      "watermark": "Watermark",
+      "updatePageMarks": "Update Page Marks",
+      "removePageMarks": "Remove Page Marks"
     },
     "convert": {
       "text": "To Text",
@@ -4767,5 +4773,105 @@
     "applyFailed": "The sheet names could not be written.",
     "numberTitle": "{{number}} · {{title}}",
     "pageWithNumber": "{{page}} ({{number}})"
+  },
+  "pageMarks": {
+    "title": "Page Marks",
+    "description": "Headers, footers, page numbers and watermarks are drawn on the pages on their own layer, so other PDF viewers show them too and the layer can be switched off. Nothing changes until you press Apply.",
+    "menu": "Page Marks options",
+    "kind": {
+      "legend": "Mark",
+      "headerFooter": "Header & footer",
+      "pageNumbers": "Page numbers",
+      "watermark": "Watermark",
+      "has": "(in this file)"
+    },
+    "text": "Text",
+    "format": "Text",
+    "position": "Position",
+    "spot": {
+      "topLeft": "Header left",
+      "topCentre": "Header centre",
+      "topRight": "Header right",
+      "bottomLeft": "Footer left",
+      "bottomCentre": "Footer centre",
+      "bottomRight": "Footer right"
+    },
+    "contentLabel": "Watermark",
+    "content": {
+      "text": "Text",
+      "image": "Image"
+    },
+    "placeLabel": "Position",
+    "place": {
+      "centre": "Centre",
+      "diagonal": "Diagonal"
+    },
+    "imageLabel": "Image",
+    "logo": "Image (a logo)",
+    "image": {
+      "choose": "Choose Image…",
+      "change": "Change Image…",
+      "remove": "Remove Image",
+      "kept": "The image in this file",
+      "width": "Width (% of the page)",
+      "height": "Height (mm)"
+    },
+    "insertField": "Insert Field",
+    "field": {
+      "page": "Page number",
+      "total": "Total pages",
+      "sheet": "Sheet number",
+      "date": "Date",
+      "file": "File name"
+    },
+    "style": "Look",
+    "font": "Font",
+    "size": "Size (pt)",
+    "colour": "Colour",
+    "opacity": "Opacity (%)",
+    "margin": "Distance from the edge (mm)",
+    "usageLabel": "Show",
+    "usage": {
+      "both": "Always",
+      "print": "Only when printed",
+      "screen": "Only on screen"
+    },
+    "scope": {
+      "all": "All pages ({{count}}), also pages added later"
+    },
+    "preview": "Preview of page {{page}}",
+    "error": {
+      "size": "Type a size from 1 to 500 pt.",
+      "opacity": "Type a number from 5 to 100.",
+      "margin": "Type a distance from 0 to 200 mm.",
+      "imageSize": "Type a size from 5 to 100."
+    },
+    "apply": "Apply",
+    "removeKind": "Remove {{kind}}",
+    "cancel": "Cancel",
+    "default": {
+      "pageNumbers": "Page {page} of {total}",
+      "watermark": "DRAFT"
+    },
+    "layer": {
+      "heading": "Page marks",
+      "headerFooter": "Header & footer",
+      "pageNumbers": "Page numbers",
+      "watermark": "Watermark"
+    },
+    "applying": "Adding page marks…",
+    "updating": "Updating page marks…",
+    "removing": "Removing page marks…",
+    "applied": "Page marks added",
+    "updated": "Page marks updated",
+    "removed": "Page marks removed",
+    "none": "This file has no page marks",
+    "restricted": "The document's security settings don't allow adding page marks.",
+    "failed": "The page marks couldn't be written.",
+    "imageFailed": "The image couldn't be read. Choose a JPG or PNG file.",
+    "note": {
+      "name": "Page marks",
+      "text": "Page numbers and other fields were updated for the new page order."
+    }
   }
 }

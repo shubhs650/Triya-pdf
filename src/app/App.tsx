@@ -35,6 +35,8 @@ import { PageDialogs } from '../features/pages/PageDialogs';
 import { registerSheetCommands } from '../features/sheets/commands';
 import { SheetBoxTip } from '../features/sheets/SheetBoxTip';
 import { SheetNamesDialog } from '../features/sheets/SheetNamesDialog';
+import { PageMarksDialog } from '../features/pageMarks/PageMarksDialog';
+import { registerPageMarkCommands } from '../features/pageMarks/commands';
 import { registerCropCommands } from '../features/pages/crop';
 import { registerBookmarkCommands } from '../features/bookmarks/commands';
 import { BookmarkPropertiesDialog } from '../features/bookmarks/BookmarkPropertiesDialog';
@@ -184,6 +186,7 @@ export function App() {
   useEffect(() => registerPageCommands(), []);
   useEffect(() => registerCropCommands(), []);
   useEffect(() => registerSheetCommands(), []);
+  useEffect(() => registerPageMarkCommands(), []);
   useEffect(() => registerReportCommands(), []);
   useEffect(() => registerSelectionCommands(), []);
   useEffect(() => registerAnnotateCommands(), []);
@@ -317,6 +320,7 @@ export function App() {
         <OcrDialog />
         <PageDialogs />
         <SheetNamesDialog />
+        <PageMarksDialog />
         <SheetBoxTip />
         <BookmarkPropertiesDialog />
         <FileDialogs />

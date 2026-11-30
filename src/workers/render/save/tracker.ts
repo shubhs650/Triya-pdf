@@ -1287,7 +1287,40 @@ export class SaveTracker {
       if (num >= firstNew)
         throw new RpcError('transfer-stale', 'The document changed while comments were copied');
     for (const o of objects) state.set(o.num, o);
-    return this.reopen(docId, s, state, s.patches);
+    const doc = await this.reopen(docId, s, state, s.patches);
+    await this.refreshLayerSources(docId, s);
+    return doc;
+  }
+
+  /**
+   * Staged layers read the object holding /OCProperties once (M15-03, M15-05).
+   * Objects applied since (sheet names, page marks and their layers, M15-10,
+   * M15-12) may have changed that object, the catalog, so the staged layers
+   * are read again from the reopened file: the next save writes them onto the
+   * catalog as it now is, never over it with the one read earlier.
+   */
+  private async refreshLayerSources(docId: string, s: DocState): Promise<void> {
+    const markup = s.patches.markup;
+    const ld = s.patches.layer;
+    if (!markup && !ld) return;
+    const bytes = openedBytes(this.mod, this.native, docId, s.openedLength).slice();
+    if (markup)
+      try {
+        const source = await readOcSource(bytes, inflateStream, s.password, s.crypt);
+        s.patches.markup = { ...markup, source };
+      } catch {
+        // Unreadable now: the earlier reading stays.
+      }
+    if (ld)
+      try {
+        const src = await readLayerSource(bytes, inflateStream, s.password, s.crypt);
+        s.patches.layer = {
+          ...ld,
+          source: { holder: src.holder, props: src.props, config: src.config, ocgs: src.ocgs },
+        };
+      } catch {
+        // A file whose only layers are markup layers, or unreadable: the earlier reading stays.
+      }
   }
 
   /** Reopens R + `state` under the same id; the disk overlay stays (see `restore`). */

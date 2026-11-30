@@ -29,9 +29,17 @@ import { invalidatePages } from './invalidate';
 import { remapPageSelection } from './selection';
 import { metaCan } from '../../app/store/capabilities';
 
+/** What objects are, for an undo step that leaves the view where it is. */
+export type ChangeTag = 'bookmarks' | 'sheets' | 'pageMarks';
+
 /** What one undo step does again on redo: a page operation, or copied objects (M4-20/21). */
 export type Change =
-  | { kind: 'op'; op: PageOp }
+  | {
+      kind: 'op';
+      op: PageOp;
+      /** Pages a follower drew again in place (page marks, M15-12): refreshed like changed pages. */
+      content?: number[];
+    }
   | {
       kind: 'objects';
       objects: TransferObject[];
@@ -39,7 +47,7 @@ export type Change =
       /** What the objects need (rule 9): annotate (comments) or modify (OCR, M5). */
       capability?: Capability;
       /** What they are, for the undo step (default: by capability). */
-      tag?: 'bookmarks' | 'sheets';
+      tag?: ChangeTag;
       /**
        * Pages (0-based) whose text the objects change in place (an OCR layer,
        * M11-01): their cached text geometry is evicted on apply, undo and redo.
@@ -194,9 +202,11 @@ interface Applied {
   flattened?: FlattenCounts;
 }
 
-/** A change that leaves the pages and the view alone (bookmark edits, M6-11; sheet names, M15-10). */
-const keepsView = (change: Change): boolean =>
-  change.kind === 'objects' && (change.tag === 'bookmarks' || change.tag === 'sheets');
+/**
+ * A change that leaves the pages and the view alone (bookmark edits, M6-11;
+ * sheet names, M15-10; page marks, M15-12).
+ */
+const keepsView = (change: Change): boolean => change.kind === 'objects' && !!change.tag;
 
 /**
  * Document data PDFium does not move with the pages (sheet names, M15-10,
@@ -206,12 +216,17 @@ const keepsView = (change: Change): boolean =>
  * they share its undo step and run again on redo.
  */
 export interface PageOpFollower<T = unknown> {
+  /**
+   * Followers run in this order, lowest first (default 0): page marks (1)
+   * draw the sheet names (0) as they are after the operation.
+   */
+  order?: number;
   before(docId: string, op: PageOp): Promise<T | null>;
   after(
     docId: string,
     before: T,
     result: { pages: PageInfo[]; map: number[] },
-  ): Promise<PageInfo[]>;
+  ): Promise<PageInfo[] | { pages: PageInfo[]; content: number[] }>;
 }
 
 const followers = new Set<PageOpFollower>();
@@ -379,7 +394,7 @@ export async function runTransfer(
     progress: (p: { done: number; total: number }) => void,
     onCancel: (cancel: () => void) => void,
   ) => Promise<TransferProduct | null>,
-  need: { capability: Capability; restricted: MessageKey; tag?: 'bookmarks' | 'sheets' } = {
+  need: { capability: Capability; restricted: MessageKey; tag?: ChangeTag } = {
     capability: 'annotate',
     restricted: msg('transfer.restricted'),
   },
@@ -441,7 +456,8 @@ async function apply(docId: string, change: Change, label: MessageKey): Promise<
   }
   const op = change.op;
   const kept: { follower: PageOpFollower; state: unknown }[] = [];
-  for (const follower of followers) {
+  const ordered = [...followers].sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+  for (const follower of ordered) {
     // Data that can't be read is not followed: the operation itself goes ahead.
     const state = await follower.before(docId, op).catch((err: unknown) => {
       recordError('pages.follow', err);
@@ -465,8 +481,17 @@ async function apply(docId: string, change: Change, label: MessageKey): Promise<
   try {
     const r = await job.promise;
     let pages = r.pages;
-    for (const { follower, state } of kept)
-      pages = await follower.after(docId, state, { pages, map: r.map });
+    const content = new Set<number>();
+    for (const { follower, state } of kept) {
+      const next = await follower.after(docId, state, { pages, map: r.map });
+      if (Array.isArray(next)) pages = next;
+      else {
+        pages = next.pages;
+        for (const i of next.content) content.add(i);
+      }
+    }
+    if (content.size) change.content = [...content].sort((a, b) => a - b);
+    else delete change.content;
     return r.flattened ? { pages, flattened: r.flattened } : { pages };
   } catch (err) {
     if (!isAbortError(err) && !(err as { code?: string }).code?.startsWith('cancelled')) {
