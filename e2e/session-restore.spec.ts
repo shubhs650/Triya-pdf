@@ -112,7 +112,7 @@ test('"Reopen the files from last time" reopens them in order with the selected 
   // A new document that was never saved can't be reopened, so it is not kept.
   await page.keyboard.press('Control+Alt+n');
   await page
-    .getByRole('dialog', { name: 'Create Blank PDF' })
+    .getByRole('dialog', { name: 'New PDF' })
     .getByRole('button', { name: 'Create' })
     .click();
   await expect(tabs(page)).toHaveCount(4);
