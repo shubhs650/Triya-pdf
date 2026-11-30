@@ -8,9 +8,21 @@
 import { PdfAnnotationSubtype, type PdfAnnotationObject } from '@embedpdf/models';
 import { commentsOf, isStateReply, matches, type CommentFilter } from '../comments/commentsModel';
 import { buildThread, childrenOf } from '../comments/thread';
+import type { V3Layer, V3Scales, V3Triya } from '../transfer/jsonV3';
 
 export const JSON_FORMAT = 'pdftools-annotations';
-export const JSON_VERSION = 2;
+export const JSON_VERSION = 3;
+
+/** What v3 adds (M15-15, ADR-036 Amendment 3). */
+export interface JsonV3Out {
+  layers: readonly V3Layer[];
+  /** Pages' /VP entries (0-based pages). */
+  scales: readonly V3Scales[];
+  /** The /NM a markup has in the comments PDF: its own, or the one its copy got (it had none). */
+  idOf: (id: string) => string;
+  /** A markup's Triya data, original author and layer (null: none). */
+  triyaOf: (a: PdfAnnotationObject) => V3Triya | null;
+}
 
 /** The EmbedPDF subtype as a lower-case name ("square", "freeText" → "freetext"). */
 export function subtypeName(type: PdfAnnotationSubtype): string {
@@ -76,10 +88,28 @@ export function* jsonPieces(
   measureOf: MeasureOf = () => null,
   pdf: JsonPdf | null = null,
   batch = 200,
+  v3: JsonV3Out | null = null,
 ): Generator<string> {
   const comments = exportedComments(all, scope);
   const kids = childrenOf(all);
-  yield `{"format":${JSON.stringify(JSON_FORMAT)},"version":${String(JSON_VERSION)},"exported":${JSON.stringify(header.exported.toISOString())},"document":${JSON.stringify({ name: header.name, pages: header.pages })},"annotations":[`;
+  const idOf = v3?.idOf ?? ((id: string) => id);
+  const nm = (id: string | null | undefined): string | null => (id ? idOf(id) : null);
+  // The model's own ids follow the comments PDF's (what an import of v1 records re-creates).
+  const model = (a: PdfAnnotationObject): unknown => {
+    const j = jsonSafe(a) as Record<string, unknown>;
+    if (!v3) return j;
+    return {
+      ...j,
+      id: idOf(a.id),
+      ...(a.inReplyToId ? { inReplyToId: idOf(a.inReplyToId) } : {}),
+    };
+  };
+  const triya = (a: PdfAnnotationObject) => {
+    const x = v3?.triyaOf(a);
+    return x && Object.keys(x).length ? { triya: x } : {};
+  };
+  const version = v3 ? JSON_VERSION : 2;
+  yield `{"format":${JSON.stringify(JSON_FORMAT)},"version":${String(version)},"exported":${JSON.stringify(header.exported.toISOString())},"document":${JSON.stringify({ name: header.name, pages: header.pages })},"annotations":[`;
   let buf: string[] = [];
   for (const [i, c] of comments.entries()) {
     const thread = buildThread(all, c.id, kids);
@@ -87,7 +117,7 @@ export function* jsonPieces(
     const record = {
       number: c.number,
       page: c.page + 1,
-      id: c.id,
+      id: idOf(c.id),
       type: subtypeName(c.type),
       author: c.annot.author ?? null,
       subject: (c.annot as { subject?: string }).subject ?? null,
@@ -98,21 +128,23 @@ export function* jsonPieces(
       replies: thread.replies
         .filter(({ annot }) => !isStateReply(annot))
         .map(({ annot, depth }) => ({
-          id: annot.id,
-          inReplyTo: annot.inReplyToId ?? null,
+          id: idOf(annot.id),
+          inReplyTo: nm(annot.inReplyToId),
           depth,
           author: annot.author ?? null,
           contents: annot.contents ?? null,
           created: iso(annot.created),
-          annotation: jsonSafe(annot),
+          annotation: model(annot),
+          ...triya(annot),
         })),
       states: thread.history.map((s) => ({
-        id: s.id,
+        id: idOf(s.id),
         author: s.author ?? null,
         state: (s as { state?: string }).state ?? null,
         date: iso(s.created ?? s.modified),
       })),
-      annotation: jsonSafe(c.annot),
+      annotation: model(c.annot),
+      ...triya(c.annot),
     };
     buf.push(JSON.stringify(record));
     if (buf.length >= batch) {
@@ -121,11 +153,16 @@ export function* jsonPieces(
     }
   }
   if (buf.length) yield (comments.length > buf.length ? ',' : '') + buf.join(',');
+  yield ']';
+  if (v3) {
+    yield `,"layers":${JSON.stringify(v3.layers)}`;
+    yield `,"scales":${JSON.stringify(v3.scales.map((s) => ({ page: s.page + 1, vp: s.vp })))}`;
+  }
   if (!pdf) {
-    yield ']}\n';
+    yield '}\n';
     return;
   }
-  yield `],"pdfPages":${JSON.stringify(pdf.pages.map((p) => p + 1))},"pdf":"`;
+  yield `,"pdfPages":${JSON.stringify(pdf.pages.map((p) => p + 1))},"pdf":"`;
   // The base64 in pieces too: a big picture or attached file is a long string.
   const PIECE = 1 << 20;
   for (let i = 0; i < pdf.base64.length; i += PIECE) yield pdf.base64.slice(i, i + PIECE);

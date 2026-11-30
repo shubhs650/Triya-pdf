@@ -30,6 +30,7 @@ import { fromUserSpace, measurePoints, toUserSpace } from '../../model/measureme
 import type { PdfJson } from '../../model/pdf/wire';
 import type { Scale } from '../../model/scale';
 import { renderEngine } from '../view/host';
+import { importedEntry } from './importedData';
 import { scaleStore } from './scaleStore';
 import { boxFromPoints, frameOf } from './viewports';
 
@@ -67,7 +68,8 @@ export function fingerprintOf(docId: string, a: PdfAnnotationObject): string {
 }
 
 function fileEntry(docId: string, a: PdfAnnotationObject): MeasureEntry | null {
-  const raw = readItems(filePieceInfo(docId, a.pageIndex)).get(a.id);
+  // One that came with a JSON v3 import (M15-15) first: it is newer than the file's.
+  const raw = importedEntry(docId, a.id) ?? readItems(filePieceInfo(docId, a.pageIndex)).get(a.id);
   return raw === undefined ? null : entryFromPdf(raw);
 }
 
@@ -199,7 +201,7 @@ export function itemsFor(
     } else if (meta) out.set(a.id, entryToPdf({ meta, fp: fingerprintOf(docId, a) }));
     else if (summary) out.set(a.id, summaryToPdf(summary));
     else {
-      const raw = file.get(a.id);
+      const raw = importedEntry(docId, a.id) ?? file.get(a.id);
       if (raw !== undefined) out.set(a.id, raw);
     }
   }

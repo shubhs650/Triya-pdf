@@ -58,10 +58,10 @@ describe('parseAnnotationJson', () => {
   it('refuses other formats, other versions and broken records', () => {
     expect(parseAnnotationJson('{')).toEqual({ ok: false, error: 'syntax' });
     expect(parseAnnotationJson('[]')).toEqual({ ok: false, error: 'format' });
-    expect(parseAnnotationJson(file([], { version: 3 }))).toEqual({
+    expect(parseAnnotationJson(file([], { version: 4 }))).toEqual({
       ok: false,
       error: 'version',
-      at: 3,
+      at: 4,
     });
     expect(parseAnnotationJson(file([], { annotations: {} }))).toEqual({
       ok: false,

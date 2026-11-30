@@ -2981,6 +2981,8 @@
     "importing": "Importing comments…",
     "imported_one": "{{count}} comment imported.",
     "imported_other": "{{count}} comments imported.",
+    "scalesKept_one": "1 scale in the file differs from the page's own: the page's was kept.",
+    "scalesKept_other": "{{count}} scales in the file differ from the pages' own: the pages' were kept.",
     "copied_one": "{{count}} comment copied.",
     "copied_other": "{{count}} comments copied.",
     "cut_one": "{{count}} comment cut.",

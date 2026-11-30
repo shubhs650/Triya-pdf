@@ -46,6 +46,7 @@ import type { ExtractOptions } from '../workers/work/extract';
 import type {
   SourceSummary,
   TransferCounts,
+  TransferName,
   TransferObject,
   TransferSource,
   TransferSpec,
@@ -218,7 +219,13 @@ export interface WorkApi {
    */
   transferComments: MethodSpec<
     { docId: string; source: TransferSource; spec: TransferSpec },
-    { objects: TransferObject[]; firstNew: number; counts: TransferCounts },
+    {
+      objects: TransferObject[];
+      firstNew: number;
+      counts: TransferCounts;
+      /** Each copied markup's id in the source → its /NM and placement in the target (M15-15). */
+      names: TransferName[];
+    },
     { done: number; total: number }
   >;
   /**
@@ -289,7 +296,14 @@ export interface WorkApi {
    */
   copyComments: MethodSpec<
     { docId: string; ids: string[]; withReplies: boolean; base64?: boolean },
-    { bytes: ArrayBuffer; pages: number[]; count: number; base64?: string }
+    {
+      bytes: ArrayBuffer;
+      pages: number[];
+      count: number;
+      base64?: string;
+      /** Each copied annotation's id in the document → its /NM in the copy (M15-15). */
+      names: Record<string, string>;
+    }
   >;
   /**
    * Tables (M4-12, §7.7): detected per page — ruled and unruled candidates,

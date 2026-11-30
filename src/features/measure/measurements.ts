@@ -74,7 +74,7 @@ import { isReplaying, joinStep, outsideHistory } from '../annotate/historyJoin';
 import { capability, hostStore, renderEngine } from '../view/host';
 import { dimensionRect } from './dimensionTool';
 import { fileMeta, fileStyle, setCurveScaleSource, stagePageData } from './pageData';
-import { layoutFor, readEntries, scaleStore, takeScaleNote } from './scaleStore';
+import { followsScale, layoutFor, readEntries, scaleStore, takeScaleNote } from './scaleStore';
 import { showScaleNote } from './scaleNote';
 import { frameOf } from './viewports';
 
@@ -591,7 +591,8 @@ export function installMeasurements(registry: PluginRegistry): () => void {
       const scope = cap.forDocument(docId);
       let touched = 0;
       for (const page of pages) {
-        const ids = followers(registry, docId, page);
+        // Markups that came with the scale (an import) were drawn for it already.
+        const ids = followers(registry, docId, page).filter((id) => followsScale(docId, id));
         if (note) {
           const frame = frameOf(docId, page);
           // An Angle needs no scale (Q9): a scale change never touches it.

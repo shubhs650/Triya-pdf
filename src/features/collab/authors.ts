@@ -18,7 +18,7 @@ import type { PageVp } from '../../workers/work/viewports';
 import { currentAuthor } from '../annotate/authoring';
 import { annotationCapability } from '../annotate/selection';
 import { setAuthorSource, stagePageData } from '../measure/pageData';
-import { loadScales, scaleStore } from '../measure/scaleStore';
+import { scaleStore, scalesLoaded } from '../measure/scaleStore';
 import { firstAuthor, onMarkupEvent } from './markupEvents';
 
 /** Authors recorded in this session, by document and /NM (kept through undo and redo). */
@@ -125,7 +125,8 @@ async function record(e: MarkupEvent): Promise<void> {
     return;
   }
   // The file's own entries first: they are never replaced.
-  await loadScales(e.docId);
+  // A page step reloads them (Undo or Redo of an import): its result, not the state between.
+  await scalesLoaded(e.docId);
   const file = fileAuthors(e.docId);
   if (!file) return;
   let mine = recorded.get(e.docId);
@@ -142,6 +143,30 @@ async function record(e: MarkupEvent): Promise<void> {
   }
   mine.set(e.nm, author);
   stagePage(e.docId, e.page);
+}
+
+/**
+ * Original authors that came with imported markups (a JSON v3 import, M15-15,
+ * ADR-036 Amendment 3): kept as theirs, never replaced by the person
+ * importing, and their pages' data staged again. Markups another file says
+ * were made by someone else stay theirs through Undo and Redo.
+ */
+export function importAuthors(docId: string, authors: ReadonlyMap<string, string>): void {
+  if (authors.size === 0 || !writable(docId)) return;
+  let mine = recorded.get(docId);
+  if (!mine) {
+    mine = new Map<string, string>();
+    recorded.set(docId, mine);
+  }
+  const pages = new Set<number>();
+  const scope = annotationCapability()?.forDocument(docId);
+  for (const [nm, name] of authors) {
+    if (fileAuthors(docId)?.has(nm)) continue;
+    mine.set(nm, name);
+    const page = scope?.getAnnotationById(nm)?.object.pageIndex;
+    if (page !== undefined) pages.add(page);
+  }
+  for (const page of pages) stagePage(docId, page);
 }
 
 /** Called once the plugin registry is up (DocumentHost, after installMarkupEvents). */

@@ -39,6 +39,7 @@ import { goToPoint } from '../../view/controller';
 import { capability, hostStore } from '../../view/host';
 import { onReaderLayerSwitch } from '../../layers/layerViewStore';
 import { TOOL_SUBJECT, toolOf, withFileMeta } from '../measurements';
+import { importedEntry, importedEntryAnywhere } from '../importedData';
 import { stagePageData } from '../pageData';
 import { countedEntries } from '../pane/measureEntries';
 import { loadScales, scaleStore } from '../scaleStore';
@@ -49,6 +50,9 @@ const known = new Set<string>();
 
 /** The file's summary scope of an annotation (its page's Triya data), or null. */
 function fileScope(docId: string, a: PdfAnnotationObject): SummaryScope | null {
+  // One that came with a JSON v3 import (M15-15) first.
+  const imported = importedEntry(docId, a.id);
+  if (imported !== undefined) return summaryFromPdf(imported);
   const d = scaleStore.getState().docs[docId];
   if (!d || typeof d === 'string') return null;
   return summaryFromPdf(readItems(d.pages[a.pageIndex]?.pieceInfo ?? null).get(a.id));
@@ -62,7 +66,10 @@ export function summaryScopeOf(docId: string, a: PdfAnnotationObject): SummarySc
 
 /** Is this annotation a summary (the page renderer's test; no document at hand)? */
 export const isSummary = (a: PdfAnnotationObject): boolean =>
-  a.type === PdfAnnotationSubtype.FREETEXT && (summaryOf(a) !== null || known.has(a.id));
+  a.type === PdfAnnotationSubtype.FREETEXT &&
+  (summaryOf(a) !== null ||
+    known.has(a.id) ||
+    summaryFromPdf(importedEntryAnywhere(a.id)) !== null);
 
 function words(scope: SummaryScope, page: number): SummaryWords {
   return {

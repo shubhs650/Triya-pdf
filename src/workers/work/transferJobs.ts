@@ -97,6 +97,17 @@ export interface TransferObject {
   bytes: Uint8Array;
 }
 
+/**
+ * A copied markup (M15-15): its id in the source (/NM, else `obj-<n>`), its
+ * /NM in the target, and the placement [a b c d e f] from the source page's
+ * user space to the target page's (identity when the pages match).
+ */
+export interface TransferName {
+  from: string;
+  nm: string;
+  m: Mat;
+}
+
 export interface SourceSummary {
   pages: number;
   comments: CommentSummary[];
@@ -197,7 +208,12 @@ export async function transferComments(
   inflate: Inflate,
   slice: JobSlice,
   progress: Progress,
-): Promise<{ objects: TransferObject[]; firstNew: number; counts: TransferCounts }> {
+): Promise<{
+  objects: TransferObject[];
+  firstNew: number;
+  counts: TransferCounts;
+  names: TransferName[];
+}> {
   return withPdfium(mod, native, source, async (copyAllowed, _encrypted, srcBytes) => {
     if (!copyAllowed)
       throw new RpcError('permission-denied:copy', 'The source does not allow copying');
@@ -214,6 +230,7 @@ export async function transferComments(
       objects: r.objects.map((o) => ({ num: o.num, gen: o.gen, bytes: o.bytes })),
       firstNew: r.report.firstNew,
       counts: countsOf(r.report),
+      names: [...r.report.names].map(([from, { nm, m }]) => ({ from, nm, m: [...m] as Mat })),
     };
   });
 }
@@ -233,7 +250,7 @@ export async function copyComments(
   withReplies: boolean,
   inflate: Inflate,
   slice: JobSlice,
-): Promise<{ bytes: Uint8Array; pages: number[]; count: number }> {
+): Promise<{ bytes: Uint8Array; pages: number[]; count: number; names: Record<string, string> }> {
   const { doc } = await docs.get(docId);
   const ptr = docPtrOf(native, doc.id);
   const owner = Boolean(rawCall(mod, 'EPDF_IsOwnerUnlocked', ptr));
@@ -260,5 +277,7 @@ export async function copyComments(
     withReplies,
     noTransform: true,
   });
-  return { bytes: concatBytes([skel, r.tail]), pages, count: r.report.roots };
+  // The ids the copies carry (a markup without /NM gets one in the copy, M15-04).
+  const names = Object.fromEntries([...r.report.names].map(([from, { nm }]) => [from, nm]));
+  return { bytes: concatBytes([skel, r.tail]), pages, count: r.report.roots, names };
 }

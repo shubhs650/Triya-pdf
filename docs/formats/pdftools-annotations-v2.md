@@ -1,5 +1,7 @@
 # Triya PDF annotation export — JSON format, version 2
 
+> Export writes [version 3](pdftools-annotations-v3.md) since M15-15; version 2 is frozen and still imports.
+
 Written by Comment → Export Comments → JSON since M8-01 ([ADR-025](../adr/025-m8-lossless-json-comments.md)),
 and read by Comment → Import Comments. Version 2 is
 [version 1](pdftools-annotations-v1.md) plus the comments' own PDF objects, so an import gives

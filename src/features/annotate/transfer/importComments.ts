@@ -14,7 +14,7 @@ import { documentStore } from '../../../app/store/documentStore';
 import { RpcError } from '../../../engine/errors';
 import { msg, t, type MessageKey } from '../../../i18n';
 import { pickCommentSource } from '../../../storage/fileAccess';
-import type { SourceSummary, TransferSpec } from '../../../workers/work/transferJobs';
+import type { SourceSummary, TransferName, TransferSpec } from '../../../workers/work/transferJobs';
 import {
   runBusy,
   runTransfer,
@@ -37,6 +37,9 @@ import {
   type JsonPdfPart,
   type JsonRecord,
 } from './jsonImport';
+import { trackEdit } from '../../save/pendingEdits';
+import { afterV3Import, beforeV3Import } from './jsonV3Import';
+import type { V3Parts } from './jsonV3';
 import { announceTransfer } from './transferAnnounce';
 
 export interface SummaryComment {
@@ -64,6 +67,8 @@ export interface ImportSource {
   records?: JsonRecord[];
   /** JSON v2: the comments' own PDF objects (lossless import, ADR-025). */
   pdf?: JsonPdfPart;
+  /** JSON v3: the layers and page scales its markups refer to (M15-15). */
+  v3?: V3Parts;
   /** The file could not be used. */
   error?: MessageKey;
 }
@@ -172,6 +177,7 @@ async function readJson(file: File): Promise<ImportSource> {
     pages: Math.max(r.doc.pages ?? 0, maxPage),
     records,
     ...(pdf ? { pdf } : {}),
+    ...(r.doc.v3 ? { v3: r.doc.v3 } : {}),
     comments: records.map((x) => ({
       page: x.page,
       author: x.author ?? '',
@@ -323,7 +329,16 @@ export async function runImport(o: ImportOptions): Promise<void> {
       source.kind === 'json'
         ? await importJson(docId, source, o)
         : await importPdf(docId, source, o);
-    if (roots !== null) announceTransfer(docId, t('transfer.imported', { count: roots }));
+    if (roots !== null) {
+      const kept = keptScales.get(docId) ?? 0;
+      keptScales.delete(docId);
+      announceTransfer(
+        docId,
+        kept > 0
+          ? `${t('transfer.imported', { count: roots })} ${t('transfer.scalesKept', { count: kept })}`
+          : t('transfer.imported', { count: roots }),
+      );
+    }
   } catch (err) {
     recordError('transfer.import', err);
     showPagesError(msg('transfer.failed'));
@@ -425,11 +440,15 @@ async function importJson(
   return made;
 }
 
+/** Scales a v3 import found on its target pages with another scale (kept; for the announcement). */
+const keptScales = new Map<string, number>();
+
 /**
- * A JSON v2 file (ADR-025): the planned comments are copied from its comments
+ * A JSON v2 or v3 file (ADR-025): the planned comments are copied from its comments
  * PDF, exactly as Paste and Import from a PDF copy (object copy, one undo
  * step, the next Ctrl+S writes them). The PDF's page i is the document page
- * `pdf.pages[i]`; the offset moves it as for any import.
+ * `pdf.pages[i]`; the offset moves it as for any import. A v3 file's Triya
+ * data, original authors, layers and scales follow in the same step (M15-15).
  */
 async function importJsonPdf(
   docId: string,
@@ -445,6 +464,8 @@ async function importJsonPdf(
     return target >= 0 && target < pageCount ? target : null;
   });
   let roots = 0;
+  const planned = src.v3 ? beforeV3Import(docId, items) : null;
+  let names: TransferName[] = [];
   const ok = await runTransfer(docId, msg('transfer.importing'), async (progress, onCancel) => {
     const job = workClient().run(
       'transferComments',
@@ -464,7 +485,24 @@ async function importJsonPdf(
     });
     const r = await job.promise;
     roots = r.counts.roots;
+    names = r.names;
     return { objects: r.objects, firstNew: r.firstNew };
   });
-  return ok ? roots : null;
+  if (!ok) return null;
+  if (src.v3 && planned) {
+    // Records name the source document's pages; the offset moves them as for the markups.
+    const targetOf = (page: number): number | null => {
+      const t = page + o.offset;
+      return t >= 0 && t < pageCount ? t : null;
+    };
+    try {
+      // A Ctrl+S, print or export waits for it (save/pendingEdits.ts).
+      const r = await trackEdit(afterV3Import(docId, src.v3, planned, names, targetOf));
+      if (r.keptScales) keptScales.set(docId, r.keptScales);
+    } catch (err) {
+      // The markups are in; what failed beside them is reported, not undone.
+      recordError('transfer.v3', err);
+    }
+  }
+  return roots;
 }

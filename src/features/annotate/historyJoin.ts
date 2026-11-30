@@ -102,6 +102,13 @@ export function installHistoryJoin(registry: PluginRegistry): void {
       command.execute();
       return;
     }
+    // A derived edit that follows an Undo (it lands after the step's async replay,
+    // e.g. a summary following measurements a scale's undo re-valued, M15-15)
+    // belongs to no new step: one would clear Redo.
+    if (mode === 'join' && last && !last.active) {
+      command.execute();
+      return;
+    }
     const s = step(command, topic);
     lastStep.set(documentId, s);
     register(s, topic, documentId);

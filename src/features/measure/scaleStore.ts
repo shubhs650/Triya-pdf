@@ -20,6 +20,7 @@ import type { PdfJson } from '../../model/pdf/wire';
 import { appDb } from '../../storage/appDb';
 import type { PageVp } from '../../workers/work/viewports';
 import type { HistoryCapability } from '@embedpdf/plugin-history';
+import { trackEdit } from '../save/pendingEdits';
 import { capability, hostStore, renderEngine, workClient } from '../view/host';
 
 const DEFAULTS_KEY = 'measureDefaults';
@@ -114,6 +115,19 @@ export async function loadScales(docId: string): Promise<void> {
   }
 }
 
+/** Resolves once the document's scales are read (a reload after a page step included). */
+export async function scalesLoaded(docId: string): Promise<void> {
+  await loadScales(docId);
+  if (scaleStore.getState().docs[docId] !== 'loading') return;
+  await new Promise<void>((resolve) => {
+    const off = scaleStore.subscribe((s) => {
+      if (s.docs[docId] === 'loading') return;
+      off();
+      resolve();
+    });
+  });
+}
+
 /** Stages each page's new /VP list and keeps it as the page's list now. */
 export async function setEntries(
   docId: string,
@@ -163,6 +177,12 @@ const noting = new Set<string>();
  */
 export const takeScaleNote = (docId: string): boolean => noting.delete(docId);
 
+/** Markups that came with the scale change being made (an import, M15-15): drawn for it already. */
+const cameWith = new Map<string, ReadonlySet<string>>();
+
+/** False for a markup drawn for the scale change being made: it need not follow it. */
+export const followsScale = (docId: string, id: string): boolean => !cameWith.get(docId)?.has(id);
+
 /**
  * Replaces pages' /VP lists as one undo step (D-77, Q23): a new scale, a
  * recalibration, a viewport added, moved, resized, re-scaled or deleted. The
@@ -172,31 +192,49 @@ export const takeScaleNote = (docId: string): boolean => noting.delete(docId);
 export function changeScales(
   docId: string,
   after: ReadonlyMap<number, PdfJson[]>,
+  opts: {
+    note?: boolean;
+    topic?: string;
+    /** Awaited before a Redo stages the lists again (the step's own redo runs first). */
+    ready?: () => Promise<void>;
+    /** Markups that came with these scales (an import): drawn for them, they are left as they are. */
+    cameWith?: ReadonlySet<string>;
+  } = {},
 ): Promise<boolean> {
+  // Scales brought by an import (M15-15) say nothing: no measurement was changed by the person.
+  const tell = opts.note !== false;
   const st = scaleStore.getState();
   const before = new Map([...after.keys()].map((page) => [page, entriesOf(st, docId, page)]));
   const run = async (lists: ReadonlyMap<number, PdfJson[]>, note: boolean): Promise<boolean> => {
     if (note) noting.add(docId);
+    if (opts.cameWith) cameWith.set(docId, opts.cameWith);
     try {
       return await setEntries(docId, lists);
     } finally {
       noting.delete(docId);
+      cameWith.delete(docId);
     }
   };
   const h = historyOf(docId);
-  if (!h) return run(after, true);
+  if (!h) return run(after, tell);
   const done: { first: Promise<boolean> | null } = { first: null };
   h.register(
     {
       execute: () => {
-        const p = run(after, done.first === null);
+        if (done.first && opts.ready) {
+          const ready = opts.ready;
+          // Not an edit while it waits: the step's own redo waits for edits first.
+          void ready().then(() => trackEdit(run(after, false)));
+          return;
+        }
+        const p = run(after, tell && done.first === null);
         done.first ??= p;
       },
       undo: () => {
         void run(before, false);
       },
     },
-    'viewports',
+    opts.topic ?? 'viewports',
   );
   return done.first ?? Promise.resolve(false);
 }

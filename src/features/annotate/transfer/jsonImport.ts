@@ -1,5 +1,5 @@
-// Import Comments from our JSON (M4-20, ADR-018, ADR-025; formats:
-// docs/formats/pdftools-annotations-v1.md and -v2.md): strict validation of
+// Import Comments from our JSON (M4-20, ADR-018, ADR-025, M15-15; formats:
+// docs/formats/pdftools-annotations-v1.md, -v2.md and -v3.md): strict validation of
 // the file, then a plan — which records land on which page, and what is
 // skipped (missing page, an /NM already in the document, a type EmbedPDF cannot
 // re-create without data the file does not carry). Pure. A v2 file with its
@@ -7,6 +7,7 @@
 // re-creates the plan through the annotation plugin (appearances by PDFium, rule 6).
 import { isBase64 } from '../../../model/base64';
 import type { PdfAnnotationObject } from '@embedpdf/models';
+import { parseLayers, parseScales, parseTriya, type V3Parts, type V3Triya } from './jsonV3';
 
 export const JSON_FORMAT = 'pdftools-annotations';
 
@@ -35,6 +36,8 @@ export interface JsonReply {
   id: string;
   inReplyTo: string | null;
   annotation: Record<string, unknown>;
+  /** v3: its original author (M15-15). */
+  triya?: V3Triya;
 }
 
 export interface JsonState {
@@ -53,6 +56,8 @@ export interface JsonRecord {
   replies: JsonReply[];
   states: JsonState[];
   annotation: Record<string, unknown>;
+  /** v3: its Triya data, original author and layer (M15-15). */
+  triya?: V3Triya;
 }
 
 /** A v2 file's comments PDF (ADR-025): base64, and the document page (0-based) of each of its pages. */
@@ -67,12 +72,14 @@ export interface JsonDocument {
   records: JsonRecord[];
   /** v2: the comments' own PDF objects; null in v1 (re-created from the records). */
   pdf: JsonPdfPart | null;
+  /** v3: the markup layers and page scales the records refer to; null before v3. */
+  v3: V3Parts | null;
 }
 
 export type JsonError = 'syntax' | 'format' | 'version' | 'shape' | 'tooLarge' | 'pdf';
 
 /** The versions this build reads. */
-export const JSON_VERSIONS: ReadonlySet<unknown> = new Set([1, 2]);
+export const JSON_VERSIONS: ReadonlySet<unknown> = new Set([1, 2, 3]);
 
 export type ParseResult =
   | { ok: true; doc: JsonDocument }
@@ -103,7 +110,13 @@ function modelOk(a: unknown): a is Record<string, unknown> {
   return isNum(o['x']) && isNum(o['y']) && isNum(s['width']) && isNum(s['height']);
 }
 
-function recordOf(v: unknown): JsonRecord | null {
+/** v3's per-record parts are read against the file's layers; earlier versions have none. */
+interface TriyaCtx {
+  layers: number;
+  budget: { left: number };
+}
+
+function recordOf(v: unknown, ctx: TriyaCtx | null): JsonRecord | null {
   if (!isObj(v)) return null;
   const { page, id, type, author, replies, states, annotation } = v;
   if (!Number.isInteger(page) || (page as number) < 1) return null;
@@ -116,10 +129,13 @@ function recordOf(v: unknown): JsonRecord | null {
     if (!isObj(r) || typeof r['id'] !== 'string' || !r['id'] || !strOrNull(r['inReplyTo']))
       return null;
     if (!modelOk(r['annotation'])) return null;
+    const rt = ctx ? parseTriya(r['triya'], ctx.layers, ctx.budget) : undefined;
+    if (rt === null) return null;
     outReplies.push({
       id: r['id'],
       inReplyTo: (r['inReplyTo'] as string | null | undefined) ?? null,
       annotation: r['annotation'],
+      ...(rt ? { triya: rt } : {}),
     });
   }
   const outStates: JsonState[] = [];
@@ -133,6 +149,8 @@ function recordOf(v: unknown): JsonRecord | null {
       date: (s['date'] as string | null | undefined) ?? null,
     });
   }
+  const triya = ctx ? parseTriya(v['triya'], ctx.layers, ctx.budget) : undefined;
+  if (triya === null) return null;
   return {
     page: (page as number) - 1,
     id,
@@ -141,10 +159,11 @@ function recordOf(v: unknown): JsonRecord | null {
     replies: outReplies,
     states: outStates,
     annotation,
+    ...(triya ? { triya } : {}),
   };
 }
 
-/** Validates a file strictly against v1; unknown fields are ignored (the format's rule). */
+/** Validates a file strictly against its version; unknown fields are ignored (the format's rule). */
 export function parseAnnotationJson(text: string): ParseResult {
   let root: unknown;
   try {
@@ -163,14 +182,24 @@ export function parseAnnotationJson(text: string): ParseResult {
   if (!Array.isArray(list)) return { ok: false, error: 'shape' };
   if (list.length > MAX_RECORDS) return { ok: false, error: 'tooLarge' };
   const doc = isObj(root['document']) ? root['document'] : {};
+  // v3 (M15-15): the layers and scales first; each record's `triya` refers to the layers.
+  let v3: V3Parts | null = null;
+  const budget = { left: 200_000 };
+  if (root['version'] === 3) {
+    const layers = parseLayers(root['layers']);
+    const scales = parseScales(root['scales'], budget);
+    if (!layers || !scales) return { ok: false, error: 'shape' };
+    v3 = { layers, scales };
+  }
+  const ctx: TriyaCtx | null = v3 ? { layers: v3.layers.length, budget } : null;
   const records: JsonRecord[] = [];
   for (const [i, v] of list.entries()) {
-    const r = recordOf(v);
+    const r = recordOf(v, ctx);
     if (!r) return { ok: false, error: 'shape', at: i + 1 };
     records.push(r);
   }
   let pdf: JsonPdfPart | null = null;
-  if (root['version'] === 2 && root['pdf'] !== undefined) {
+  if (root['version'] !== 1 && root['pdf'] !== undefined) {
     pdf = pdfOf(root['pdf'], root['pdfPages']);
     if (!pdf) return { ok: false, error: 'pdf' };
   }
@@ -181,11 +210,12 @@ export function parseAnnotationJson(text: string): ParseResult {
       pages: Number.isInteger(doc['pages']) ? (doc['pages'] as number) : null,
       records,
       pdf,
+      v3,
     },
   };
 }
 
-/** v2's `pdf` (base64 of a PDF) and `pdfPages` (1-based document pages, one per PDF page). */
+/** v2's and v3's `pdf` (base64 of a PDF) and `pdfPages` (1-based document pages, one per PDF page). */
 function pdfOf(pdf: unknown, pages: unknown): JsonPdfPart | null {
   if (typeof pdf !== 'string' || !pdf.startsWith('JVBERi') || !isBase64(pdf)) return null;
   if (!Array.isArray(pages) || pages.length === 0) return null;

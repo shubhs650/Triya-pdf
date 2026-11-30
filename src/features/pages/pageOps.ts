@@ -99,6 +99,21 @@ export function pagesBusy(docId?: string): boolean {
 
 setPageOpProbe((docId) => pagesBusy(docId));
 
+/**
+ * Resolves once no page operation, undo or redo runs on the document: what a
+ * page step's Redo brings back (an import's copied markups) is there.
+ */
+export function pagesIdle(docId: string): Promise<void> {
+  if (!pagesBusy(docId)) return Promise.resolve();
+  return new Promise((resolve) => {
+    const off = pagesStore.subscribe(() => {
+      if (pagesBusy(docId)) return;
+      off();
+      resolve();
+    });
+  });
+}
+
 let cancelRunning: (() => void) | null = null;
 /**
  * Cancel was pressed while a step was being applied. The worker may already have
