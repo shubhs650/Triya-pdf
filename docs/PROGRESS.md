@@ -55,6 +55,14 @@ interop is in the M6 pack (CHECKLIST §M6 R1–R4). Rev 0 (M0–M4) is complete 
   and without its words), so it unfolds once the level below fits with the parts it has now
   (`src/app/statusFold.ts`, `StatusBar.tsx`; unit tests, and a passing part in
   `e2e/view-history.spec.ts`).
+  - Also red since M15-03: "one history for the window". Previous View with another zoom set the
+    page at once but the scroll only after a fixed 150 ms, so a tab chosen (or a step taken) in
+    between recorded the new page on the old spot, and a scroll set before the zoom landed was
+    moved off again. `restoreView` now reports the view on its way (`viewOf`) and sets the scroll
+    once the zoom has landed and been drawn (`src/features/view/controller.ts`; e2e "a step left at
+    once …", 2 in 6 failed before).
+  - The owner dropped the 200-vertex Area perf test (`e2e/perf/measure.spec.ts`, red on every
+    main run since 2026-11-28): nobody draws polygons that large by hand.
 - **M15-03 — Drawing layers (D-80; ADR-036 Amendment 1, now accepted; plan [M15](plan/M15.md) §3).**
   - Model: `src/model/ocg.ts` reads nesting, `/Order` headings, `/Locked` and print usage (also in
     encrypted files, with the password); `src/model/layerView.ts` is the switch model (nesting:
