@@ -32,7 +32,9 @@ import {
   SECTION_PROPS,
   type Flag,
   type Gate,
+  LINK_BORDERS,
   type LineStyle,
+  type LinkBorder,
   type Plain,
   type Prop,
   type Value,
@@ -44,8 +46,10 @@ import { setToolProp, TOOL_NAME_KEYS, toolPropsOf, toolSample } from './toolProp
 import { CurveMethodField } from '../../measure/CurveMethodField';
 import { QuantityToolFields } from '../../measure/QuantityFields';
 import { CountGroupBox } from '../../measure/CountGroupBox';
-import type { PdfAnnotationObject } from '@embedpdf/models';
 import { metaCan } from '../../../app/store/capabilities';
+import { PdfAnnotationSubtype, type PdfAnnotationObject } from '@embedpdf/models';
+import { HIGHLIGHTS, type LinkHighlight } from '../../../model/links/linkTypes';
+import { LinkTargetField } from '../../links/LinkTargetField';
 
 const ENDINGS: readonly { value: LE; key: MessageKey }[] = [
   { value: LE.None, key: msg('annotProps.ending.none') },
@@ -77,6 +81,20 @@ const BLENDS: readonly MessageKey[] = [
   msg('annotProps.blend.color'),
   msg('annotProps.blend.luminosity'),
 ];
+
+const LINK_BORDER_KEYS: Record<LinkBorder, MessageKey> = {
+  none: msg('annotProps.link.borderNone'),
+  solid: msg('annotProps.link.borderSolid'),
+  dashed: msg('annotProps.link.borderDashed'),
+  underline: msg('annotProps.link.borderUnderline'),
+};
+
+const HIGHLIGHT_KEYS: Record<LinkHighlight, MessageKey> = {
+  N: msg('annotProps.link.highlightNone'),
+  I: msg('annotProps.link.highlightInvert'),
+  O: msg('annotProps.link.highlightOutline'),
+  P: msg('annotProps.link.highlightPush'),
+};
 
 const ALIGN_KEYS: readonly MessageKey[] = [
   msg('annotProps.align.left'),
@@ -141,6 +159,8 @@ export function StyleAndText({
   ];
   const endings = ENDINGS.map((e) => ({ value: e.value, label: t(e.key) }));
   const v = (p: Prop): Value => props[p] ?? MIXED;
+  // Only links have a link border: their colour may be "No colour" (no border).
+  const links = 'linkBorder' in props;
   const rows: Record<Prop, () => ReactNode> = {
     fill: () => (
       <ColorField
@@ -153,10 +173,30 @@ export function StyleAndText({
     ),
     stroke: () => (
       <ColorField
-        label={t('annotProps.color')}
+        label={t(links ? msg('annotProps.link.borderColor') : msg('annotProps.color'))}
         value={v('stroke')}
+        {...(links ? { allowNone: true, noneLabel: t('annotProps.link.noBorder') } : {})}
         disabled={disabled}
         onCommit={set('stroke')}
+      />
+    ),
+    // A link's border and its look while clicked (M15-06, D-83).
+    linkBorder: () => (
+      <SelectField
+        label={t('annotProps.link.border')}
+        value={v('linkBorder')}
+        options={LINK_BORDERS.map((b) => ({ value: b, label: t(LINK_BORDER_KEYS[b]) }))}
+        disabled={disabled}
+        onCommit={set('linkBorder')}
+      />
+    ),
+    highlight: () => (
+      <SelectField
+        label={t('annotProps.link.highlight')}
+        value={v('highlight')}
+        options={HIGHLIGHTS.map((h) => ({ value: h, label: t(HIGHLIGHT_KEYS[h]) }))}
+        disabled={disabled}
+        onCommit={set('highlight')}
       />
     ),
     border: () => (
@@ -351,6 +391,8 @@ function SelectionProperties({ docId, sel }: { docId: string; sel: PdfAnnotation
   const all = byUid ? objectsOf(byUid) : [];
   const marks = marksOf(docId, sel);
   const marked: Value = marks.every(Boolean) ? true : marks.some(Boolean) ? MIXED : false;
+  // Links (M15-06, D-83): where they go instead of an author, a review mark or a history.
+  const links = sel.every((a) => a.type === PdfAnnotationSubtype.LINK);
   return (
     <form
       className="annot-props"
@@ -361,9 +403,11 @@ function SelectionProperties({ docId, sel }: { docId: string; sel: PdfAnnotation
       }}
     >
       <p className="prop-summary">
-        {one
-          ? t('annotProps.one', { type: t(annotationTypeKey(one)), author: who(one.author) })
-          : t('annotProps.many', { count: sel.length })}
+        {links
+          ? t('annotProps.link.summary', { count: sel.length })
+          : one
+            ? t('annotProps.one', { type: t(annotationTypeKey(one)), author: who(one.author) })
+            : t('annotProps.many', { count: sel.length })}
       </p>
       {!canEdit ? <p className="prop-readonly">{t('annotProps.readOnly')}</p> : null}
       {canEdit && gate !== 'open' ? (
@@ -371,6 +415,7 @@ function SelectionProperties({ docId, sel }: { docId: string; sel: PdfAnnotation
           {t(gate === 'locked' ? msg('annotProps.noteLocked') : msg('annotProps.noteReadOnly'))}
         </p>
       ) : null}
+      {links && one ? <LinkTargetField docId={docId} link={one} disabled={locked} /> : null}
       <GridSection id="general" title={t('annotProps.section.general')}>
         {'subject' in props ? (
           <TextProp
@@ -389,7 +434,7 @@ function SelectionProperties({ docId, sel }: { docId: string; sel: PdfAnnotation
             onCommit={set('contents')}
           />
         ) : null}
-        <InfoField label={t('annotProps.author')} value={author} />
+        {links ? null : <InfoField label={t('annotProps.author')} value={author} />}
         {one ? <InfoField label={t('annotProps.name')} value={one.id} /> : null}
         {one ? <InfoField label={t('annotProps.created')} value={date(one.created)} /> : null}
         {one ? <InfoField label={t('annotProps.modified')} value={date(one.modified)} /> : null}
@@ -411,15 +456,17 @@ function SelectionProperties({ docId, sel }: { docId: string; sel: PdfAnnotation
           disabled={!canEdit}
           onCommit={flag('locked')}
         />
-        <CheckField
-          label={t('annotProps.flag.marked')}
-          value={marked}
-          disabled={!canEdit}
-          onCommit={(on) => {
-            if (live()) void setMarked(docId, sel, on);
-          }}
-        />
-        {one ? <History entries={reviewHistory(all, one.id)} /> : null}
+        {links ? null : (
+          <CheckField
+            label={t('annotProps.flag.marked')}
+            value={marked}
+            disabled={!canEdit}
+            onCommit={(on) => {
+              if (live()) void setMarked(docId, sel, on);
+            }}
+          />
+        )}
+        {one && !links ? <History entries={reviewHistory(all, one.id)} /> : null}
       </GridSection>
       <StyleAndText props={props} cloudy={sel.every(canBeCloudy)} disabled={locked} set={set} />
     </form>

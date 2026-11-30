@@ -462,6 +462,14 @@ export class SaveTracker {
     s.pages.set(target.page, seq);
   }
 
+  /** The value staged for an annotation's key (M15-06: a link's /H), or undefined. */
+  stagedValue(docId: string, page: number, annot: string, key: string): PdfValue | undefined {
+    const s = this.docs.get(docId);
+    if (!s) return undefined;
+    const p = s.patches.all().find((x) => x.target.page === page && x.target.annot === annot);
+    return p?.set.get(key);
+  }
+
   /**
    * Object numbers of the staged patches' targets. Loading the page (and the
    * annotation) also makes PDFium serialize the object in its incremental

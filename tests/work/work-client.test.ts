@@ -150,6 +150,8 @@ function fakeSpawn(world: FakeWorld) {
       }),
       copyComments: () => ({ bytes: new ArrayBuffer(0), pages: [], count: 0 }),
       readOutline: () => ({ items: [] }),
+      checkLinks: () => ({ links: 0, problems: [], outside: 0 }),
+      linkAddresses: () => ({ pages: [] }),
       popupStates: () => ({ open: [] }),
       pageImage: () => null,
       copyOutline: () => ({ items: [] }),

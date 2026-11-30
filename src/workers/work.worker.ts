@@ -68,7 +68,10 @@ import { applyRedactions } from './work/redact/apply';
 import type { PdfDocumentObject } from '@embedpdf/models';
 import { installFontReadback } from './render/freeTextFonts';
 import { installLeaderReadback } from './render/leaderReadback';
+import { installLinkTargets } from './render/linkTargets';
 import { copyItems, editObjects, OutlineError, readOutline } from './work/outline';
+import { checkLinks } from './work/linkCheck';
+import { linkAddresses } from './work/linkAddresses';
 import { popupStates } from './work/popups';
 import { LayerCopyError, layerCopy, layerKey, type LayerStates } from './shared/layerCopy';
 import { buildVectorOverlay } from './work/vectorOverlay';
@@ -245,6 +248,8 @@ serve<WorkApi>(self, {
     installFontReadback(native);
     // A line's leader lines (/LL) come back as its `leader` (M13-10).
     installLeaderReadback(mod, native);
+    // Links to another PDF, highlight modes and /Border widths (M15-06, D-83).
+    installLinkTargets(mod, native);
     return { ms: performance.now() - t0, wasmBytes: wasmBytes() };
   },
 
@@ -1264,6 +1269,29 @@ serve<WorkApi>(self, {
       const reader = await liveReader(docId);
       const items = await readOutline(reader);
       return { items };
+    }),
+
+  // Check links (M15-06, D-83): from the current bytes, page by page.
+  checkLinks: ({ docId }, ctx) =>
+    scheduler.run('interactive', ctx.signal, async (slice) =>
+      checkLinks(await liveReader(docId), slice, (p) => {
+        ctx.progress(p);
+      }),
+    ),
+
+  // Auto-link (M15-06, D-83): addresses in the search's page text, with their boxes.
+  linkAddresses: ({ docId }, ctx) =>
+    scheduler.run('interactive', ctx.signal, async (slice) => {
+      const { doc } = await docs.get(docId);
+      try {
+        return {
+          pages: await linkAddresses(search, docId, doc, slice, (p) => {
+            ctx.progress(p);
+          }),
+        };
+      } finally {
+        wasmBytes();
+      }
     }),
 
   // Sticky note pop-ups (M7-06): /Open from the current bytes.

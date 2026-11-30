@@ -62,6 +62,9 @@ import { registerSaveCommands } from '../features/save/commands';
 import { registerFindCommands } from '../features/search/commands';
 import { registerSelectionCommands } from '../features/select/commands';
 import { registerAnnotateCommands } from '../features/annotate/commands';
+import { registerLinkCommands } from '../features/links/commands';
+import { AutoLinkDialog } from '../features/links/AutoLinkDialog';
+import { FileLinkDialog } from '../features/links/FileLinkDialog';
 import { ProfileDialog } from '../features/settings/profile/ProfileDialog';
 import { ContentsDialog } from '../features/annotate/tools/ContentsDialog';
 import { LinkEditDialog } from '../features/annotate/tools/LinkEditDialog';
@@ -176,6 +179,7 @@ export function App() {
   useEffect(() => registerReportCommands(), []);
   useEffect(() => registerSelectionCommands(), []);
   useEffect(() => registerAnnotateCommands(), []);
+  useEffect(() => registerLinkCommands(), []);
   useEffect(() => registerFindCommands(), []);
   useEffect(() => installRecovery(), []);
   // Each file's last view (M11-08·O3, D-53).
@@ -270,6 +274,8 @@ export function App() {
         <RebuildComparisonDialog />
         <CloseComparisonDialog />
         <ExternalLinkDialog />
+        <FileLinkDialog />
+        <AutoLinkDialog />
         <SaveErrorDialog />
         <SaveOptimizedDialog />
         <GrowthPrompt />

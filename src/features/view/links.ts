@@ -1,22 +1,33 @@
 // Following link targets (bookmarks, link annotations; §5, M2-10, M2-Q4).
 // Internal destinations jump (recorded for Previous View). External URI
 // links never make a request from the app (rule 4): the user confirms the
-// full address, and the browser opens it in a new tab. Other files and
-// launch actions are not followed.
+// full address, and the browser opens it in a new tab. A link to another PDF
+// (/GoToR, M15-06, D-83) asks first too, then opens it from the open tabs or
+// from a file the person picks once. Launch actions and scripts are not
+// followed.
 import { PdfActionType, type PdfDestinationObject, type PdfLinkTarget } from '@embedpdf/models';
 import { createStore, useStore } from 'zustand';
 import { documentStore } from '../../app/store/documentStore';
+import { remoteFile } from '../../model/links/linkTypes';
 import { goToTarget } from './controller';
 import { destinationView } from './destination';
 import { hostStore } from './host';
 import { recordJump } from './viewHistory';
 
+/** Another PDF a link goes to: its file specification and 0-based page. */
+export interface PendingFile {
+  file: string;
+  page: number;
+}
+
 interface LinkState {
   /** An external address waiting for the user's confirmation. */
   pendingUrl: string | null;
+  /** Another PDF waiting for the user's confirmation (M15-06). */
+  pendingFile: PendingFile | null;
 }
 
-export const linkStore = createStore<LinkState>()(() => ({ pendingUrl: null }));
+export const linkStore = createStore<LinkState>()(() => ({ pendingUrl: null, pendingFile: null }));
 
 export function useLinks<T>(selector: (s: LinkState) => T): T {
   return useStore(linkStore, selector);
@@ -73,6 +84,13 @@ export function followTarget(t: PdfLinkTarget | undefined): FollowResult {
     linkStore.setState({ pendingUrl: url });
     return 'followed';
   }
+  const remote = remoteFile(t);
+  if (remote) {
+    linkStore.setState({
+      pendingFile: { file: remote.file, page: Math.max(0, remote.destination.pageIndex) },
+    });
+    return 'followed';
+  }
   return 'other';
 }
 
@@ -82,7 +100,7 @@ function pageCount(): number {
 }
 
 export function closeLinkDialog(): void {
-  linkStore.setState({ pendingUrl: null });
+  linkStore.setState({ pendingUrl: null, pendingFile: null });
 }
 
 /** The user chose "Open in Browser": a user navigation in a new tab, never fetched by the app. */

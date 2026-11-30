@@ -95,6 +95,8 @@ import { Line20Filled, Line20Regular } from '@fluentui/react-icons/svg/line';
 import { LineFlowDiagonalUpRight20Filled, LineFlowDiagonalUpRight20Regular } from '@fluentui/react-icons/svg/line-flow-diagonal-up-right';
 import { LineThickness20Filled, LineThickness20Regular } from '@fluentui/react-icons/svg/line-thickness';
 import { Link20Filled, Link20Regular } from '@fluentui/react-icons/svg/link';
+import { LinkAdd20Regular } from '@fluentui/react-icons/svg/link-add';
+import { LinkMultiple20Filled, LinkMultiple20Regular } from '@fluentui/react-icons/svg/link-multiple';
 import { LockClosed20Filled, LockClosed20Regular } from '@fluentui/react-icons/svg/lock-closed';
 import { LockOpen20Regular, LockOpen32Regular } from '@fluentui/react-icons/svg/lock-open';
 import { LockShield20Regular, LockShield32Regular } from '@fluentui/react-icons/svg/lock-shield';
@@ -288,6 +290,8 @@ export const FLUENT_GLYPHS: Record<string, FluentGlyphs> = {
   'measure.count': { regular: { small: NumberSymbol20Regular, large: NumberSymbol32Regular, largeNative: 32 }, filled: { small: NumberSymbol20Filled, large: NumberSymbol32Filled, largeNative: 32 } },
   'measure.lastTool': { regular: { small: Ruler20Regular, large: Ruler32Regular, largeNative: 32 }, filled: { small: Ruler20Filled, large: Ruler32Filled, largeNative: 32 } },
   'measure.updateOld': { regular: { small: ArrowSync20Regular } },
+  'links.check': { regular: { small: CheckmarkCircle20Regular } },
+  'links.autoLink': { regular: { small: LinkAdd20Regular } },
   'measure.export': { regular: { small: ArrowExport20Regular } },
   'measure.placeSummary': { regular: { small: TableCalculator20Regular } },
   'measure.calibrate': { regular: { small: Ruler20Regular, large: Ruler32Regular, largeNative: 32 }, filled: { small: Ruler20Filled, large: Ruler32Filled, largeNative: 32 } },
@@ -358,6 +362,7 @@ export const FLUENT_GLYPHS: Record<string, FluentGlyphs> = {
   'rail.comments': { regular: { small: CommentMultiple20Regular }, filled: { small: CommentMultiple20Filled } },
   'rail.measurements': { regular: { small: Ruler20Regular }, filled: { small: Ruler20Filled } },
   'rail.attachments': { regular: { small: Attach20Regular }, filled: { small: Attach20Filled } },
+  'rail.links': { regular: { small: LinkMultiple20Regular }, filled: { small: LinkMultiple20Filled } },
   'rail.signatures': { regular: { small: Signature20Regular }, filled: { small: Signature20Filled } },
   'rail.search': { regular: { small: Search20Regular }, filled: { small: Search20Filled } },
   'rail.layers': { regular: { small: Layer20Regular }, filled: { small: Layer20Filled } },

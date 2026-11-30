@@ -63,6 +63,8 @@ import type { RecutReport } from '../workers/work/redact/pathRecut';
 import type { Leak } from '../workers/work/redact/verify';
 import type { PageTables } from '../workers/work/tables/detect';
 import type { TemplateRequest } from '../workers/work/template';
+import type { LinkCheck } from '../workers/work/linkCheck';
+import type { PageAddresses } from '../workers/work/linkAddresses';
 import type { TableExportResult, TableFormat, TablePackaging } from '../workers/work/tables/job';
 import type {
   Affine,
@@ -198,6 +200,21 @@ export interface WorkApi {
    * by our object layer from the current state (live section synced first).
    */
   readOutline: MethodSpec<{ docId: string }, { items: OutlineItem[] }>;
+  /**
+   * Check links (M15-06, D-83): every link of the current state (live section
+   * synced first) read by our object layer; the ones that go to a page or a
+   * named destination that is not there, or do nothing.
+   */
+  checkLinks: MethodSpec<{ docId: string }, LinkCheck, { done: number; total: number }>;
+  /**
+   * Auto-link (M15-06, D-83): the web and email addresses in the page text
+   * (the search's text), each with its rectangles in the viewer's page space.
+   */
+  linkAddresses: MethodSpec<
+    { docId: string },
+    { pages: PageAddresses[] },
+    { done: number; total: number }
+  >;
   /**
    * Sticky note pop-ups (M7-06, spike S23): whether each pop-up object (by
    * number, from the Render worker's list) is open — /Open is a boolean
