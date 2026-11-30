@@ -165,15 +165,19 @@ describe('layerCopy', () => {
     );
   });
 
-  it('refuses files without layers and encrypted files', async () => {
+  it('refuses files without layers, and encrypted files without their password', async () => {
     await expect(layerCopy(simplePdf(1), { 5: true }, inflate)).rejects.toBeInstanceOf(
       LayerCopyError,
     );
     if (hasQpdf()) {
-      const enc = qpdfEncrypt(layersPdf(), '', 'owner', ['256']);
+      // Since M15-03 (S35) an encrypted file's copy is made with its password.
+      const enc = qpdfEncrypt(layersPdf(), 'open', 'owner', ['256']);
       await expect(layerCopy(enc, { 5: true }, inflate)).rejects.toMatchObject({
         code: 'layers-encrypted',
       });
+      const copy = await layerCopy(enc, { 6: true }, inflate, { password: 'open' });
+      expect(copy.length).toBeGreaterThan(enc.length);
+      expect(new TextDecoder('latin1').decode(copy.subarray(enc.length))).toContain('/Encrypt');
     }
   });
 });

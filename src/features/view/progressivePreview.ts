@@ -6,6 +6,7 @@ import type { RenderCost } from '../../workers/render/costModel';
 import { renderEngine, tileCache } from './host';
 import { renderStats } from './renderStats';
 import { isThinLinesOn } from './thinLines';
+import { viewLayersFor } from './viewLayers';
 
 type PageCost = Pick<RenderCost, 'objects' | 'segments'>;
 
@@ -34,9 +35,17 @@ export interface PreviewJob {
 }
 
 export function progressivePreview(docId: string, pageIndex: number, scale: number): PreviewJob {
-  // Thin Lines (M13-05): drawn from the thin copy, cached apart.
+  // Thin Lines (M13-05), drawing layers (M15-03): drawn from the view copy, cached apart.
   const thin = isThinLinesOn();
-  const key = JSON.stringify(['progressive', docId, pageIndex, scale, ...(thin ? ['thin'] : [])]);
+  const layers = viewLayersFor(docId);
+  const key = JSON.stringify([
+    'progressive',
+    docId,
+    pageIndex,
+    scale,
+    ...(thin ? ['thin'] : []),
+    ...(layers ? [layers] : []),
+  ]);
   const hit = tileCache.get(key);
   if (hit) return { promise: Promise.resolve(hit), cancel: () => undefined };
   const r = renderEngine();
@@ -47,6 +56,7 @@ export function progressivePreview(docId: string, pageIndex: number, scale: numb
     pageIndex,
     scale,
     ...(thin ? { thin } : {}),
+    ...(layers ? { layers } : {}),
   });
   const promise = job.promise.then(
     async (out) => {

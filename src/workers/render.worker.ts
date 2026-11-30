@@ -65,7 +65,8 @@ import { attachExport, readExportAttachment } from './render/exportAttachment';
 import { applySummaryAppearance, prepareSummary } from './render/summaryAppearance';
 import { secureCopy } from './render/security';
 import { listNotePopups, placeNotePopup, removePopupOf } from './render/notePopups';
-import { CONTENT_METHODS, THIN_METHODS, ThinCopies, type ThinPage } from './render/thinLines';
+import { CONTENT_METHODS, LAYER_METHODS, THIN_METHODS } from '../engine/mutations';
+import { ViewCopies, type ViewPage } from './render/viewCopies';
 
 const FPDF_PAGEOBJ_PATH = 2;
 /** `FPDF_GetFormType` for a dynamic (full) XFA form: nothing to fill (M2-14). */
@@ -76,8 +77,8 @@ const FORM_VALUE_METHODS = new Set(['setFormFieldValue', 'setFormFieldState']);
 let mod: WrappedPdfiumModule | undefined;
 let native: PdfiumNative | undefined;
 let tracker: SaveTracker | undefined;
-/** Thin Lines' view-only copies (M13-05, ADR-034 Amendment 2), opened while it is on. */
-let thinCopies: ThinCopies | undefined;
+/** View copies for Thin Lines and drawing layers (M13-05, M15-03; ADR-036 Amendment 1). */
+let viewCopies: ViewCopies | undefined;
 const annotBoxCache = new AnnotBoxCache();
 const overlayTiles = new OverlayTiles();
 /** Layer copies the overlay draws from (comparison layer switches, D-59, Q24). */
@@ -113,16 +114,28 @@ function ready(): {
   mod: WrappedPdfiumModule;
   native: PdfiumNative;
   tracker: SaveTracker;
-  thin: ThinCopies;
+  views: ViewCopies;
 } {
-  if (!mod || !native || !tracker || !thinCopies)
+  if (!mod || !native || !tracker || !viewCopies)
     throw new RpcError('not-initialized', 'The render worker is not initialized');
-  return { mod, native, tracker, thin: thinCopies };
+  return { mod, native, tracker, views: viewCopies };
 }
 
-/** The thin copy's page for a view render (Thin Lines on), or null to draw the document. */
-function thinPageFor(thin: boolean | undefined, docId: string, pageIndex: number): ThinPage | null {
-  return thin ? ready().thin.page(docId, pageIndex) : null;
+/**
+ * The view copy's page for a render that asks for a view (Thin Lines on, drawing
+ * layers switched), or null to draw the document.
+ */
+async function viewPageFor(
+  docId: string,
+  pageIndex: number,
+  thin: boolean | undefined,
+  layers: Record<number, boolean> | undefined,
+): Promise<ViewPage | null> {
+  if (!thin && !layers) return null;
+  return ready().views.page(docId, pageIndex, {
+    thin: thin === true,
+    ...(layers ? { layers } : {}),
+  });
 }
 
 /** Pixel buffers we own can be transferred; never the WASM heap itself. */
@@ -179,15 +192,15 @@ const handlers: Handlers<RenderApi> = {
       const v = t.stagedValue(docId, page, id, key);
       return v instanceof PdfName ? v.name : undefined;
     });
-    thinCopies = new ThinCopies(mod, native, {
+    viewCopies = new ViewCopies(mod, native, {
       openedLength: (id) => t.openedLength(id),
       password: (id) => t.copyPassword(id),
     });
     return { ms: performance.now() - t0, wasmBytes: wasmMemory(mod)?.buffer.byteLength ?? 0 };
   },
 
-  exec: async ({ method, args, thin }, ctx) => {
-    const { mod: m, native: n, tracker: t, thin: copies } = ready();
+  exec: async ({ method, args, thin, layers }, ctx) => {
+    const { mod: m, native: n, tracker: t, views: copies } = ready();
     const docId = (args[0] as { id?: unknown } | undefined)?.id;
     // Rule 9: a mutation the document's permissions forbid never reaches PDFium.
     if (isMutation(method) && typeof docId === 'string') t.checkAllowed(method, docId, args);
@@ -226,11 +239,16 @@ const handlers: Handlers<RenderApi> = {
     // The measurement summary's table in the app's own font (M14-10, D-76).
     const summaryFaces =
       typeof docId === 'string' ? await prepareSummary(commentFaces, method, callArgs) : null;
-    // Thin Lines (M13-05): a view render draws the thin copy's page instead.
+    // Thin Lines (M13-05) and drawing layers (M15-03): a view render draws the view copy's page.
     const pageIndex = (callArgs[1] as { index?: unknown } | undefined)?.index;
     const thinPage =
-      typeof docId === 'string' && THIN_METHODS.has(method) && typeof pageIndex === 'number'
-        ? thinPageFor(thin, docId, pageIndex)
+      typeof docId === 'string' && typeof pageIndex === 'number'
+        ? await viewPageFor(
+            docId,
+            pageIndex,
+            thin === true && THIN_METHODS.has(method),
+            LAYER_METHODS.has(method) ? layers : undefined,
+          )
         : null;
     const drawArgs = thinPage
       ? [{ ...(callArgs[0] as object), id: thinPage.docId }, ...callArgs.slice(1)]
@@ -351,6 +369,19 @@ const handlers: Handlers<RenderApi> = {
   },
 
   saveState: ({ docId }) => ready().tracker.dirtyState(docId),
+
+  stageLayerDefault: async ({ docId, states }) => {
+    const t = ready().tracker;
+    const map =
+      states === null
+        ? null
+        : new Map(
+            Object.entries(states)
+              .map(([k, v]) => [Number(k), v] as const)
+              .filter(([k]) => Number.isInteger(k) && k > 0),
+          );
+    return { staged: await t.stageLayerDefault(docId, map) };
+  },
 
   stageObjects: async ({ docId, target, set, remove }) => {
     const t = ready().tracker;
@@ -506,14 +537,14 @@ const handlers: Handlers<RenderApi> = {
     return new Transfer(out, [out.data.buffer]);
   },
 
-  loupe: async ({ docId, thin, ...req }, ctx) => {
+  loupe: async ({ docId, thin, layers, ...req }, ctx) => {
     const { mod: m, native: n } = ready();
     // A spot the pointer has already left is cancelled before it draws (one in flight).
     await nextTask();
     ctx.throwIfAborted();
     // On screen only, as the page itself (no copy permission needed, unlike a snapshot);
-    // with Thin Lines on, the page content as the view draws it (M13-05).
-    const thinPage = thinPageFor(thin, docId, req.pageIndex);
+    // the page content as the view draws it (Thin Lines, M13-05; drawing layers, M15-03).
+    const thinPage = await viewPageFor(docId, req.pageIndex, thin, layers);
     let out;
     try {
       out = renderSnapshot(m, n, docId, req, thinPage?.pagePtr);
@@ -583,10 +614,11 @@ const handlers: Handlers<RenderApi> = {
     }
   },
 
-  renderProgressive: async ({ docId, pageIndex, scale, sliceMs, thin }, ctx) => {
+  renderProgressive: async ({ docId, pageIndex, scale, sliceMs, thin, layers }, ctx) => {
     const { mod: m, native: n } = ready();
-    // Thin Lines (M13-05): the thin copy's page, held until the last slice.
-    const page = thinPageFor(thin, docId, pageIndex) ?? acquirePage(n, docId, pageIndex);
+    // Thin Lines (M13-05), drawing layers (M15-03): the view copy's page, held until the last slice.
+    const page =
+      (await viewPageFor(docId, pageIndex, thin, layers)) ?? acquirePage(n, docId, pageIndex);
     try {
       const size = {
         width: rawCall(m, 'FPDF_GetPageWidthF', page.pagePtr),
@@ -601,16 +633,16 @@ const handlers: Handlers<RenderApi> = {
   },
 
   thinLines: async ({ on }) => {
-    const { thin } = ready();
-    // Off: every copy closes (its parsed pages and image caches go with it).
-    if (!on) await thin.closeAll();
-    return { copies: thin.openCount, ...thin.stats };
+    const { views } = ready();
+    // Off: the Thin Lines copies close (their parsed pages and image caches go with them).
+    if (!on) await views.closeThin();
+    return { copies: views.openCount, ...views.stats };
   },
 
   memory: () => ({ wasmBytes: mod ? (wasmMemory(mod)?.buffer.byteLength ?? 0) : 0 }),
 
   pagesOp: async ({ docId, op }, ctx) => {
-    const { mod: m, native: n, tracker: t, thin } = ready();
+    const { mod: m, native: n, tracker: t, views: thin } = ready();
     // Rule 9: page operations need assemble (ADR-016 d9); a flatten changes page
     // content and removes comments, so it needs modify and annotate (M6-09).
     // A crop changes how pages show, not which pages there are: modify (M11-08·O9).
@@ -656,7 +688,7 @@ const handlers: Handlers<RenderApi> = {
   },
 
   pagesRestore: async ({ docId, token }) => {
-    const { mod: m, native: n, tracker: t, thin } = ready();
+    const { mod: m, native: n, tracker: t, views: thin } = ready();
     // The reopen frees the bytes Thin Lines' copies read (M13-05): they close first.
     await thin.replacing(docId);
     try {
@@ -670,7 +702,7 @@ const handlers: Handlers<RenderApi> = {
   },
 
   pagesApply: async ({ docId, objects, firstNew, capability }) => {
-    const { mod: m, native: n, tracker: t, thin } = ready();
+    const { mod: m, native: n, tracker: t, views: thin } = ready();
     // The reopen frees the bytes Thin Lines' copies read (M13-05): they close first.
     await thin.replacing(docId);
     try {

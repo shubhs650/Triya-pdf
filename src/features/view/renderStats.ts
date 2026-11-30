@@ -4,9 +4,10 @@
 // aborted, failed) with request→Blob latency, so tests can see stale tiles
 // being aborted on scroll and zoom (ADR-004 decision 3).
 import { Task, type PdfEngine } from '@embedpdf/models';
-import { THIN_OPTION } from '../../engine/hostedEngine';
+import { LAYERS_OPTION, THIN_OPTION } from '../../engine/hostedEngine';
 import type { TileCache } from './tileCache';
 import { isThinLinesOn } from './thinLines';
+import { viewLayersFor } from './viewLayers';
 
 export interface KindStats {
   requested: number;
@@ -83,11 +84,29 @@ export function renderKey(method: string, args: unknown[]): string | null {
 
 /** A view render's arguments with the Thin Lines option added to its options when on. */
 export function withThinOption(method: string, args: unknown[], on: boolean): unknown[] {
-  if (!on) return args;
+  return withViewOptions(method, args, on, undefined);
+}
+
+/**
+ * A render's arguments with what the view asks for added to its options:
+ * Thin Lines when on (M13-05), and the drawing layers as shown (M15-03). The
+ * cache key follows (renderKey hashes the options).
+ */
+export function withViewOptions(
+  method: string,
+  args: unknown[],
+  thin: boolean,
+  layers: Record<number, boolean> | undefined,
+): unknown[] {
+  if (!thin && !layers) return args;
   const at = method === 'renderPageRect' ? 3 : 2;
   const out = [...args];
   const given: unknown = args[at];
-  out[at] = { ...(given && typeof given === 'object' ? given : {}), [THIN_OPTION]: true };
+  out[at] = {
+    ...(given && typeof given === 'object' ? given : {}),
+    ...(thin ? { [THIN_OPTION]: true } : {}),
+    ...(layers ? { [LAYERS_OPTION]: layers } : {}),
+  };
   return out;
 }
 
@@ -113,9 +132,16 @@ export function instrumentEngine(engine: PdfEngine, cache: TileCache): void {
     const original = target[method]?.bind(engine);
     if (!original) return;
     target[method] = (...given: unknown[]) => {
-      // Thin Lines (M13-05): the request carries the setting in its options, so the
-      // Render worker draws the thin copy and the cache keeps the two drawings apart.
-      const args = withThinOption(method, given, isThinLinesOn());
+      // Thin Lines (M13-05) and drawing layers (M15-03): the request carries the view
+      // in its options, so the Render worker draws its view copy and the cache keeps
+      // the drawings apart.
+      const docId = (given[0] as Located | undefined)?.id;
+      const args = withViewOptions(
+        method,
+        given,
+        isThinLinesOn(),
+        docId ? viewLayersFor(docId) : undefined,
+      );
       const s = stats();
       const key = renderKey(method, args);
       const doc = args[0] as Located;

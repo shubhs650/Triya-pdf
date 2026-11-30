@@ -25,6 +25,7 @@ import { resetCountGroups } from '../measure/countGroups';
 import { resetCountNumbers } from '../measure/countNumbers';
 import { resetCrsTemplates } from '../crs/templates/crsTemplateStore';
 import { resetThinLines } from '../view/thinLines';
+import { resetLayerViews } from '../layers/layerViewStore';
 import type { ClearDeps } from './clearAll';
 
 const hasCaches = (): boolean => typeof caches !== 'undefined';
@@ -78,6 +79,8 @@ export const appClearDeps: ClearDeps = {
     resetCrsTemplates();
     // Thin Lines back to off (M13-05).
     resetThinLines();
+    // Drawing layer switches back to each file's default (M15-03).
+    resetLayerViews();
     // The measurements export's choices back to their defaults (M14-10).
     resetExportSettings();
   },

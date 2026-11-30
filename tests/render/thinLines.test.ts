@@ -16,7 +16,7 @@ import { PROBE, probePdf } from '../../spikes/s32-thin-lines/fixtures';
 import { applyPageOp } from '../../src/workers/render/pages';
 import { pageInfos } from '../../src/workers/render/pdfium';
 import { SaveTracker } from '../../src/workers/render/save/tracker';
-import { ThinCopies } from '../../src/workers/render/thinLines';
+import { ViewCopies } from '../../src/workers/render/viewCopies';
 
 const require = createRequire(import.meta.url);
 let mod: WrappedPdfiumModule;
@@ -31,9 +31,9 @@ beforeAll(async () => {
 });
 
 const copies = () =>
-  new ThinCopies(mod, native, {
-    openedLength: (id) => tracker.openedLength(id),
-    password: (id) => tracker.copyPassword(id),
+  new ViewCopies(mod, native, {
+    openedLength: (id: string) => tracker.openedLength(id),
+    password: (id: string) => tracker.copyPassword(id),
   });
 
 async function open(bytes: Uint8Array): Promise<PdfDocumentObject> {
@@ -62,17 +62,24 @@ async function tile(doc: PdfDocumentObject, at: { x: number; y: number }, scale:
 
 /** As the worker does: the thin copy's page held around a render of the copy. */
 async function thinTile(
-  c: ThinCopies,
+  c: ViewCopies,
   doc: PdfDocumentObject,
   at: { x: number; y: number },
   scale: number,
 ) {
-  const p = c.page(doc.id, 0);
+  const p = await thinOf(c, doc.id, 0);
   try {
     return await tile({ ...doc, id: p.docId }, at, scale);
   } finally {
     p.release();
   }
+}
+
+/** The Thin Lines copy's page (as the worker asks for it for a view render with Thin Lines on). */
+async function thinOf(c: ViewCopies, docId: string, pageIndex: number) {
+  const p = await c.page(docId, pageIndex, { thin: true });
+  if (!p) throw new Error('no thin copy');
+  return p;
 }
 
 type Win = Awaited<ReturnType<typeof tile>>;
@@ -171,7 +178,7 @@ describe('Thin Lines copy (M13-05)', () => {
       ctx,
     );
     c.contentChanged(doc.id);
-    const p = c.page(doc.id, 1);
+    const p = await thinOf(c, doc.id, 1);
     try {
       const copyPages = pageInfos(mod, native, p.docId).map((i) => [i.size, i.rotation]);
       expect(copyPages).toEqual(pageInfos(mod, native, doc.id).map((i) => [i.size, i.rotation]));
@@ -187,7 +194,7 @@ describe('Thin Lines copy (M13-05)', () => {
   it('closes a copy in use only once its render is done, and none opens while the bytes are replaced', async () => {
     const doc = await open(probePdf());
     const c = copies();
-    const held = c.page(doc.id, 0);
+    const held = await thinOf(c, doc.id, 0);
     let closed = false;
     const replacing = c.replacing(doc.id).then(() => {
       closed = true;
@@ -195,7 +202,7 @@ describe('Thin Lines copy (M13-05)', () => {
     await new Promise((r) => setTimeout(r, 10));
     expect(closed).toBe(false);
     expect(c.openCount).toBe(1);
-    expect(() => c.page(doc.id, 0)).toThrow(/reopened/);
+    await expect(c.page(doc.id, 0, { thin: true })).rejects.toThrow(/reopened/);
     held.release();
     await replacing;
     expect(c.openCount).toBe(0);

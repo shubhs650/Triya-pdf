@@ -15,6 +15,7 @@ import {
   type PdfValue,
 } from '../../../model/pdf/objects';
 import type { StandardCrypt } from '../../../model/pdf/security/standard';
+import { defaultConfig, holderKeys, holderWith, type LayerSource } from '../../shared/layerCopy';
 import { ABSENT, hashText, type ObjectDigest } from '../save/digest';
 
 /**
@@ -63,8 +64,29 @@ export const FIELD_KEYS = new Set(['TU', 'DV']);
 const keysFor = (t: PatchTarget): ReadonlySet<string> =>
   t.annot === undefined ? PAGE_KEYS : t.field ? FIELD_KEYS : ANNOT_KEYS;
 
+/**
+ * Save as file's default (M15-03, D-80, ADR-036 Amendment 1 decision 6): the
+ * layers' states written into the object that holds /OCProperties /D. PDFium
+ * never learns them, so like a patch it is sticky: applied again whenever a
+ * later save writes that object.
+ */
+export interface LayerDefault {
+  /** Every group's state to write (object number → shown). */
+  states: ReadonlyMap<number, boolean>;
+  /** The file's defaults before the first staging (an undo after a save writes them back). */
+  original: ReadonlyMap<number, boolean>;
+  /** The object holding /D, read when staged (decrypted), and the parts the writer needs. */
+  source: Pick<LayerSource, 'holder' | 'props' | 'config' | 'ocgs'>;
+  seq: number;
+  clean: boolean;
+  /** A committed save has written a staged default (the file on disk has one). */
+  saved: boolean;
+}
+
 export class PatchSet {
   private readonly byTarget = new Map<string, Patch>();
+  /** The staged layer default, if any (M15-03). */
+  layer: LayerDefault | null = null;
 
   get size(): number {
     return this.byTarget.size;
@@ -73,6 +95,7 @@ export class PatchSet {
   get pending(): number {
     let n = 0;
     for (const p of this.byTarget.values()) if (!p.clean) n++;
+    if (this.layer && !this.layer.clean) n++;
     return n;
   }
 
@@ -145,6 +168,7 @@ export class PatchSet {
   /** A deep copy (an undo snapshot of the staged keys). */
   clone(): PatchSet {
     const out = new PatchSet();
+    out.layer = this.layer ? { ...this.layer } : null;
     for (const [k, p] of this.byTarget)
       out.byTarget.set(k, {
         ...p,
@@ -158,6 +182,10 @@ export class PatchSet {
   /** After a committed save that included changes up to `seq`. */
   committed(seq: number): void {
     for (const p of this.byTarget.values()) if (p.seq <= seq) p.clean = true;
+    if (this.layer && this.layer.seq <= seq) {
+      this.layer.clean = true;
+      this.layer.saved = true;
+    }
   }
 }
 
@@ -210,4 +238,36 @@ export function patchDigest(obj: number, p: Patch): ObjectDigest {
   for (const [k, v] of p.set) keys[k] = hashText(serialize(v));
   for (const k of p.remove) keys[k] = ABSENT;
   return { obj, keys };
+}
+
+/** The holder's /D with the staged states. */
+function stagedConfig(ld: LayerDefault) {
+  const { config, ocgs } = ld.source;
+  return defaultConfig(config, ocgs, (num) => ld.states.get(num) ?? true);
+}
+
+/** The staged layer default as a patch on PDFium's serialization of the holder. */
+export function layerDefaultPatch(ld: LayerDefault): Patch {
+  return {
+    target: { page: -1 },
+    set: holderKeys(ld.source, stagedConfig(ld)),
+    remove: new Set(),
+    seq: ld.seq,
+    clean: ld.clean,
+  };
+}
+
+/**
+ * The holder object with the staged default, when PDFium's save does not write
+ * it (it has not changed it): the value read when staged, its strings encrypted
+ * again with the object's key.
+ */
+export function layerDefaultBytes(ld: LayerDefault, crypt?: StandardCrypt | null): Uint8Array {
+  const { ref, gen } = ld.source.holder;
+  const value = holderWith(ld.source, stagedConfig(ld));
+  return serializeIndirect(
+    ref.num,
+    gen,
+    crypt ? crypt.mapStrings(value, ref.num, gen, true) : value,
+  );
 }

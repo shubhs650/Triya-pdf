@@ -1,9 +1,9 @@
-// Optional content groups ("layers") read from a PDF's bytes (M2-11,
-// ADR-012 decision 5 option 1: a list-only pane; PDFium can't toggle them).
-// Read with the shared object reader (M3-03); a small byte scanner remains
-// as the fallback for files the reader refuses, and its helpers serve
-// formFacts and printReady. Unencrypted files only (their strings and streams
-// are encrypted). Pure but for the injected inflate.
+// Optional content groups ("layers") read from a PDF's bytes (M2-11; the
+// Layers pane switches them since M15-03, D-80, ADR-036 Amendment 1). Read
+// with the shared object reader (M3-03), which also reads encrypted files with
+// the password they were opened with; a small byte scanner remains as the
+// fallback for unencrypted files the reader refuses, and its helpers serve
+// formFacts and printReady. Pure but for the injected inflate.
 
 import { PdfRef, PdfString, isDict, nameOf as pdfNameOf, type PdfValue } from './pdf/objects';
 import { PdfReader } from './pdf/reader';
@@ -14,12 +14,26 @@ export interface Layer {
   on: boolean;
   /** The optional content group's object number (what a layer switch names). */
   id: number;
+  /** Nesting in /D /Order (absent at the top). */
+  depth?: number;
+  /** The layer it is nested under in /D /Order (its id). */
+  parent?: number;
+  /** The label of the /Order heading it sits under ("Markups" for markup layers, D-81). */
+  heading?: string;
+  /** Listed in /D /Locked: its switch can't be changed. */
+  locked?: true;
+  /** /Usage /Print: never printed, or printed but not shown on screen (/View /ViewState /OFF). */
+  print?: 'never' | 'only';
 }
 
 export interface LayerList {
+  /** Encrypted and not readable here (no key for its handler or password). */
   encrypted: boolean;
   layers: Layer[];
 }
+
+/** The /Order heading over the markup layers (D-81, ADR-036 Amendment 1). */
+export const MARKUP_HEADING = 'Markups';
 
 export type Inflate = (bytes: Uint8Array) => Promise<Uint8Array>;
 
@@ -226,10 +240,89 @@ async function refNums(r: PdfReader, v: PdfValue | undefined, depth = 0): Promis
   return out;
 }
 
+interface Placed {
+  num: number;
+  depth: number;
+  parent?: number;
+  heading?: string;
+}
+
+/**
+ * /D /Order walked as a panel tree (ISO 32000-1 §8.11.4.3): a group, then an
+ * array right after it holding its children; an array that starts with a text
+ * string is a labelled heading (not a layer) over the items after the label.
+ */
+async function placeOrder(r: PdfReader, order: PdfValue | undefined): Promise<Placed[]> {
+  const out: Placed[] = [];
+  const seen = new Set<number>();
+  const walk = async (
+    v: PdfValue | undefined,
+    depth: number,
+    parent: number | undefined,
+    heading: string | undefined,
+    guard: number,
+  ): Promise<void> => {
+    if (guard > 32) return;
+    const arr = v instanceof PdfRef ? await r.get(v) : v;
+    if (!Array.isArray(arr)) return;
+    let start = 0;
+    let label = heading;
+    const first = arr[0] instanceof PdfRef ? await r.get(arr[0]) : arr[0];
+    if (first instanceof PdfString) {
+      // A heading labels the items after it; it is not a layer and adds no depth.
+      label = first.text();
+      start = 1;
+    }
+    let last: number | undefined;
+    for (let i = start; i < arr.length; i++) {
+      const x = arr[i];
+      const target = x instanceof PdfRef ? await r.get(x) : x;
+      if (Array.isArray(target)) {
+        const titled =
+          (target[0] instanceof PdfRef ? await r.get(target[0]) : target[0]) instanceof PdfString;
+        // A plain array right after a group holds its children; a titled one is a heading.
+        if (titled) await walk(x, depth, parent, label, guard + 1);
+        else if (last !== undefined) await walk(x, depth + 1, last, label, guard + 1);
+        else await walk(x, depth, parent, label, guard + 1);
+        continue;
+      }
+      if (!(x instanceof PdfRef) || seen.has(x.num)) continue;
+      seen.add(x.num);
+      last = x.num;
+      out.push({
+        num: x.num,
+        depth,
+        ...(parent !== undefined ? { parent } : {}),
+        ...(label !== undefined ? { heading: label } : {}),
+      });
+    }
+  };
+  await walk(order, 0, undefined, undefined, 0);
+  return out;
+}
+
+/** A group's print usage: never printed, or printed and not shown (S35). */
+async function printUsage(r: PdfReader, ocg: PdfValue): Promise<'never' | 'only' | undefined> {
+  if (!isDict(ocg)) return undefined;
+  const usage = await r.resolve(ocg.get('Usage'));
+  if (!isDict(usage)) return undefined;
+  const print = await r.resolve(usage.get('Print'));
+  const view = await r.resolve(usage.get('View'));
+  const printOff = isDict(print) && pdfNameOf(print.get('PrintState')) === 'OFF';
+  const viewOff = isDict(view) && pdfNameOf(view.get('ViewState')) === 'OFF';
+  if (printOff) return 'never';
+  if (viewOff) return 'only';
+  return undefined;
+}
+
 /** With the shared object reader (M3-03): the xref decides which object is current. */
-async function layersFromReader(bytes: Uint8Array, inflate: Inflate): Promise<LayerList> {
-  const r = await PdfReader.open(bytes, inflate);
-  if (r.encrypted) return { encrypted: true, layers: [] };
+async function layersFromReader(
+  bytes: Uint8Array,
+  inflate: Inflate,
+  password: string | undefined,
+): Promise<LayerList> {
+  const r = await PdfReader.open(bytes, inflate, password === undefined ? {} : { password });
+  if (r.encrypted && !r.crypt) return { encrypted: true, layers: [] };
   const root = await r.resolve(r.trailer.get('Root'));
   if (!isDict(root)) throw new Error('no catalog');
   const props = await r.resolve(root.get('OCProperties'));
@@ -240,31 +333,48 @@ async function layersFromReader(bytes: Uint8Array, inflate: Inflate): Promise<La
   const baseOff = pdfNameOf(config.get('BaseState')) === 'OFF';
   const on = new Set(await refNums(r, config.get('ON')));
   const off = new Set(await refNums(r, config.get('OFF')));
-  const ordered = await refNums(r, config.get('Order'));
-  const seq = [...new Set([...ordered.filter((n) => all.includes(n)), ...all])];
-  const layers = [];
-  for (const num of seq) {
-    const ocg = await r.get(num);
+  const locked = new Set(await refNums(r, config.get('Locked')));
+  const known = new Set(all);
+  const placed = (await placeOrder(r, config.get('Order'))).filter((p) => known.has(p.num));
+  const listed = new Set(placed.map((p) => p.num));
+  for (const num of all) if (!listed.has(num)) placed.push({ num, depth: 0 });
+  // A parent that is not a layer of the file (an /Order slip) leaves its children at the top.
+  const layers: Layer[] = [];
+  const unique = [...new Map(placed.map((p) => [p.num, p])).values()];
+  for (const p of unique) {
+    const ocg = await r.get(p.num);
     const name = isDict(ocg) ? await r.resolve(ocg.get('Name')) : undefined;
+    const print = await printUsage(r, ocg);
     layers.push({
       name: name instanceof PdfString ? name.text() : '',
-      on: baseOff ? on.has(num) : !off.has(num),
-      id: num,
+      on: baseOff ? on.has(p.num) : !off.has(p.num),
+      id: p.num,
+      ...(p.depth > 0 ? { depth: p.depth } : {}),
+      ...(p.parent !== undefined && listed.has(p.parent) ? { parent: p.parent } : {}),
+      ...(p.heading !== undefined ? { heading: p.heading } : {}),
+      ...(locked.has(p.num) ? { locked: true as const } : {}),
+      ...(print ? { print } : {}),
     });
   }
   return { encrypted: false, layers };
 }
 
 /**
- * The document's layers in display order (/D /Order, else /OCGs). Read with
- * the shared object reader; files it refuses (a damaged xref, say) fall back
- * to the byte scanner below.
+ * The document's layers in display order (/D /Order, else /OCGs), with their
+ * nesting, headings, locks and print usage. Read with the shared object reader
+ * (an encrypted file with `password`, the one it was opened with); files it
+ * refuses (a damaged xref, say) fall back to the byte scanner below, which
+ * lists names and states only and reads no encrypted file.
  */
-export async function readLayers(bytes: Uint8Array, inflate: Inflate): Promise<LayerList> {
-  if (isEncrypted(bytes)) return { encrypted: true, layers: [] };
+export async function readLayers(
+  bytes: Uint8Array,
+  inflate: Inflate,
+  opts: { password?: string } = {},
+): Promise<LayerList> {
   try {
-    return await layersFromReader(bytes, inflate);
+    return await layersFromReader(bytes, inflate, opts.password);
   } catch {
+    if (isEncrypted(bytes)) return { encrypted: true, layers: [] };
     return scanLayers(bytes, inflate);
   }
 }

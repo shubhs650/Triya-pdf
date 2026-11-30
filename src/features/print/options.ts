@@ -19,6 +19,8 @@ export interface PrintOptions {
   markups: Markups;
   quality: Quality;
   method: Method;
+  /** Print the file's default drawing layers, not the layers as shown (M15-03, D-80). */
+  fileLayers: boolean;
 }
 
 export const DEFAULT_OPTIONS: PrintOptions = {
@@ -29,6 +31,7 @@ export const DEFAULT_OPTIONS: PrintOptions = {
   markups: 'on',
   quality: 'standard',
   method: 'raster',
+  fileLayers: false,
 };
 
 /** Raster resolution per quality (ADR-013 finding 5). */

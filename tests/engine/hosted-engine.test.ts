@@ -85,7 +85,8 @@ function executorWith(
     renderProgressive: () => {
       throw new Error('not used');
     },
-    thinLines: () => ({ copies: 0, opened: 0, walked: 0, thinned: 0 }),
+    thinLines: () => ({ copies: 0, opened: 0, walked: 0, thinned: 0, patched: 0 }),
+    stageLayerDefault: () => ({ staged: false }),
     exec: async ({ method, thin, args }, ctx) => {
       if (method === 'slow') {
         await new Promise<void>((resolve) => {

@@ -39,11 +39,14 @@ import {
   PatchError,
   PatchSet,
   applyPatch,
+  layerDefaultBytes,
+  layerDefaultPatch,
   mergePatches,
   patchDigest,
   type Patch,
   type PatchTarget,
 } from '../objects/patches';
+import { LayerCopyError, readLayerSource } from '../../shared/layerCopy';
 import { digestDocument, uncheckNames, type DocDigest, type ObjectDigest } from './digest';
 import { narrowTail, parseTailObjects, type ExtraObject, type ObjectPatch } from './narrowTail';
 import { canonicalOverrides, commitShare, forgetShare, shareFonts } from './sharedFonts';
@@ -471,6 +474,56 @@ export class SaveTracker {
   }
 
   /**
+   * Save as file's default (M15-03, D-80, ADR-036 Amendment 1 decision 6):
+   * `states` (every group, object number → shown) written into /OCProperties
+   * /D with the next Ctrl+S, in the same revision; /AS and /Usage stay as the
+   * file has them. Null takes the staged default back: dropped when no save
+   * has written one yet, else the file's earlier defaults are written again.
+   * Needs the modify permission (rule 9). Returns whether a default is staged.
+   */
+  async stageLayerDefault(
+    docId: string,
+    states: ReadonlyMap<number, boolean> | null,
+  ): Promise<boolean> {
+    const s = this.need(docId);
+    this.requireCapability(docId, 'modify');
+    await s.cryptReady;
+    const had = s.patches.layer;
+    if (states === null) {
+      if (!had) return false;
+      if (!had.saved) {
+        s.patches.layer = null;
+        s.seq++;
+        return false;
+      }
+    }
+    let source = had?.source;
+    let original = had?.original;
+    if (!source || !original) {
+      // The object holding /D as PDFium opened it (a later save by PDFium is patched instead).
+      const bytes = openedBytes(this.mod, this.native, docId, s.openedLength).slice();
+      try {
+        const src = await readLayerSource(bytes, inflateStream, s.password, s.crypt);
+        source = { holder: src.holder, props: src.props, config: src.config, ocgs: src.ocgs };
+        original = src.defaults;
+      } catch (err) {
+        if (err instanceof LayerCopyError) throw new RpcError(err.code, err.message);
+        throw err;
+      }
+    }
+    const seq = ++s.seq;
+    s.patches.layer = {
+      states: new Map(states ?? original),
+      original,
+      source,
+      seq,
+      clean: false,
+      saved: had?.saved ?? false,
+    };
+    return true;
+  }
+
+  /**
    * Object numbers of the staged patches' targets. Loading the page (and the
    * annotation) also makes PDFium serialize the object in its incremental
    * output, where the patch is applied. A patch whose annotation no longer
@@ -606,7 +659,22 @@ export class SaveTracker {
       }
       patches.push(...share.repoint.values());
     }
-    const extra = [...(opts.extra ?? []), ...(share?.extra ?? [])];
+    // Save as file's default (M15-03): on PDFium's holder when it writes it, else ours.
+    const layerExtra: ExtraObject[] = [];
+    const ld = s.patches.layer;
+    if (ld) {
+      const num = ld.source.holder.ref.num;
+      const inFull = parseTailObjects(full, s.openedLength).some((o) => o.num === num);
+      if (inFull)
+        patches.push({
+          num,
+          force: !ld.clean,
+          apply: (bytes) => applyPatch(bytes, layerDefaultPatch(ld), s.crypt),
+        });
+      else if (!ld.clean)
+        layerExtra.push({ num, gen: ld.source.holder.gen, bytes: layerDefaultBytes(ld, s.crypt) });
+    }
+    const extra = [...(opts.extra ?? []), ...(share?.extra ?? []), ...layerExtra];
     const r = narrowTail(base, full, s.openedLength, dirty, {
       keepAll,
       patches,
@@ -753,6 +821,18 @@ export class SaveTracker {
     for (const [n, sp] of appended) {
       const patch = patchOf.get(n);
       if (patch) appended.set(n, { ...sp, bytes: applyPatch(sp.bytes, patch, s.crypt) });
+    }
+    // Save as file's default (M15-03): the holder with the staged /D, PDFium's or ours.
+    const ld = s.patches.layer;
+    if (ld) {
+      const { ref, gen } = ld.source.holder;
+      const sp = appended.get(ref.num);
+      appended.set(
+        ref.num,
+        sp
+          ? { ...sp, bytes: applyPatch(sp.bytes, layerDefaultPatch(ld), s.crypt) }
+          : { num: ref.num, gen, bytes: layerDefaultBytes(ld, s.crypt) },
+      );
     }
     const state = new Map(s.reopened);
     // Without the file key (an unsupported handler) nothing can be compared: all counts as changed.
