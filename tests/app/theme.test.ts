@@ -317,6 +317,8 @@ describe('where the theme is reached', () => {
       'pdftools.thinLines',
       // The measurements export's format and pictures (M14-10).
       'pdftools.measureExport',
+      // Automatic markup layers on or off (M15-05).
+      'pdftools.autoLayers',
     ]);
     expect(items.every((d) => d.cleared)).toBe(true);
   });

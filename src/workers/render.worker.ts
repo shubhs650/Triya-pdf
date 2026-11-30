@@ -383,6 +383,11 @@ const handlers: Handlers<RenderApi> = {
     return { staged: await t.stageLayerDefault(docId, map) };
   },
 
+  stageMarkupLayers: async ({ docId, layers, removed, assign }) => {
+    const nums = await ready().tracker.stageMarkupLayers(docId, layers, removed, assign);
+    return { nums };
+  },
+
   stageObjects: async ({ docId, target, set, remove }) => {
     const t = ready().tracker;
     await t.securityReady(docId);

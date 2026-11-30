@@ -532,6 +532,32 @@ body {
   overflow: hidden;
 }
 
+/* Every left pane (thumbnails, comments, layers, …) shows the same scroll bar, and it
+   stays visible while the content overflows, also where the system hides scroll bars
+   until scrolling (M15-05, owner request). Forced colours keep the system's. */
+@media not (forced-colors: active) {
+  .left-pane-body ::-webkit-scrollbar {
+    width: var(--space-4);
+    height: var(--space-4);
+  }
+
+  .left-pane-body ::-webkit-scrollbar-track,
+  .left-pane-body ::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+
+  .left-pane-body ::-webkit-scrollbar-thumb {
+    min-height: var(--space-7);
+    border: var(--space-1) solid transparent;
+    border-radius: var(--radius-round);
+    background: var(--color-border-strong) padding-box;
+  }
+
+  .left-pane-body ::-webkit-scrollbar-thumb:hover {
+    background-color: var(--color-text-muted);
+  }
+}
+
 /* A side pane's edge strip (M11-10, D-56; desktop-editor-style, layout only): a thin bar on the
    pane's inner edge, always there, with the splitter while the pane is shown and, centred on
    it, the arrow that hides or shows the pane. Its own column, so it never covers the
@@ -3675,6 +3701,88 @@ body {
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+/* Markup layers (M15-05, D-81): the name is a button (a click makes the layer
+   active), a count of its markups, a lock and an options menu per row. */
+.layer-name-button {
+  flex: 1;
+  padding: var(--space-1) var(--space-1);
+  border: none;
+  border-radius: var(--radius-s);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  /* Whole words first: a long name wraps between words, badges give way. */
+  min-width: 6em;
+  overflow-wrap: break-word;
+  cursor: pointer;
+}
+
+.markup-layer .layer-badges {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  min-width: 0;
+}
+
+.layer-name-button:focus-visible {
+  outline: var(--focus-width) solid var(--color-focus);
+  outline-offset: calc(-1 * var(--focus-width));
+}
+
+.layer[data-active='true'] .layer-name-button {
+  font-weight: var(--font-weight-semibold);
+}
+
+.layer[data-shown='false'] .layer-name-button {
+  color: var(--color-text-muted);
+}
+
+.layer[data-dimmed] .layer-name-button {
+  font-style: italic;
+}
+
+.layer-rename {
+  flex: 1;
+  min-width: 0;
+  padding: var(--space-0) var(--space-1);
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius-s);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+}
+
+.layer-count {
+  font-size: var(--font-size-xs);
+  white-space: nowrap;
+}
+
+.layer-badge--active {
+  border-color: var(--color-accent);
+  color: var(--color-text);
+}
+
+.markup-layer--none .layer-name {
+  padding-inline-start: calc(var(--control-height-s) + var(--space-2));
+  color: var(--color-text-muted);
+}
+
+.layer--drop-before {
+  box-shadow: inset 0 var(--tab-indicator-height) 0 var(--color-accent);
+}
+
+.layer--drop-after {
+  box-shadow: inset 0 calc(-1 * var(--tab-indicator-height)) 0 var(--color-accent);
+}
+
+.layer--drop-inside {
+  box-shadow: inset 0 0 0 var(--focus-width) var(--color-accent);
+}
+
+.layers-error {
+  color: var(--color-danger);
 }
 
 /* ------------------------------------------------------------ properties and security info (M2-12) */

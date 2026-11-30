@@ -4,16 +4,18 @@
 // tiles follow the tiling plugin's visible set (same rects and scales), are
 // re-drawn after every committed edit of the document, and leave out the
 // selected annotations, which the annotation plugin's layer draws while they
-// are being edited. Encoding happens in the encoder worker (rule 1).
+// are being edited, and the markups on a hidden markup layer (M15-05).
+// Encoding happens in the encoder worker (rule 1).
 // Neighbouring tiles overlap (TILE_OVERLAP_PX); each annotation tile hides
 // the strip it shares with the tile to its left and above (M7-07), as the
 // images are transparent: a 50 % highlight would otherwise show darker seams.
 import { useDocumentState } from '@embedpdf/core/react';
 import type { Tile } from '@embedpdf/plugin-tiling';
 import { useTilingCapability } from '@embedpdf/plugin-tiling/react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useDocuments } from '../../app/store/documentStore';
 import { isAbortError } from '../../engine/errors';
+import { hiddenOnPage, useLayerReachVersion } from '../layers/markupLayerStore';
 import { renderEngine } from '../view/host';
 import { TILE_OVERLAP_PX } from '../view/plugins';
 import { useSelectedIds } from './selection';
@@ -161,7 +163,15 @@ export function AnnotationTileLayer({
   const page = doc?.document?.pages[pageIndex];
   // Every committed edit of the document (M1-22's edit counter) re-draws the tiles.
   const version = useDocuments((s) => s.docs[documentId]?.edits ?? 0);
-  const exclude = useSelectedIds(documentId, pageIndex);
+  const selected = useSelectedIds(documentId, pageIndex);
+  // Markups on a hidden markup layer are left out too (M15-05, D-81: S35, the app hides them).
+  const reach = useLayerReachVersion();
+  const exclude = useMemo(() => {
+    const hidden = hiddenOnPage(documentId, pageIndex);
+    return hidden.length ? [...new Set([...selected, ...hidden])].sort() : selected;
+    // `reach` and `version`: what is hidden changes with the layers and the markups.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selected, documentId, pageIndex, reach, version]);
 
   useEffect(() => {
     if (!tiling) return;

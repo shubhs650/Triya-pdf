@@ -358,6 +358,15 @@ export const fmtNum = (n: number): string => {
 const nameText = (n: string): string =>
   `/${n.replace(/[^!-~]|[#()<>[\]{}/%]/g, (c) => `#${c.charCodeAt(0).toString(16).padStart(2, '0')}`)}`;
 
+/** Control characters written as escapes in a literal string (ISO 32000-1 §7.3.4.2). */
+const WRITE_ESCAPES = new Map<number, string>([
+  [0x0a, '\\n'],
+  [0x0d, '\\r'],
+  [0x09, '\\t'],
+  [0x08, '\\b'],
+  [0x0c, '\\f'],
+]);
+
 export function serialize(v: PdfValue): string {
   if (v === null) return 'null';
   if (typeof v === 'boolean') return v ? 'true' : 'false';
@@ -365,10 +374,13 @@ export function serialize(v: PdfValue): string {
   if (v instanceof PdfName) return nameText(v.name);
   if (v instanceof PdfRef) return `${String(v.num)} ${String(v.gen)} R`;
   if (v instanceof PdfString) {
-    const printable = v.bytes.every((c) => c >= 0x20 && c < 0x7f);
+    // Printable text, line breaks and tabs stay a literal string (as PDFium writes a
+    // note's lines, M15-05); anything else is hex.
+    const printable = v.bytes.every((c) => (c >= 0x20 && c < 0x7f) || WRITE_ESCAPES.has(c));
     if (!printable || v.hex)
       return `<${[...v.bytes].map((c) => c.toString(16).padStart(2, '0')).join('')}>`;
-    return `(${ascii(v.bytes, 0, v.bytes.length).replace(/[\\()]/g, (c) => `\\${c}`)})`;
+    const text = ascii(v.bytes, 0, v.bytes.length).replace(/[\\()]/g, (c) => `\\${c}`);
+    return `(${text.replace(/[\n\r\t\b\f]/g, (c) => WRITE_ESCAPES.get(c.charCodeAt(0)) ?? c)})`;
   }
   if (Array.isArray(v)) return `[${v.map(serialize).join(' ')}]`;
   if (v instanceof PdfStream) throw new Error('streams are not serialized by this layer');

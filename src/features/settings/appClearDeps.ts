@@ -19,6 +19,7 @@ import { resetHideHighlights } from '../compare/closeout/closeOutStore';
 import { resetCompareTips } from '../compare/tips/tipsStore';
 import { resetLoupeSettings } from '../measure/loupeSettings';
 import { resetMouseSettings } from '../view/mouseSettings';
+import { resetAutoLayers } from '../layers/layerSettings';
 import { resetCurveMethods } from '../measure/curveMethod';
 import { resetExportSettings } from '../measure/export/exportSettings';
 import { resetQuantities } from '../measure/quantitySettings';
@@ -84,6 +85,8 @@ export const appClearDeps: ClearDeps = {
     resetThinLines();
     // Drawing layer switches back to each file's default (M15-03).
     resetLayerViews();
+    // Automatic markup layers back to on (M15-05).
+    resetAutoLayers();
     // The measurements export's choices back to their defaults (M14-10).
     resetExportSettings();
   },

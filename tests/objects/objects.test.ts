@@ -113,6 +113,12 @@ describe('serialize', () => {
     expect([...(back as PdfString).bytes]).toEqual([...bytes]);
   });
 
+  it('writes line breaks and tabs as escapes in a literal string', () => {
+    const text = serialize(new PdfString(new TextEncoder().encode('Check weld\nat C4\r\tok')));
+    expect(text).toBe('(Check weld\\nat C4\\r\\tok)');
+    expect((parse(text) as PdfString).text()).toBe('Check weld\nat C4\r\tok');
+  });
+
   it('refuses streams', () => {
     expect(() => serialize(new PdfStream(new Map(), new Uint8Array()))).toThrow(/streams/);
   });
