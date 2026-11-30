@@ -9,6 +9,9 @@ import { pageSizeOf } from '../../view/pagePoint';
 import { offPageMarkups } from '../offPageMarkups';
 import type { Comment } from './commentsModel';
 
+/** The page menu's command the flag's button runs. */
+const BRING_BACK = 'comment.bringBackOffPage';
+
 /**
  * The Comments pane's flag for markups outside the page (M15-08, D-85, ADR-036,
  * Q27): "3 outside the page", with Bring Back, the page menu's Bring Off-Page
@@ -17,7 +20,7 @@ import type { Comment } from './commentsModel';
  */
 export function OffPageFlag({ docId, comments }: { docId: string; comments: readonly Comment[] }) {
   const { t } = useTranslation();
-  const state = useCommandState('comment.bringBackOffPage');
+  const state = useCommandState(BRING_BACK);
   const count = useMemo(
     () =>
       offPageMarkups(
@@ -40,7 +43,7 @@ export function OffPageFlag({ docId, comments }: { docId: string; comments: read
         disabled={!state.enabled}
         {...(state.enabled ? {} : { title: t(state.reason) })}
         onClick={() => {
-          void runCommand('comment.bringBackOffPage');
+          void runCommand(BRING_BACK);
         }}
       />
     </div>
