@@ -187,9 +187,11 @@ What Triya PDF has today:
 
 ## Amendment 1 — S35: layers (M15-01, 2026-11-30)
 
-- **Status:** **Proposed.** Waits on the owner's check of the pack in Adobe Acrobat Reader, the
-  second desktop PDF editor and the Chrome or Edge viewer (the M15-01 owner gate). M15-03 and
-  M15-05 build on it after that.
+- **Status:** **Accepted** on 2026-11-30 after the owner's check (the M15-01 owner gate before
+  M15-03 and M15-05): the pack was checked in Adobe Acrobat Reader, the second desktop editor and
+  the Chrome or Edge viewer, all correct. The owner left the two open questions as built: layers
+  marked "print only" stay, and the automatic markup layers' /Order heading stays "Markups".
+  Recorded by M15-03, which builds the drawing layer switches on it.
 - **Evidence:** [spikes/s35-layers/RESULTS.md](../../spikes/s35-layers/RESULTS.md), the pack
   `Synthetic PDF Corpus/layers/interop/S35_1` … `S35_5`, the checklist
   [OWNER-CHECK.md](../../spikes/s35-layers/OWNER-CHECK.md), and 10 tests in

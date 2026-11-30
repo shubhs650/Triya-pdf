@@ -73,7 +73,13 @@ import { copyItems, editObjects, OutlineError, readOutline } from './work/outlin
 import { checkLinks } from './work/linkCheck';
 import { linkAddresses } from './work/linkAddresses';
 import { popupStates } from './work/popups';
-import { LayerCopyError, layerCopy, layerKey, type LayerStates } from './shared/layerCopy';
+import {
+  LayerCopyError,
+  layerCopy,
+  layerKey,
+  layerPatch,
+  type LayerStates,
+} from './shared/layerCopy';
 import { buildVectorOverlay } from './work/vectorOverlay';
 import { FaceStore, workerFontSource } from './render/commentFonts/faces';
 import {
@@ -215,10 +221,32 @@ async function layerCall<T>(fn: () => Promise<T>): Promise<T> {
   }
 }
 
+/**
+ * Print and Print-Ready as shown (M15-03, D-80, ADR-036 Amendment 1 decision 6):
+ * the print copy's layer patch, or none for the file's default layers.
+ */
+function printPatch(
+  docId: string,
+  layers: Record<number, boolean> | undefined,
+): ((bytes: Uint8Array) => Promise<Uint8Array<ArrayBuffer>>) | undefined {
+  if (!layers || Object.keys(layers).length === 0) return undefined;
+  const password = docs.passwordOf(docId);
+  return (bytes) =>
+    layerCall(() =>
+      layerPatch(bytes, layers, inflate, {
+        mode: 'print',
+        ...(password === undefined ? {} : { password }),
+      }),
+    );
+}
+
 /** The document with other layers shown, opened once per state and generation. */
 function layeredDoc(docId: string, layers: LayerStates): Promise<PdfDocumentObject> {
   return layerCall(() =>
-    docs.layered(docId, layerKey(layers), (bytes) => layerCopy(bytes, layers, inflate)),
+    docs.layered(docId, layerKey(layers), (bytes) => {
+      const password = docs.passwordOf(docId);
+      return layerCopy(bytes, layers, inflate, password === undefined ? {} : { password });
+    }),
   );
 }
 
@@ -958,13 +986,26 @@ serve<WorkApi>(self, {
       return readPageLabels(mod, docPtrOf(need(), doc.id), pages);
     }),
 
+  // The current state (a staged Save as file's default included, M15-03), read with the password.
   listLayers: ({ docId }, ctx) =>
-    scheduler.run('interactive', ctx.signal, () => readLayers(docs.bytes(docId), inflate)),
+    scheduler.run('interactive', ctx.signal, async () => {
+      await docs.get(docId);
+      const password = docs.passwordOf(docId);
+      return readLayers(docs.liveBytes(docId), inflate, password === undefined ? {} : { password });
+    }),
 
   compareLayerCopy: ({ docId, layers }, ctx) =>
     scheduler.run('interactive', ctx.signal, async () => {
       await docs.get(docId);
-      const bytes = await layerCall(() => layerCopy(docs.liveBytes(docId), layers, inflate));
+      const password = docs.passwordOf(docId);
+      const bytes = await layerCall(() =>
+        layerCopy(
+          docs.liveBytes(docId),
+          layers,
+          inflate,
+          password === undefined ? {} : { password },
+        ),
+      );
       return new Transfer({ bytes: bytes.buffer }, [bytes.buffer]);
     }),
 
@@ -1062,9 +1103,13 @@ serve<WorkApi>(self, {
   formFacts: ({ docId }, ctx) =>
     scheduler.run('interactive', ctx.signal, () => readFormFacts(docs.bytes(docId), inflate)),
 
-  printOpen: ({ docId, piece }, ctx) =>
+  printOpen: ({ docId, piece, layers }, ctx) =>
     scheduler.run('interactive', ctx.signal, async () => {
-      const { candidateId } = await docs.openCandidate(docId, piece ?? null);
+      const { candidateId } = await docs.openCandidate(
+        docId,
+        piece ?? null,
+        printPatch(docId, layers),
+      );
       return { printId: candidateId };
     }),
 
@@ -1094,11 +1139,15 @@ serve<WorkApi>(self, {
     return null;
   },
 
-  printReady: ({ docId, piece, pages, markups }, ctx) =>
+  printReady: ({ docId, piece, pages, markups, layers }, ctx) =>
     scheduler.run('interactive', ctx.signal, async (slice) => {
       if (!mod) throw new RpcError('not-initialized', 'The work worker is not initialized');
       const m = mod;
-      const { candidateId } = await docs.openCandidate(docId, piece ?? null);
+      const { candidateId } = await docs.openCandidate(
+        docId,
+        piece ?? null,
+        printPatch(docId, layers),
+      );
       try {
         const out = await flattenCopy(
           m,

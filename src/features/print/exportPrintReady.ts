@@ -16,6 +16,7 @@ import {
 import type { FlattenOptions } from '../../workers/work/flatten';
 import { editsSettled } from '../save/pendingEdits';
 import { renderEngine, workClient } from '../view/host';
+import { printLayersOf } from './printJob';
 
 /**
  * The flattened copy's bytes. Progress counts pages; `signal` cancels it
@@ -26,6 +27,7 @@ export async function buildPrintReady(
   opts: FlattenOptions,
   signal: AbortSignal,
   onProgress: (p: { done: number; total: number }) => void,
+  layers?: Record<number, boolean>,
 ): Promise<Uint8Array<ArrayBuffer>> {
   await editsSettled();
   // Unsaved edits: the Render worker's narrow tail, appended to the copy.
@@ -34,7 +36,7 @@ export async function buildPrintReady(
   const piece = tail.byteLength > 0 ? tail : undefined;
   const { bytes } = await workClient().run(
     'printReady',
-    { docId, ...opts, ...(piece ? { piece } : {}) },
+    { docId, ...opts, ...(piece ? { piece } : {}), ...(layers ? { layers } : {}) },
     { signal, onProgress, ...(piece ? { transfer: [piece] } : {}) },
   ).promise;
   return new Uint8Array(bytes);
@@ -48,12 +50,15 @@ export function printReadyName(name: string): string {
 
 interface ExportState {
   docId: string | null;
+  /** The file's default drawing layers, not the layers as shown (M15-03). */
+  fileLayers: boolean;
   running: { done: number; total: number } | null;
   error: 'failed' | null;
 }
 
 export const exportStore = createStore<ExportState>()(() => ({
   docId: null,
+  fileLayers: false,
   running: null,
   error: null,
 }));
@@ -65,7 +70,11 @@ export function useExport<T>(selector: (s: ExportState) => T): T {
 let job: AbortController | null = null;
 
 export function openExport(docId: string): void {
-  exportStore.setState({ docId, running: null, error: null });
+  exportStore.setState({ docId, running: null, error: null, fileLayers: false });
+}
+
+export function setExportFileLayers(fileLayers: boolean): void {
+  exportStore.setState({ fileLayers });
 }
 
 export function closeExport(): void {
@@ -83,7 +92,7 @@ export function cancelExport(): void {
  * the copy and writes it. Resolves once written, cancelled or failed.
  */
 export async function startExport(): Promise<void> {
-  const { docId, running } = exportStore.getState();
+  const { docId, running, fileLayers } = exportStore.getState();
   const name = docId ? documentStore.getState().docs[docId]?.meta.name : undefined;
   if (!docId || name === undefined || running) return;
   const fileName = printReadyName(name);
@@ -106,6 +115,7 @@ export async function startExport(): Promise<void> {
       (p) => {
         if (!controller.signal.aborted) exportStore.setState({ running: p });
       },
+      printLayersOf(docId, { fileLayers }),
     );
     controller.signal.throwIfAborted();
     if (handle) await writeToHandle(handle, bytes, controller.signal);

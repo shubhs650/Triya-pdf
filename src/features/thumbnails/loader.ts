@@ -13,6 +13,8 @@ import { onActivity, quietFor } from '../view/activity';
 import { hasFirstPreview } from '../view/renderStats';
 import { hostStore, renderEngine, tileCache } from '../view/host';
 import { pageCost, progressivePreview } from '../view/progressivePreview';
+import { viewLayersFor } from '../view/viewLayers';
+import { LAYERS_OPTION } from '../../engine/hostedEngine';
 import { ThumbnailQueue, type RenderThumb } from './queue';
 
 export type { ThumbRequest } from './queue';
@@ -48,9 +50,12 @@ export const renderThumb: RenderThumb = (r) => {
         };
         return job.promise;
       }
+      // Thumbnails follow the view's drawing layers (M15-03, D-80).
+      const layers = viewLayersFor(r.docId);
       const task = renderEngine().engine.renderThumbnail(doc, page, {
         scaleFactor: r.scale,
         dpr: 1,
+        ...(layers ? { [LAYERS_OPTION]: layers } : {}),
       });
       cancel = () => {
         task.abort({ code: PdfErrorCode.Cancelled, message: 'thumbnail cancelled' });

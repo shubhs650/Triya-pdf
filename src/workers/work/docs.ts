@@ -189,14 +189,18 @@ export class WorkDocs {
   /**
    * Opens original + current tail + `piece` as a separate document that stays
    * open until closeCandidate (M2-15 printing: the current revision with
-   * unsaved edits, rendered over many jobs). The kept copy is untouched.
+   * unsaved edits, rendered over many jobs). `patch` appends the update made
+   * from those bytes (print as shown, M15-03). The kept copy is untouched.
    */
   async openCandidate(
     docId: string,
     piece: ArrayBuffer | null,
+    patch?: (bytes: Uint8Array) => Promise<Uint8Array<ArrayBuffer>>,
   ): Promise<{ candidateId: string; doc: PdfDocumentObject }> {
     const e = this.require(docId);
-    const bytes = concat(concat(e.original, e.tail), piece);
+    let bytes = concat(concat(e.original, e.tail), piece);
+    // Print as shown (M15-03, D-80): the layer patch for print, appended.
+    if (patch) bytes = concat(bytes, (await patch(new Uint8Array(bytes))).buffer);
     const candidateId = `${docId}#print${String(++this.verifySeq)}`;
     // Unnormalized: raw print renders use the page as displayed (its /Rotate applied).
     const doc = await this.native()

@@ -115,7 +115,7 @@ describe('S35 markups on layers (annotation /OC + appearance in marked content)'
 });
 
 describe('S35 drawing layer copies', () => {
-  it('hides a never-print layer with /Usage /View on screen (today’s layer copy cannot)', async () => {
+  it('hides a never-print layer with /Usage /View on screen (as the app’s layer copy now does)', async () => {
     const bytes = layerFileBytes(f01().file);
     const states = hiding(['walls', 'vports']);
     const screen = (rows: Awaited<ReturnType<typeof checkProbes>>) =>
@@ -126,9 +126,10 @@ describe('S35 drawing layer copies', () => {
         (r) => r.expected === r.shown,
       ),
     ).toBe(true);
-    const today = await layerCopy(bytes, states, inflateStream);
-    const old = screen(await checkProbes(e, null, f01().file, today, ['walls', 'vports']));
-    expect(old.find((r) => r.layer === 'vports')?.shown).toBe(true);
+    // The app's layer copy (M15-03 built it on this route): the same on screen.
+    const app = await layerCopy(bytes, states, inflateStream);
+    const built = screen(await checkProbes(e, null, f01().file, app, ['walls', 'vports']));
+    expect(built.find((r) => r.layer === 'vports')?.shown).toBe(false);
   });
 
   it('writes the default on a plain and an encrypted file, keeping never-print out of print', async () => {

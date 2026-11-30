@@ -12,17 +12,13 @@
 // through the same renderPageRect, page cache and rotation handling. Each page
 // load of the copy is walked once and its widths set to 0; EmbedPDF parses a
 // page again after 5 s unused, which is a new page context, walked again.
+// Since M15-03 one copy serves Thin Lines and drawing layer switches together
+// (viewCopies.ts, ADR-036 Amendment 1 decision 4); this module keeps the walk,
+// the section and the shared opening.
 import type { PdfiumNative } from '@embedpdf/engines/pdfium';
 import type { WrappedPdfiumModule } from '@embedpdf/pdfium';
 import { RpcError } from '../../engine/errors';
-import {
-  acquirePage,
-  docPtrOf,
-  filePtrOf,
-  isNormalized,
-  openedBytes,
-  registerDocument,
-} from './pdfium';
+import { docPtrOf, filePtrOf, isNormalized, openedBytes, registerDocument } from './pdfium';
 import { FPDF_INCREMENTAL, saveWithFlags } from './save/writer';
 
 export { CONTENT_METHODS, THIN_METHODS } from '../../engine/mutations';
@@ -90,185 +86,6 @@ export function thinPage(mod: WrappedPdfiumModule, pagePtr: number): number {
   return thinned;
 }
 
-/** What the copies need to know about a document from the save tracker. */
-export interface ThinSource {
-  /** Length of the bytes PDFium opened the document from (its buffer on the heap). */
-  openedLength(docId: string): number;
-  /** The password the document was opened (or unlocked) with, if any. */
-  password(docId: string): string | undefined;
-}
-
-interface Copy {
-  id: string;
-  docId: string;
-  users: number;
-  retired: boolean;
-  /** Page contexts (EmbedPDF's, one per page load) already made thin. */
-  thinned: WeakSet<object>;
-  shutting: boolean;
-  /** Resolves once the copy is closed. */
-  done: Promise<void>;
-  markDone(): void;
-  close(): Promise<void>;
-}
-
-/** A page of a copy, held until `release()` (its copy stays open meanwhile). */
-export interface ThinPage {
-  /** The copy's document id: render with it in place of the document's. */
-  docId: string;
-  pagePtr: number;
-  release(): void;
-}
-
-/** The view-only copies, at most one current per document (plus retiring ones in use). */
-export class ThinCopies {
-  private readonly current = new Map<string, Copy>();
-  private readonly retiring = new Set<Copy>();
-  /** Documents whose page content changed since PDFium opened their bytes. */
-  private readonly changed = new Set<string>();
-  /** Documents whose bytes are being replaced (a reopen): no copy may open meanwhile. */
-  private readonly blocked = new Set<string>();
-  private seq = 0;
-  private readonly mod: WrappedPdfiumModule;
-  private readonly native: PdfiumNative;
-  private readonly source: ThinSource;
-  /** Diagnostics for the tests: copies opened, pages walked, paths made thin. */
-  readonly stats = { opened: 0, walked: 0, thinned: 0 };
-
-  constructor(mod: WrappedPdfiumModule, native: PdfiumNative, source: ThinSource) {
-    this.mod = mod;
-    this.native = native;
-    this.source = source;
-  }
-
-  /** Copies open now (current and retiring). */
-  get openCount(): number {
-    return this.current.size + this.retiring.size;
-  }
-
-  /** The copy's page, thin, held until `release()`. Opens the copy when needed. */
-  page(docId: string, pageIndex: number): ThinPage {
-    const copy = this.current.get(docId) ?? this.open(docId);
-    copy.users++;
-    let ref: { pagePtr: number; release(): void } | undefined;
-    try {
-      ref = acquirePage(this.native, copy.id, pageIndex);
-      if (!copy.thinned.has(ref)) {
-        this.stats.walked++;
-        this.stats.thinned += thinPage(this.mod, ref.pagePtr);
-        copy.thinned.add(ref);
-      }
-    } catch (err) {
-      ref?.release();
-      this.unuse(copy);
-      throw err;
-    }
-    const held = ref;
-    let released = false;
-    return {
-      docId: copy.id,
-      pagePtr: held.pagePtr,
-      release: () => {
-        if (released) return;
-        released = true;
-        held.release();
-        this.unuse(copy);
-      },
-    };
-  }
-
-  /**
-   * The document's page content changed in place (a page operation, a flatten):
-   * the next thin page opens a fresh copy with the current state.
-   */
-  contentChanged(docId: string): void {
-    this.changed.add(docId);
-    this.retire(docId);
-  }
-
-  /**
-   * The document's bytes are about to go (it closes or is reopened): its copies
-   * read them, so they close first, once the renders using them finish. Pair
-   * with `replaced()` when the document is open again.
-   */
-  async replacing(docId: string): Promise<void> {
-    this.blocked.add(docId);
-    this.retire(docId);
-    await Promise.all([...this.retiring].filter((c) => c.docId === docId).map((c) => c.done));
-  }
-
-  /** The document is open again (or closed for good): its bytes are its state. */
-  replaced(docId: string): void {
-    this.blocked.delete(docId);
-    this.changed.delete(docId);
-  }
-
-  /** Thin Lines off: every copy closes (once in-flight renders finish). */
-  async closeAll(): Promise<void> {
-    for (const docId of [...this.current.keys()]) this.retire(docId);
-    await Promise.all([...this.retiring].map((c) => c.done));
-  }
-
-  private open(docId: string): Copy {
-    if (this.blocked.has(docId)) throw new RpcError('thin-busy', 'The document is being reopened');
-    const id = `${docId}#thin${String(++this.seq)}`;
-    const openedLength = this.source.openedLength(docId);
-    const section = this.changed.has(docId)
-      ? currentSection(this.mod, this.native, docId, openedLength)
-      : new Uint8Array(0);
-    const close = openSharedCopy(
-      this.mod,
-      this.native,
-      docId,
-      id,
-      openedLength,
-      section,
-      this.source.password(docId) ?? '',
-    );
-    let markDone = (): void => undefined;
-    const done = new Promise<void>((resolve) => {
-      markDone = resolve;
-    });
-    const copy: Copy = {
-      id,
-      docId,
-      users: 0,
-      retired: false,
-      thinned: new WeakSet(),
-      shutting: false,
-      done,
-      markDone,
-      close,
-    };
-    this.current.set(docId, copy);
-    this.stats.opened++;
-    return copy;
-  }
-
-  private retire(docId: string): void {
-    const copy = this.current.get(docId);
-    if (!copy) return;
-    this.current.delete(docId);
-    copy.retired = true;
-    this.retiring.add(copy);
-    if (copy.users === 0) this.shut(copy);
-  }
-
-  private unuse(copy: Copy): void {
-    copy.users--;
-    if (copy.retired && copy.users === 0) this.shut(copy);
-  }
-
-  private shut(copy: Copy): void {
-    if (copy.shutting) return;
-    copy.shutting = true;
-    void copy.close().finally(() => {
-      this.retiring.delete(copy);
-      copy.markDone();
-    });
-  }
-}
-
 /**
  * The section PDFium appends to the opened bytes for the document's current
  * state (`FPDF_SaveAsCopy` with `FPDF_INCREMENTAL` writes the opened bytes
@@ -294,7 +111,7 @@ export function currentSection(
  * registers it with EmbedPDF under `id`. Returns its close, which must run
  * before the document's bytes go.
  */
-function openSharedCopy(
+export function openSharedCopy(
   mod: WrappedPdfiumModule,
   native: PdfiumNative,
   docId: string,

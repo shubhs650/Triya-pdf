@@ -17,6 +17,8 @@ export interface ThumbRequest {
   scale: number;
   /** Lower first: distance from the page in view. */
   priority: number;
+  /** What the view draws (its drawing layers, M15-03): a thumbnail per view. */
+  view?: string;
 }
 
 interface Entry extends ThumbRequest {
@@ -32,7 +34,13 @@ interface Running {
 }
 
 const cacheKey = (r: ThumbRequest): string =>
-  JSON.stringify(['thumb', r.docId, r.pageIndex, Math.round(r.scale * 1000) / 1000]);
+  JSON.stringify([
+    'thumb',
+    r.docId,
+    r.pageIndex,
+    Math.round(r.scale * 1000) / 1000,
+    ...(r.view ? [r.view] : []),
+  ]);
 
 /** Rendering step, replaceable in tests. */
 export type RenderThumb = (r: ThumbRequest) => {

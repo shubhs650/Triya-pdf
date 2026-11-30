@@ -38,9 +38,15 @@ export interface RenderApi {
   /**
    * One IPdfiumExecutor call, forwarded by the main-thread proxy (hostedEngine.ts).
    * `thin`: Thin Lines is on (M13-05, D-69); a view render (`renderPageRect`,
-   * `renderPageRaw`) draws the document's view-only thin copy instead.
+   * `renderPageRaw`) draws the document's view-only copy instead.
+   * `layers`: the drawing layers as the view shows them (M15-03, D-80; object
+   * number → shown); view renders and thumbnails draw them from the same copy.
    */
-  exec: MethodSpec<{ method: string; args: unknown[]; thin?: boolean }, unknown, unknown>;
+  exec: MethodSpec<
+    { method: string; args: unknown[]; thin?: boolean; layers?: Record<number, boolean> },
+    unknown,
+    unknown
+  >;
   docInfo: MethodSpec<{ docId: string }, DocumentInfo>;
   /**
    * Bounds of everything drawn on a page (text, paths, images), in points from
@@ -213,9 +219,13 @@ export interface RenderApi {
    * drawn as a snapshot is (content, the drawn markups and form fields, at the
    * view's rotation), as an ImageBitmap, transferred. Shown on screen only and
    * never copied out, so it needs no copy permission. Cancellable until it draws.
-   * `thin`: the page content as Thin Lines draws it (M13-05); comments as they are.
+   * `thin`: the page content as Thin Lines draws it (M13-05); `layers`: with the
+   * drawing layers as the view shows them (M15-03); comments as they are.
    */
-  loupe: MethodSpec<{ docId: string; thin?: boolean } & SnapshotRequest, { bitmap: ImageBitmap }>;
+  loupe: MethodSpec<
+    { docId: string; thin?: boolean; layers?: Record<number, boolean> } & SnapshotRequest,
+    { bitmap: ImageBitmap }
+  >;
   /**
    * The embedded file of a FileAttachment comment, by its /NM (M6-10: Save
    * Attachment… from the page or the Comments pane). Transferred.
@@ -255,11 +265,18 @@ export interface RenderApi {
   pageCost: MethodSpec<{ docId: string; pageIndex: number }, { objects: number; segments: number }>;
   /**
    * Progressive render of a whole page at `scale` (M1-17): RGBA pixels,
-   * transferred. Cancellable between slices; progress = slices done. `thin`: from
-   * the Thin Lines copy (M13-05).
+   * transferred. Cancellable between slices; progress = slices done. `thin` and
+   * `layers`: from the view copy (M13-05, M15-03).
    */
   renderProgressive: MethodSpec<
-    { docId: string; pageIndex: number; scale: number; sliceMs?: number; thin?: boolean },
+    {
+      docId: string;
+      pageIndex: number;
+      scale: number;
+      sliceMs?: number;
+      thin?: boolean;
+      layers?: Record<number, boolean>;
+    },
     {
       data: Uint8ClampedArray<ArrayBuffer>;
       width: number;
@@ -272,12 +289,24 @@ export interface RenderApi {
   >;
   /**
    * Thin Lines turned on or off (M13-05, D-69, ADR-034 Amendment 2). Copies open
-   * on the first thin render; off closes them all. Returns what is open and the
-   * counters (copies opened, pages walked, paths made thin) for diagnostics.
+   * on the first thin render; off closes the Thin Lines copies. Returns what is
+   * open and the counters (view copies opened, pages walked, paths made thin,
+   * layer patches built, M15-03) for diagnostics.
    */
   thinLines: MethodSpec<
     { on: boolean },
-    { copies: number; opened: number; walked: number; thinned: number }
+    { copies: number; opened: number; walked: number; thinned: number; patched: number }
+  >;
+  /**
+   * Save as file's default (M15-03, D-80, ADR-036 Amendment 1 decision 6): the
+   * layers' states written into /OCProperties /D with the next Ctrl+S (only /D:
+   * /AS and /Usage stay as the file has them). `states` null takes a staged
+   * default back (undo). Needs the modify permission (rule 9). The caller marks
+   * the document dirty.
+   */
+  stageLayerDefault: MethodSpec<
+    { docId: string; states: Record<number, boolean> | null },
+    { staged: boolean }
   >;
 }
 

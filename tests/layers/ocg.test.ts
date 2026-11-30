@@ -83,8 +83,11 @@ describe('readLayers', () => {
     ]);
   });
 
-  it.skipIf(!hasQpdf())('says so for an encrypted file', async () => {
-    const enc = qpdfEncrypt(layersPdf(), '', 'owner', ['256']);
+  it.skipIf(!hasQpdf())('reads an encrypted file with its password (M15-03)', async () => {
+    const enc = qpdfEncrypt(layersPdf(), 'open', 'owner', ['256']);
     expect(await readLayers(enc, inflate)).toEqual({ encrypted: true, layers: [] });
+    expect(
+      (await readLayers(enc, inflate, { password: 'open' })).layers.map((l) => l.name),
+    ).toEqual(['Dimensions', 'Hidden notes']);
   });
 });

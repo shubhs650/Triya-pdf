@@ -9,6 +9,7 @@ import { previewScale } from './preview';
 import { pageCost, progressivePreview } from './progressivePreview';
 import { markFirstPreview } from './renderStats';
 import { useThinLines } from './thinLines';
+import { useViewLayersKey } from '../layers/layerViewStore';
 
 /**
  * Bounded base image of one page (ADR-011 decision 3): drawn at once from the
@@ -27,11 +28,13 @@ export function PreviewLayer({ documentId, pageIndex }: { documentId: string; pa
   const refresh = doc?.pageRefreshVersions[pageIndex] ?? 0;
   // Thin Lines (M13-05): the preview is drawn again when it is turned on or off.
   const thin = useThinLines();
+  // Drawing layers (M15-03): drawn again when the view's layers change.
+  const layers = useViewLayersKey(documentId);
   const [url, setUrl] = useState<string | null>(null);
   // The render that failed (its inputs), so that page shows plain paper, not a
   // shimmer that never ends (O5); a new zoom or refresh tries again.
   const [failedKey, setFailedKey] = useState<string | null>(null);
-  const attempt = `${documentId}:${String(pageIndex)}:${String(scaleFactor)}:${String(refresh)}:${String(thin)}`;
+  const attempt = `${documentId}:${String(pageIndex)}:${String(scaleFactor)}:${String(refresh)}:${String(thin)}:${layers}`;
   const current = useRef<string | null>(null);
 
   useEffect(() => {
@@ -90,7 +93,7 @@ export function PreviewLayer({ documentId, pageIndex }: { documentId: string; pa
       live = false;
       cancel();
     };
-  }, [render, documentId, pageIndex, scaleFactor, refresh, thin, size, attempt]);
+  }, [render, documentId, pageIndex, scaleFactor, refresh, thin, layers, size, attempt]);
 
   useEffect(
     () => () => {
