@@ -1580,7 +1580,7 @@
     },
     "organize-pages": {
       "title": "Organizing pages",
-      "summary": "Insert, delete, move, extract, rotate, crop and merge pages, and split a document into several files.",
+      "summary": "Insert, delete, move, extract, rotate and crop pages, combine files into one, and split a document into several files.",
       "body": [
         {
           "shot": "organize-pages-1",
@@ -1589,7 +1589,7 @@
         {
           "steps": [
             "Select the pages: click thumbnails in the Thumbnails pane (<kbd>Shift</kbd> or <kbd>{{mod}}</kbd>+click for several), or stay on the current page.",
-            "Choose a command on the <b>Organize</b> tab: <b>Rotate</b>, <b>Delete Pages</b>, <b>Move Pages</b>, <b>Extract Pages</b>, <b>Insert Blank Page</b>, <b>Insert from File</b>, <b>Insert from Image</b>, <b>Merge Files</b>, <b>Split Document</b> or <b>Images to PDF</b>.",
+            "Choose a command on the <b>Organize</b> tab: <b>Rotate</b>, <b>Delete Pages</b>, <b>Move Pages</b>, <b>Extract Pages</b>, <b>Insert Blank Page</b>, <b>Insert from File</b>, <b>Insert from Image</b>, <b>Combine Files</b>, <b>Split Document</b> or <b>Images to PDF</b>.",
             "Check the result, then press <kbd>{{save}}</kbd>. <kbd>{{undo}}</kbd> undoes a page change."
           ]
         },
@@ -1603,6 +1603,24 @@
             "Right-click a thumbnail for Cut, Copy and Paste of pages, also between documents.",
             "Extract Pages saves the chosen pages as a new PDF.",
             "Insert from Image adds JPG or PNG images as pages, one image per page, before or after the page you choose. See [Opening files](#opening-files) for the page sizes."
+          ]
+        },
+        {
+          "h": "To combine files into one"
+        },
+        {
+          "steps": [
+            "Choose <b>Organize</b> › <b>Combine Files</b>. The document you are in is listed first.",
+            "Add more with <b>Add Open Document</b> and <b>Add Files…</b> (PDF, JPG or PNG; an image becomes one page), or drop files on the list.",
+            "Put them in order by dragging or with the arrow buttons. For a PDF, type the pages to take (such as 1-3, 8), or leave the box empty for all of them; the strip shows the pages that go in.",
+            "Choose what to keep: bookmarks, comments and measurements, form fields. Then choose <b>Combine</b>."
+          ]
+        },
+        {
+          "list": [
+            "The result opens as a new document; the files themselves are not changed.",
+            "Each file gets a bookmark, with its own bookmarks under it. Markup layers with the same name become one layer, and each file's drawing layers are grouped under its name. Sheet names are kept.",
+            "A form field whose name an earlier file already uses gets a number (name_2), so the two stay apart. The dialog lists these before you combine."
           ]
         },
         {

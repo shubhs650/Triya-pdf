@@ -136,6 +136,11 @@
   font-size: var(--font-size-m);
 }
 
+/* A menu opened from a dialog (Combine Files' Add Open Document) sits above the dialog. */
+.ui-menu.ui-menu--in-dialog {
+  z-index: var(--z-popover);
+}
+
 .ui-menu-item {
   display: flex;
   align-items: center;

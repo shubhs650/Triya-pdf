@@ -71,13 +71,13 @@ test('drag a thumbnail through the 2,000-page pane with auto-scroll: no long tas
   expect(info[0]?.obj).not.toBe(3);
 });
 
-test('merge 10 files of 200 pages: no long tasks', async ({ page, pdfs, guard }) => {
+test('combine 20 files of 100 pages: no long tasks', async ({ page, pdfs, guard }) => {
   test.setTimeout(300_000);
   await page.goto('/');
   await drop(page, [{ name: 'first.pdf', b64: pdfs.simple(1).toString('base64') }]);
   await page.locator('[data-page="0"] img.page-preview').waitFor();
-  const part = pdfs.contract(200).toString('base64');
-  const files = Array.from({ length: 10 }, (_, i) => ({
+  const part = pdfs.contract(100).toString('base64');
+  const files = Array.from({ length: 20 }, (_, i) => ({
     name: `part-${String(i + 1)}.pdf`,
     b64: part,
   }));
@@ -98,14 +98,17 @@ test('merge 10 files of 200 pages: no long tasks', async ({ page, pdfs, guard })
   await page.getByRole('tab', { name: 'Organize' }).click();
   await page
     .getByRole('toolbar', { name: 'Organize commands' })
-    .getByRole('button', { name: 'Merge Files' })
+    .getByRole('button', { name: 'Combine Files' })
     .click();
-  const dialog = page.getByRole('dialog', { name: 'Merge Files' });
+  const dialog = page.getByRole('dialog', { name: 'Combine Files' });
+  await dialog.getByRole('button', { name: 'Remove first.pdf' }).click();
   await dialog.getByRole('button', { name: 'Add Files…' }).click();
-  await expect(dialog.getByText('part-10.pdf: 200 pages')).toBeVisible({ timeout: 30_000 });
+  await expect(dialog.getByTestId('combine-total')).toHaveText('2,000 pages from 20 files', {
+    timeout: 30_000,
+  });
   await guard.startMeasuring();
   const t0 = Date.now();
-  await dialog.getByRole('button', { name: 'Merge' }).click();
+  await dialog.getByRole('button', { name: 'Combine', exact: true }).click();
   const tabs = page.getByRole('tablist', { name: 'Open documents' }).getByRole('tab');
   await expect(tabs).toHaveCount(2, { timeout: 120_000 });
   const id = (await cap(page, 'view', 'activeDocId')) as string;
@@ -114,7 +117,7 @@ test('merge 10 files of 200 pages: no long tasks', async ({ page, pdfs, guard })
       timeout: 60_000,
     })
     .toBe(2000);
-  test.info().annotations.push({ type: 'merge-10x200-ms', description: String(Date.now() - t0) });
+  test.info().annotations.push({ type: 'combine-20x100-ms', description: String(Date.now() - t0) });
   await page.locator('[data-page="0"] img.page-preview').waitFor();
   await cap(page, 'view', 'settle', 400);
 });

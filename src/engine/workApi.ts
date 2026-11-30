@@ -4,6 +4,8 @@ import type { PdfAnnotationObject, PageTextSlice, PdfPageGeometry } from '@embed
 import type { DocDigest } from '../workers/render/save/digest';
 import type { AttachmentInfo, AttachmentRef } from '../workers/work/attachments';
 import type { FormFacts } from '../model/formFacts';
+import type { CombineOptions, FieldRename } from '../model/combine';
+import type { SourceFacts } from '../workers/work/combineSources';
 import type { ImagePageSize } from '../model/imagePages';
 import type { PageVp } from '../workers/work/viewports';
 import type { Band, BandRequest } from '../workers/work/print';
@@ -118,6 +120,37 @@ export interface WorkApi {
       outline: boolean;
     },
     { bytes: ArrayBuffer },
+    { done: number; total: number }
+  >;
+  /**
+   * Combine Files (M15-09, D-84): opens a PDF file or an image (one page) and
+   * keeps it while the dialog is open, under `key`. Refused with `pdfium:4`
+   * when it needs a password (or the password is wrong).
+   */
+  combineSource: MethodSpec<
+    { key: string; bytes: ArrayBuffer; password?: string; image?: boolean },
+    SourceFacts
+  >;
+  /** An open document's top-level form field names (Combine Files' rename list). */
+  combineFields: MethodSpec<{ docId: string }, { fields: string[] }>;
+  /** Thumbnails `height` pixels high of an open document's or a kept source's pages. */
+  combineThumbs: MethodSpec<
+    { docId?: string; key?: string; pages: number[]; height: number },
+    { thumbs: { page: number; bitmap: ImageBitmap }[] }
+  >;
+  /** Closes kept sources (the dialog closed). */
+  combineRelease: MethodSpec<{ keys: string[] }, null>;
+  /**
+   * Combine Files (M15-09, D-84): a new, unencrypted document from pages of
+   * open documents (their Work copies, unsaved changes included) and kept
+   * sources, in order. Refused for a source without full access (M4-Q2).
+   */
+  combine: MethodSpec<
+    {
+      parts: (({ docId: string } | { key: string }) & { pages: number[]; title: string })[];
+      options: CombineOptions;
+    },
+    { bytes: ArrayBuffer; renamed: FieldRename[] },
     { done: number; total: number }
   >;
   /**

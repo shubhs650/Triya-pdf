@@ -106,7 +106,7 @@ test('M4 interop: page operations saved with Ctrl+S; a merge', async ({ page }) 
   expect(await run({ kind: 'move', pages: [3], to: 1 })).toBe(true);
   keep('pages__ctrl-s.pdf', await save(page, id, original));
 
-  // Organize → Merge Files: a new tab, written in full.
+  // Organize → Combine Files (M15-09; was Merge Files): a new tab, written in full.
   await stubOpenPicker(page, [
     { name: 'a.pdf', b64: b64(sheets(2, 'A')) },
     { name: 'b.pdf', b64: b64(sheets(2, 'B')) },
@@ -114,12 +114,14 @@ test('M4 interop: page operations saved with Ctrl+S; a merge', async ({ page }) 
   await page.getByRole('tab', { name: 'Organize' }).click();
   await page
     .getByRole('toolbar', { name: 'Organize commands' })
-    .getByRole('button', { name: 'Merge Files' })
+    .getByRole('button', { name: 'Combine Files' })
     .click();
-  const dialog = page.getByRole('dialog', { name: 'Merge Files' });
+  const dialog = page.getByRole('dialog', { name: 'Combine Files' });
+  // Only the two files (the open document is listed first).
+  await dialog.getByRole('button', { name: 'Remove pages.pdf' }).click();
   await dialog.getByRole('button', { name: 'Add Files…' }).click();
-  await expect(dialog.getByText('b.pdf: 2 pages')).toBeVisible();
-  await dialog.getByRole('button', { name: 'Merge' }).click();
+  await expect(dialog.getByText('PDF file, 2 pages')).toHaveCount(2);
+  await dialog.getByRole('button', { name: 'Combine', exact: true }).click();
   await expect(dialog).toBeHidden();
   const merged = (await cap(page, 'view', 'activeDocId')) as string;
   const bytes = Buffer.from((await cap(page, 'save', 'saveRewrite', merged)) as string, 'base64');
