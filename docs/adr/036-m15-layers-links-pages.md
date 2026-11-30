@@ -291,3 +291,35 @@ writes nor moves page labels.
 7. **Semantic save numbers.** `save/semantic.ts` compares reals as float32, with its own test, in
    M15-10. Without that, the first save after a reopen rewrites every unchanged page whose box is
    not exact in float32.
+
+## Amendment 3 — A foolproof JSON round trip (M15-15, 2026-11-30)
+
+- **Status:** **Accepted** by the owner on 2026-11-30 ("yes add it to plan"), after he asked that
+  markup and measurement export and import to JSON be foolproof. It adds task M15-15 to the plan
+  (§15) and extends D-88 and ADR-025.
+- **Context:** JSON v2 (ADR-025) carries the markups' own PDF objects, so their keys round-trip.
+  What Triya PDF keeps beside them does not: the page's Triya data for measurements (`/Items`:
+  tool, label, count group and number, cutouts, depth, the points of an Angle, Radius or Diameter,
+  own units and decimals), the pages' scales and viewports (`/VP`), the original authors from
+  M15-04 (`/Authors`) and the markup layers from M15-05 (`/OC`). An imported measurement comes back
+  as a plain markup.
+
+**Decisions:**
+
+1. **JSON v3** keeps v2's fields and adds, per exported markup, its Triya data entry, its original
+   author and its layer (name, place in the layer tree, on or off, locked), plus the `/VP` entries
+   of the pages it sits on. The format is written in `docs/formats/pdftools-annotations-v3.md`.
+   v1 and v2 stay frozen and still import.
+2. **Import** applies the markups as v2 does (`SaveTracker.applyObjects`, one undo step, one
+   incremental Ctrl+S, rule 7) and stages their Triya data in the same page data. A markup given
+   a new `/NM` on import keeps its Triya data and author under the new id. The original author is
+   never replaced by the person importing. Layers are found by name or made, a scale the target
+   page lacks is added (an existing one is never changed without asking), and count groups are
+   joined by name. Every imported markup is announced as a markup event (D-88).
+3. **Permissions** stay as ADR-025 decision 3, asked through the capability switches.
+4. **Nothing app-private** goes on the markups (rule 6): Triya data stays in the page's
+   `/PieceInfo`, as today.
+5. **ARCHITECTURE.md** §7.6 and §7.1 name JSON v3 when M15-15 merges.
+6. **Not built:** sync, a storage adapter or any online feature (D-88). A second import of markups
+   whose `/NM` is already in the document keeps today's behaviour; M15-15 records it and reports
+   options before changing it.

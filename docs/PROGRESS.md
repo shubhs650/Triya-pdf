@@ -5,6 +5,9 @@ _Last updated: 2026-11-30 (M15-04: collaboration groundwork, nothing visible: st
 **Next (lane 2):** the S36 owner gate passed on 2026-11-30 (all four pack files correct in every
 viewer, no errors), so ADR-036 Amendment 2 is accepted and M15-10, M15-11 and M15-12 may build on it
 once their other dependencies merge; lane 2 continues with M15-06 and M15-08 (M15-04 is done).
+The owner added M15-15, a foolproof JSON round trip (JSON v3 with the measurements' Triya data,
+scales, original authors and layers), on 2026-11-30: [plan §15](plan/M15.md), ADR-036 Amendment 3.
+It starts once M15-04 (done) and M15-05 have merged.
 
 **Earlier next:** the owner approved the M15 plan on 2026-11-30 ([docs/plan/M15.md](plan/M15.md),
 [ADR-036](adr/036-m15-layers-links-pages.md)); two lanes start with M15-01 (spike S35, layers)
