@@ -59,6 +59,7 @@ import { pageImagePng } from './work/pageImage';
 import { assemble, fullAccess, type AssemblePart } from './work/assemble';
 import { splitDocument } from './work/split';
 import { createBlank } from './work/blank';
+import { drawTemplate } from './work/template';
 import { imagesToPdf } from './work/imagesPdf';
 import { commentSource, copyComments, transferComments } from './work/transferJobs';
 import { toBase64 } from '../model/base64';
@@ -326,9 +327,22 @@ serve<WorkApi>(self, {
     scheduler.run('interactive', ctx.signal, async (slice) => {
       if (!mod) throw new RpcError('not-initialized', 'The work worker is not initialized');
       try {
-        const bytes = await createBlank(mod, spec, slice, (p) => {
-          ctx.progress(p);
+        // A template is a second pass over the pages: each pass is half the bar.
+        const steps = spec.template && spec.template.spec.kind !== 'blank' ? 2 : 1;
+        let bytes = await createBlank(mod, spec, slice, (p) => {
+          ctx.progress({ done: p.done, total: p.total * steps });
         });
+        if (spec.template && steps === 2)
+          bytes = await drawTemplate(
+            { mod, native: need(), faces },
+            bytes,
+            spec.template,
+            spec,
+            slice,
+            (p) => {
+              ctx.progress({ done: p.total + p.done, total: p.total * 2 });
+            },
+          );
         const buf = bytes.slice().buffer;
         return new Transfer({ bytes: buf }, [buf]);
       } finally {
