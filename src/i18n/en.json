@@ -1314,7 +1314,8 @@
     "deleteBodyNone_one": "{{count}} markup is on this layer or its sub-layers. Delete it, or keep it on no layer?",
     "deleteBodyNone_other": "{{count}} markups are on this layer or its sub-layers. Delete them, or keep them on no layer?",
     "moveToNone": "Keep Markups",
-    "lockItem": "Locked"
+    "lockItem": "Locked",
+    "arrange": "Arrange"
   },
   "properties": {
     "noDocument": "Open a document to see its properties.",

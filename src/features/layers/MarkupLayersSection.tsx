@@ -1,5 +1,6 @@
 import { Add20Regular } from '@fluentui/react-icons/svg/add';
 import { ArrowDown20Regular } from '@fluentui/react-icons/svg/arrow-down';
+import { ArrowSort20Regular } from '@fluentui/react-icons/svg/arrow-sort';
 import { ArrowUp20Regular } from '@fluentui/react-icons/svg/arrow-up';
 import { CheckmarkCircle20Regular } from '@fluentui/react-icons/svg/checkmark-circle';
 import { Delete20Regular } from '@fluentui/react-icons/svg/delete';
@@ -373,46 +374,53 @@ export function MarkupLayersSection({ docId, first }: { docId: string; first: bo
             }))
           : [{ id: 'merge-none', label: t('layers.markupEmpty'), disabled: true, onSelect: noop }],
       },
-      { kind: 'separator', id: 's3' },
       {
-        id: 'up',
-        label: t('layers.moveUp'),
-        icon: <ArrowUp20Regular />,
-        disabled: !canEdit || i <= 0,
-        onSelect: () => {
-          focusRow(l.key);
-          void moveMarkupLayer(docId, l.key, 'up');
-        },
-      },
-      {
-        id: 'down',
-        label: t('layers.moveDown'),
-        icon: <ArrowDown20Regular />,
-        disabled: !canEdit || i < 0 || i >= sibs.length - 1,
-        onSelect: () => {
-          focusRow(l.key);
-          void moveMarkupLayer(docId, l.key, 'down');
-        },
-      },
-      {
-        id: 'nest-in',
-        label: t('layers.nestIn'),
-        icon: <TextIndentIncrease20Regular />,
-        disabled: !canEdit || i <= 0,
-        onSelect: () => {
-          focusRow(l.key);
-          void nestMarkupLayer(docId, l.key, 'in');
-        },
-      },
-      {
-        id: 'nest-out',
-        label: t('layers.nestOut'),
-        icon: <TextIndentDecrease20Regular />,
-        disabled: !canEdit || l.parent === undefined,
-        onSelect: () => {
-          focusRow(l.key);
-          void nestMarkupLayer(docId, l.key, 'out');
-        },
+        kind: 'submenu',
+        id: 'arrange',
+        label: t('layers.arrange'),
+        icon: <ArrowSort20Regular />,
+        entries: [
+          {
+            id: 'up',
+            label: t('layers.moveUp'),
+            icon: <ArrowUp20Regular />,
+            disabled: !canEdit || i <= 0,
+            onSelect: () => {
+              focusRow(l.key);
+              void moveMarkupLayer(docId, l.key, 'up');
+            },
+          },
+          {
+            id: 'down',
+            label: t('layers.moveDown'),
+            icon: <ArrowDown20Regular />,
+            disabled: !canEdit || i < 0 || i >= sibs.length - 1,
+            onSelect: () => {
+              focusRow(l.key);
+              void moveMarkupLayer(docId, l.key, 'down');
+            },
+          },
+          {
+            id: 'nest-in',
+            label: t('layers.nestIn'),
+            icon: <TextIndentIncrease20Regular />,
+            disabled: !canEdit || i <= 0,
+            onSelect: () => {
+              focusRow(l.key);
+              void nestMarkupLayer(docId, l.key, 'in');
+            },
+          },
+          {
+            id: 'nest-out',
+            label: t('layers.nestOut'),
+            icon: <TextIndentDecrease20Regular />,
+            disabled: !canEdit || l.parent === undefined,
+            onSelect: () => {
+              focusRow(l.key);
+              void nestMarkupLayer(docId, l.key, 'out');
+            },
+          },
+        ],
       },
     ];
     return entries;
