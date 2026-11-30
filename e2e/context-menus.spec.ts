@@ -86,8 +86,13 @@ test('repro: Ctrl+C on a clicked comment, click on another page, Ctrl+V pastes o
   await clickAt(page, 1, 450, 60);
   await page.keyboard.press('ControlOrMeta+v');
   await expect(status(page, '1 comment pasted.')).toBeVisible();
-  const all = await objects(page, id);
-  const copy = all.find((o) => o.contents === 'Check weld size' && o.id !== 'src-square');
+  // The status can come before the plugin lists the copy.
+  const copyOf = async () =>
+    (await objects(page, id)).find(
+      (o) => o.contents === 'Check weld size' && o.id !== 'src-square',
+    );
+  await expect.poll(copyOf).toBeDefined();
+  const copy = await copyOf();
   // Onto the clicked page, at the same place (it came from another page: no offset).
   expect(copy?.pageIndex).toBe(1);
   expect(copy?.rect.origin.x).toBeCloseTo(100, 0);
