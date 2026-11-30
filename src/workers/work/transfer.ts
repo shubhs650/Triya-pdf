@@ -273,6 +273,11 @@ export interface ImportReport {
   noRotate: Set<number>;
   /** Placement per copied annotation (target object number → target page, matrix). */
   placed: Map<number, { page: number; m: Mat }>;
+  /**
+   * Each copied annotation (not pop-ups) by its id in the source (/NM, else
+   * `obj-<n>`): the /NM it has in the target and its placement (M15-15).
+   */
+  names: Map<string, { nm: string; m: Mat }>;
   ms: { read: number; copy: number; write: number };
   /** The first object number allocated here: every object from it on is new. */
   firstNew: number;
@@ -337,6 +342,7 @@ export async function importComments(
     copiedSrc: new Set(),
     noRotate: new Set(),
     placed: new Map(),
+    names: new Map(),
     ms: { read: 0, copy: 0, write: 0 },
     firstNew: 0,
   };
@@ -620,6 +626,8 @@ export async function importComments(
     if (!isPopup) {
       report.map.set(srcNum, num);
       report.placed.set(num, { page: tpi, m });
+      const was = textOf(d.get('NM')) || `obj-${String(srcNum)}`;
+      report.names.set(was, { nm: textOf(nd.get('NM')), m });
     }
     report.copiedSrc.add(srcNum);
     report.added++;

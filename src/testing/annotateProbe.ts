@@ -38,6 +38,7 @@ import {
   loadCommentStyles,
 } from '../features/annotate/tools/commentStylesStore';
 import { fromBase64, toBase64 } from '../model/base64';
+import { measureEntries } from '../features/measure/pane/measureEntries';
 import { settingsOf, type CrsTemplate } from '../model/crs/template';
 import {
   addCrsTemplate,
@@ -114,7 +115,26 @@ export function registerAnnotateProbe(hook: TestHook): void {
       const st = annotationState(docId);
       return st ? Object.values(st.byUid).map((t) => t.object) : null;
     },
+    /**
+     * The document's measurements as the Measurements pane reads them (M15-15:
+     * after a JSON import each comes back as the same measurement).
+     */
+    measureEntries: (docId: string) => {
+      const st = annotationState(docId);
+      const objs = st ? Object.values(st.byUid).map((t) => t.object) : [];
+      return measureEntries(docId, objs).map((e) => ({
+        id: e.id,
+        page: e.page,
+        tool: e.tool,
+        label: e.label,
+        value: e.value,
+        unit: e.unit,
+        group: e.group,
+        n: e.n,
+      }));
+    },
     canUndo: (docId: string) => history()?.forDocument(docId).canUndo() ?? false,
+    canRedo: (docId: string) => history()?.forDocument(docId).canRedo() ?? false,
     undo: (docId: string) => {
       history()?.forDocument(docId).undo();
     },

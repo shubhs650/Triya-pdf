@@ -1,7 +1,7 @@
-# Triya PDF — Architecture & Product Specification (Rev 0.29)
+# Triya PDF — Architecture & Product Specification (Rev 0.30)
 
 **App:** Triya PDF (formerly PDFTools, D-41) · **URL:** `app.triyapdf.com` and `triya-pdf.openengtools.com` (D-28) · **Platform:** Open Engineering Tools (OET)
-**Status:** Approved for implementation · **Last updated:** 30-Nov-2026 (Rev 0.29)
+**Status:** Approved for implementation · **Last updated:** 30-Nov-2026 (Rev 0.30)
 **Companion file:** `CLAUDE.md` (standing rules for the coding agent — read it first)
 
 > This document is the single source of truth. Where code and this document disagree, this document wins until it is deliberately amended. Decisions are numbered (D-xx) so commits, issues and ADRs can reference them.
@@ -29,6 +29,8 @@
 > **Rev 0.28 amendment** — [ADR-037](docs/adr/037-ribbon-wide-step.md) (owner, 2026-11-30): **the ribbon uses wide screens** — a Wide step above each group's design shows every name and the main commands large when there is room, same commands at every width, design first and Wide last (D-90) (§8).
 
 > **Rev 0.29 amendment** — [ADR-038](docs/adr/038-calmer-status-bar.md) (owner, 2026-11-30): **a calmer status bar** — Same-Size Count Numbers leaves it, the Document / CAD mouse preset joins it (and Home › Tools), Thin Lines and Enable Snapping are icon only, and "✓ Ready offline" shows only for a few seconds after preparing (D-91; amends D-70, D-75, D-85, D-89) (§5).
+
+> **Rev 0.30 amendment** — [ADR-036](docs/adr/036-m15-layers-links-pages.md) Amendment 3 (owner-accepted 2026-11-30): **JSON v3** — the comment JSON also carries each markup's Triya data, original author and layer, and the scales of its pages; import keeps them (layers found by name or made, missing scales added, a page's own scale never changed) in the import's one undo step; v1 and v2 still import (D-88) (§7.1, §7.6).
 
 > **Rev 0.27 amendment** — [ADR-036](docs/adr/036-m15-layers-links-pages.md) (owner, 2026-11-30; plan approved): **M15 — layers, links, page tools and groundwork, folded into 1.2.0** — the drawing's own layers switched as a view, saved as default on request, printed as shown (D-80); markup layers as real optional content groups with auto Markups and Measurements layers, full commands and lock (D-81); Import as layer (D-82); a Links pane, auto-link and new targets (D-83); Combine Files (D-84); Document and CAD mouse presets, Previous tool, off-page markups (D-85); sheet names as page labels and page marks on their own layer (D-86); engineering templates in File › New (D-87); invisible groundwork for later collaboration (D-88); placement, release and acceptance (D-89); supersedes ADR-012 decision 5 (§7.1, §7.8, §7.13, §8, §13, §14).
 
@@ -377,7 +379,7 @@ Types: **every annotation type/tool supported by EmbedPDF** (ADR-001 B7). No cus
 - Undo/redo per document, unlimited within a session.
 - Comments pane: list, filter (author, status, type, page), sort, reply, set status, jump-to.
 - **Markup layers** (D-81, ADR-036): a markup may carry `/OC` pointing to a markup layer (an optional content group under the Markups heading of `/Order`); new comments go on "Markups" and measurements on "Measurements" by default; a locked layer's markups cannot be edited in Triya PDF. Every markup has a stable `/NM` and a fixed original author in Triya data, and every change is announced as a typed event (D-88).
-- **Comment transfer:** import comments from another PDF (e.g. an earlier revision; page range, filters, page mapping, duplicates skipped by `/NM`) or from our JSON export (lossless from v2, which carries the comments' own PDF objects, ADR-025), and copy/paste comments between documents; imported comments are standard annotation objects saved by the next Ctrl+S (ADR-018). In a comparison, a comment copied or pasted to the other revision lands at the **matching spot** through the alignment (D-62, §7.16).
+- **Comment transfer:** import comments from another PDF (e.g. an earlier revision; page range, filters, page mapping, duplicates skipped by `/NM`) or from our JSON export (lossless from v2, which carries the comments' own PDF objects, ADR-025; from **v3** also each markup's Triya data, original author and layer and its pages' scales, so measurements come back as measurements, ADR-036 Amendment 3, `docs/formats/pdftools-annotations-v3.md`), and copy/paste comments between documents; imported comments are standard annotation objects saved by the next Ctrl+S (ADR-018). In a comparison, a comment copied or pasted to the other revision lands at the **matching spot** through the alignment (D-62, §7.16).
 - **Styles** (D-37, ADR-021): every tool has default properties (red `#FF0000`, 10 pt text, 1 pt lines and borders; highlight and sticky note yellow; Highlight, Highlight Area and Free Highlight at 50 % opacity; the typewriter black Courier — ADR-023), editable in the Properties pane while the tool is active; a **style palette** per tool (presets incl. cloudy variants, the user's own styles, Comment Styles Palette manager, export/import `.pdftools-styles.json`). Styles are property sets applied through the normal property path; appearances stay PDFium's.
 - **Text comments** (D-43, ADR-023): a new text box, typewriter or callout is selected and edits with "Type here" selected; one click selects it (box, text or callout line) and a drag moves it; double-click (Enter / F2) edits; Esc, a click elsewhere, a tool or tab change, Ctrl+S and closing all commit the edit as one undo step; right-click while editing opens our text menu (Undo, Redo, Cut, Copy, Paste, Delete, Select All, Text Style for the whole comment, Properties); a callout can be drawn with one drag. **Selection:** marquee with Select Comments (and Select on empty space), Ctrl+ / Shift+click toggle, a newly drawn comment is selected.
 - **Sticky note popup** (D-44, ADR-023): a popup window on the page for `/Text` notes — header (author, date), multi-line text, menu, status, lock, Reply; draggable and resizable; opened on creation and double-click. Its position and open state are saved as a standard `/Popup` by our object layer only if spike S23 passes.
@@ -427,7 +429,7 @@ Excel (ExcelJS). Header block: document number, revision, title, reviewer, date,
 | Markdown | PDF Oxide | — |
 | HTML | PDF Oxide | — |
 | Word (.docx) | PDF → Markdown → mdast → `docx` | **Beta** |
-| Annotations | own serializer → CSV / XLSX / JSON (JSON v2 carries the comments' PDF objects and imports losslessly, §7.1, ADR-025) | — |
+| Annotations | own serializer → CSV / XLSX / JSON (JSON v3: the comments' PDF objects, imported losslessly, ADR-025, plus their Triya data, original authors, layers and page scales, ADR-036 Amendment 3; v1 and v2 still import, §7.1) | — |
 
 PDF Oxide runs in the Work worker, lazy-loaded (non-core) from a self-hosted WASM URL and warmed up in the background after init. **Every Oxide call is gated by PDFium's permission check** — Oxide itself ignores permission flags (D-19, ADR-009). Search keeps PDFium text extraction (§6).
 

@@ -33,6 +33,7 @@ import {
   moveLayer,
   outdentLayer,
   placeAmongSiblings,
+  placeByPath,
   reassign,
   removeLayer,
   removedKeys,
@@ -44,6 +45,7 @@ import {
   uniqueName,
   withNumbers,
   type Assignments,
+  type LayerSpec,
   type MarkupLayerTree,
   type PrintUsage,
 } from '../../model/markupLayers';
@@ -683,6 +685,92 @@ export function selectAllOnLayer(docId: string, key: string | null): number {
   return ids.length;
 }
 
+/**
+ * Imported markups onto their layers (a JSON v3 import, M15-15, ADR-036
+ * Amendment 3): each layer found by its path of names or made with the
+ * state the file gives it, as part of the import's undo step (the last one).
+ * Undo and Redo send these markups' layers to the Render worker again: the
+ * import's own undo puts the worker's staged layers back as they were.
+ */
+export async function placeImported(
+  docId: string,
+  placements: readonly { nm: string; path: readonly LayerSpec[] }[],
+  /** The topic of the step it joins (an import from a file is a page step). */
+  topic = 'pages',
+  /**
+   * Awaited before a Redo stages the layers again: the step's own redo (the
+   * copy) runs first, and its markups must be there to be staged.
+   */
+  ready: () => Promise<void> = () => Promise.resolve(),
+): Promise<void> {
+  if (placements.length === 0) return;
+  await ensureMarkupLayers(docId);
+  const d = docMarkup(docId);
+  if (d.status !== 'ready') return;
+  let tree = d.tree;
+  const assign: Record<string, string | null> = { ...d.assign };
+  for (const p of placements) {
+    const r = placeByPath(tree, p.path);
+    if (!r) continue;
+    tree = r.tree;
+    assign[p.nm] = r.key;
+  }
+  // Always staged, even when the store already lists them there (a file's own data
+  // can name a markup /NM that is now a new copy without /OC).
+  const nms = new Set(placements.map((p) => p.nm));
+  const resend = (): void => {
+    const was = sent.get(docId);
+    if (!was) return;
+    sent.set(docId, Object.fromEntries(Object.entries(was).filter(([nm]) => !nms.has(nm))));
+  };
+  const before: Snapshot = { tree: d.tree, assign: d.assign };
+  let after: Snapshot = { tree, assign };
+  const h = historyOf(docId);
+  if (!h) {
+    await setState(docId, after);
+    return;
+  }
+  const first: { p: Promise<void> | null } = { p: null };
+  joinStep(() => {
+    h.register(
+      {
+        execute: () => {
+          if (first.p) {
+            // Not an edit while it waits: the step's own redo waits for edits first.
+            void ready().then(() => {
+              resend();
+              return trackEdit(setState(docId, after));
+            });
+            return;
+          }
+          resend();
+          first.p = setState(docId, after);
+        },
+        undo: () => {
+          const now = docMarkup(docId);
+          after = { tree: now.tree, assign: now.assign };
+          resend();
+          void setState(docId, before);
+        },
+      },
+      topic,
+    );
+  });
+  await (first.p ?? Promise.resolve());
+}
+
+/** Assignments not yet sent for markups the document has now (after a reload, e.g. a Redo). */
+function hasUnsent(docId: string): boolean {
+  const d = markupLayerStore.getState().docs[docId];
+  const was = sent.get(docId);
+  // Nothing staged in this session yet: the file's own layers need no sending.
+  if (d?.status !== 'ready' || !was) return false;
+  const delta = assignmentDelta(was, d.assign);
+  if (Object.keys(delta).length === 0) return false;
+  const ids = new Set(annotationsOf(docId).map((a) => a.id));
+  return Object.keys(delta).some((nm) => ids.has(nm));
+}
+
 // ---- new items -----------------------------------------------------------------
 
 /**
@@ -753,7 +841,11 @@ export function installMarkupLayers(registry: PluginRegistry): () => void {
   setMarkupLockSource(isMarkupLocked);
   const offEvents = cap.onAnnotationEvent((e) => {
     if (e.type === 'loaded') {
-      void ensureMarkupLayers(e.documentId);
+      const docId = e.documentId;
+      // Markups back after a reload (Redo of an import) get their layers staged again.
+      void ensureMarkupLayers(docId).then(() => {
+        if (hasUnsent(docId)) void flush(docId);
+      });
       return;
     }
     if (e.type !== 'create' || !e.committed || isReplaying()) return;

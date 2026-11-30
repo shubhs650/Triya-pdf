@@ -1,6 +1,7 @@
 // Comment → Export Annotations (M4-08, §7.6, M3-Q1, M4-Q7): every comment (or
-// the ones the Comments pane shows) as CSV, XLSX or our JSON format v2 (with
-// the comments' own PDF objects, built in the Work worker: ADR-025). Rows
+// the ones the Comments pane shows) as CSV, XLSX or our JSON format v3 (with
+// the comments' own PDF objects, built in the Work worker: ADR-025; and their
+// Triya data, original authors, layers and page scales: M15-15). Rows
 // come from the CRS row builder (numbers, replies, statuses — the same as the
 // pane and the CRS); XLSX is built in the Work worker with ExcelJS (the CRS
 // route, no snapshots); CSV and JSON are produced here in small pieces with a
@@ -33,6 +34,7 @@ import {
   type JsonPdf,
   type RowColumn,
 } from './annotationData';
+import { jsonV3Out } from './jsonV3Export';
 
 export type AnnotationFormat = 'csv' | 'xlsx' | 'json';
 
@@ -167,7 +169,11 @@ async function csvBlob(lines: string[][], signal: AbortSignal): Promise<Blob> {
  * their replies, review states, pop-ups, appearances, pictures and attached
  * files, as base64 — built in the Work worker from the current state (rule 1).
  */
-async function commentsPdf(docId: string, ids: string[], signal: AbortSignal): Promise<JsonPdf> {
+async function commentsPdf(
+  docId: string,
+  ids: string[],
+  signal: AbortSignal,
+): Promise<JsonPdf & { names: Record<string, string> }> {
   await syncLive(docId);
   signal.throwIfAborted();
   const r = await workClient().run(
@@ -175,7 +181,18 @@ async function commentsPdf(docId: string, ids: string[], signal: AbortSignal): P
     { docId, ids, withReplies: true, base64: true },
     { signal },
   ).promise;
-  return { base64: r.base64 ?? '', pages: r.pages };
+  return { base64: r.base64 ?? '', pages: r.pages, names: r.names };
+}
+
+/** The annotations whose thread starts at one of `ids` (the comments and their replies). */
+function inThreads(all: readonly PdfAnnotationObject[], ids: readonly string[]) {
+  const roots = new Set(ids);
+  const byId = new Map(all.map((a) => [a.id, a]));
+  return all.filter((a) => {
+    let cur: PdfAnnotationObject | undefined = a;
+    for (let i = 0; i < 64 && cur?.inReplyToId; i++) cur = byId.get(cur.inReplyToId);
+    return cur !== undefined && roots.has(cur.id);
+  });
 }
 
 async function build(
@@ -196,6 +213,8 @@ async function build(
     const ids = exportedComments(all, { filter }).map((c) => c.id);
     if (ids.length === 0) return null;
     const pdf = await commentsPdf(docId, ids, signal);
+    const v3 = await jsonV3Out(docId, all, inThreads(all, ids), pdf.names);
+    signal.throwIfAborted();
     const parts: string[] = [];
     for (const piece of jsonPieces(
       all,
@@ -203,6 +222,8 @@ async function build(
       { filter },
       measureOf,
       pdf,
+      200,
+      v3,
     )) {
       signal.throwIfAborted();
       parts.push(piece);

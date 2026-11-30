@@ -4,8 +4,13 @@
 import {
   docMarkup,
   ensureMarkupLayers,
+  lockMarkupLayer,
+  moveMarkupsTo,
+  newLayer,
+  printMarkupLayer,
   settledMarkupLayers,
 } from '../features/layers/markupLayerStore';
+import type { PrintUsage } from '../model/markupLayers';
 import type { TestHook } from './hook';
 
 export function registerLayersProbe(hook: TestHook): void {
@@ -30,6 +35,33 @@ export function registerLayersProbe(hook: TestHook): void {
         on: Object.fromEntries(Object.entries(d.assign).map(([nm, k]) => [nm, name(k)])),
         active: name(d.active),
       };
+    },
+    /**
+     * Pane commands by layer name (M15-15's round trip builds a layered file):
+     * a new layer (under `parent`), markups moved onto it, locked, printing.
+     */
+    command: async (
+      docId: string,
+      c:
+        | { kind: 'new'; name: string; parent?: string }
+        | { kind: 'move'; name: string; ids: string[] }
+        | { kind: 'lock'; name: string }
+        | { kind: 'print'; name: string; usage: PrintUsage },
+    ) => {
+      await ensureMarkupLayers(docId);
+      const keyOf = (n: string | undefined) =>
+        n === undefined ? undefined : docMarkup(docId).tree.layers.find((l) => l.name === n)?.key;
+      if (c.kind === 'new') {
+        const parent = keyOf(c.parent);
+        newLayer(docId, { name: c.name, ...(parent ? { parent } : {}) });
+      } else {
+        const key = keyOf(c.name);
+        if (!key) throw new Error(`no layer ${c.name}`);
+        if (c.kind === 'move') await moveMarkupsTo(docId, c.ids, key);
+        else if (c.kind === 'lock') await lockMarkupLayer(docId, key, true);
+        else await printMarkupLayer(docId, key, c.usage);
+      }
+      await settledMarkupLayers(docId);
     },
   };
 }

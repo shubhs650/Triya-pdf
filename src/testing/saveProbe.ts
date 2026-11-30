@@ -12,6 +12,7 @@ import {
 import { diagnostics } from '../app/diagnostics';
 import { finishSave, prepareSave } from '../engine/saveFlow';
 import { saveDeps } from '../features/save/deps';
+import { editsSettled } from '../features/save/pendingEdits';
 import { documentManager, renderEngine, workClient } from '../features/view/host';
 import type { PdfJson } from '../model/pdf/wire';
 import type { TestHook } from './hook';
@@ -152,6 +153,7 @@ export function registerSaveProbe(hook: TestHook): void {
     async verifiedSave(docId: string, corrupt = false) {
       // As a save does (runJob): comment edits on their way go first.
       await annotationsSettled(docId);
+      await editsSettled();
       const deps = saveDeps();
       const p = await prepareSave(docId, deps, corrupt ? { tamper: blankHalf } : {});
       if (!p) return null;

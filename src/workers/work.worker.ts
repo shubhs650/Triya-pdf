@@ -606,10 +606,11 @@ serve<WorkApi>(self, {
             pages: r.pages,
             count: r.count,
             base64: toBase64(r.bytes),
+            names: r.names,
           };
         }
         const buf = r.bytes.slice().buffer;
-        return new Transfer({ bytes: buf, pages: r.pages, count: r.count }, [buf]);
+        return new Transfer({ bytes: buf, pages: r.pages, count: r.count, names: r.names }, [buf]);
       } finally {
         wasmBytes();
       }

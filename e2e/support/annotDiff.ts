@@ -161,6 +161,18 @@ function norm(v: J | undefined): J | undefined {
   return num(v);
 }
 
+/** Equal values, numbers within 0.01 (a placement can move a coordinate by a rounding step). */
+function same(x: J | undefined, y: J | undefined): boolean {
+  if (typeof x === 'number' && typeof y === 'number') return Math.abs(x - y) <= 0.0101;
+  if (Array.isArray(x) && Array.isArray(y))
+    return x.length === y.length && x.every((v, i) => same(v, y[i]));
+  if (x && y && isObj(x) && isObj(y)) {
+    const keys = new Set([...Object.keys(x), ...Object.keys(y)]);
+    return [...keys].every((k) => same(x[k], y[k]));
+  }
+  return JSON.stringify(x) === JSON.stringify(y);
+}
+
 /** The top-level keys whose values differ (numbers to 0.01). */
 export function diffAnnot(a: Annot, b: Annot | undefined): KeyDiff[] | 'missing' {
   if (!b) return 'missing';
@@ -169,9 +181,21 @@ export function diffAnnot(a: Annot, b: Annot | undefined): KeyDiff[] | 'missing'
   for (const k of [...keys].sort()) {
     const x = norm(a.dict[k]);
     const y = norm(b.dict[k]);
-    if (JSON.stringify(x) !== JSON.stringify(y)) out.push({ key: k, before: x, after: y });
+    if (!same(x, y)) out.push({ key: k, before: x, after: y });
   }
   return out;
+}
+
+/**
+ * The layer a markup is on, by the name of its own group (an /OCMD's last
+ * group: the app writes a nested layer as its parents' groups and its own).
+ */
+export function layerName(a: Annot): J {
+  const oc = a.dict['/OC'];
+  if (oc === undefined || !isObj(oc)) return null;
+  const groups = oc['/OCGs'];
+  const own = Array.isArray(groups) ? (groups[groups.length - 1] ?? null) : oc;
+  return isObj(own) ? (own['/Name'] ?? null) : null;
 }
 
 export const hasPdftoppm = (): boolean => spawnSync('pdftoppm', ['-v']).error === undefined;
@@ -206,4 +230,111 @@ export function pixelDiff(a: Buffer, b: Buffer): number {
     }
   }
   return px ? n / px : 0;
+}
+
+// ---- JSON v3 (M15-15): what Triya PDF keeps beside the markups -------------------
+
+interface QpdfDoc {
+  objs: Objects;
+  trailer: Record<string, J>;
+}
+
+function qpdfDoc(bytes: Uint8Array): QpdfDoc {
+  const objs = objectsOf(bytes);
+  const pdf = join(dir, `t${String(++seq)}.pdf`);
+  writeFileSync(pdf, bytes);
+  spawnSync('qpdf', ['--json-output', pdf, `${pdf}.json`]);
+  const q = (
+    JSON.parse(readFileSync(`${pdf}.json`, 'utf8')) as { qpdf: [unknown, Record<string, J>] }
+  ).qpdf[1];
+  const t = q.trailer as { value?: J } | undefined;
+  return { objs, trailer: (t?.value ?? {}) as Record<string, J> };
+}
+
+function pageRefs(d: QpdfDoc): string[] {
+  const root = d.objs.get(d.trailer['/Root'] as string)?.value as Record<string, J> | undefined;
+  const out: string[] = [];
+  const walk = (ref: J, depth: number) => {
+    if (!isRef(ref) || depth > 32) return;
+    const v = d.objs.get(ref)?.value as Record<string, J> | undefined;
+    if (!v) return;
+    if (v['/Type'] === '/Page') out.push(ref);
+    else for (const k of (v['/Kids'] as J[] | undefined) ?? []) walk(k, depth + 1);
+  };
+  walk(root?.['/Pages'] ?? null, 0);
+  return out;
+}
+
+const plain = (d: QpdfDoc, v: J): J => resolve(d.objs, v, () => 'ref');
+
+/**
+ * Each page's Triya data (measurement entries and original authors, by /NM)
+ * and /VP scales, references resolved; /LastModified left out (it changes on
+ * every write).
+ */
+export function pageDataOf(bytes: Uint8Array): { items: J; authors: J; vp: J }[] {
+  const d = qpdfDoc(bytes);
+  return pageRefs(d).map((ref) => {
+    const page = d.objs.get(ref)?.value as Record<string, J>;
+    const pi = plain(d, page['/PieceInfo'] ?? null) as Record<string, J> | null;
+    const priv = ((pi?.['/TriyaPDF'] as Record<string, J> | undefined)?.['/Private'] ??
+      null) as Record<string, J> | null;
+    return {
+      items: norm(priv?.['/Items']) ?? null,
+      authors: norm(priv?.['/Authors']) ?? null,
+      vp: norm(plain(d, page['/VP'] ?? null)) ?? null,
+    };
+  });
+}
+
+/** A PDF without its annotations, Triya page data, scales and layers (a clean copy for JSON v3). */
+export function stripMarkupsAndData(bytes: Uint8Array): Buffer {
+  const pdf = join(dir, `x${String(++seq)}.pdf`);
+  writeFileSync(pdf, bytes);
+  spawnSync('qpdf', ['--json-output', pdf, `${pdf}.json`]);
+  const doc = JSON.parse(readFileSync(`${pdf}.json`, 'utf8')) as {
+    qpdf: [unknown, Record<string, { value?: J }>];
+  };
+  for (const o of Object.values(doc.qpdf[1])) {
+    const v = o.value;
+    if (!isObj(v ?? null)) continue;
+    const d = v as Record<string, J>;
+    if (d['/Type'] === '/Page') {
+      delete d['/Annots'];
+      delete d['/PieceInfo'];
+      delete d['/LastModified'];
+      delete d['/VP'];
+    }
+    if (d['/Type'] === '/Catalog') delete d['/OCProperties'];
+  }
+  writeFileSync(`${pdf}.json`, JSON.stringify(doc));
+  const out = `${pdf}.out.pdf`;
+  const r = spawnSync('qpdf', ['--json-input', `${pdf}.json`, out]);
+  if (r.status !== 0 && r.status !== 3) throw new Error(`qpdf: ${r.stderr.toString()}`);
+  return readFileSync(out);
+}
+
+/**
+ * The markup layers as a reader sees them: each layer group by name with its
+ * usage, and the default configuration's order, locked and hidden layers by name.
+ */
+export function markupLayersOf(bytes: Uint8Array): J {
+  const d = qpdfDoc(bytes);
+  const root = d.objs.get(d.trailer['/Root'] as string)?.value as Record<string, J> | undefined;
+  const props = plain(d, root?.['/OCProperties'] ?? null) as Record<string, J> | null;
+  if (!props) return null;
+  const nameOf = (g: J): J => (isObj(g) ? (g['/Name'] ?? null) : g);
+  const names = (v: J): J =>
+    Array.isArray(v) ? v.map((x) => (Array.isArray(x) ? names(x) : nameOf(x))) : null;
+  const def = (props['/D'] ?? {}) as Record<string, J>;
+  return (
+    norm({
+      groups: ((props['/OCGs'] as J[] | undefined) ?? []).map((g) =>
+        isObj(g) ? { name: g['/Name'] ?? null, usage: g['/Usage'] ?? null } : null,
+      ),
+      order: names(def['/Order'] ?? null),
+      locked: names(def['/Locked'] ?? null),
+      off: names(def['/OFF'] ?? null),
+    }) ?? null
+  );
 }

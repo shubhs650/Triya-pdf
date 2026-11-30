@@ -339,6 +339,45 @@ export function assignmentDelta(a: Assignments, b: Assignments): Record<string, 
 }
 
 /** A top-level layer with this name (the automatic layers are found by name). */
+/** A layer as another file describes it (a JSON v3 import, M15-15): its name and its state. */
+export interface LayerSpec {
+  name: string;
+  on: boolean;
+  locked: boolean;
+  print?: PrintUsage;
+}
+
+/**
+ * The layer at `path` (names from the top level down), found by name at each
+ * level (case aside) or made with the state the path gives it (M15-15,
+ * ADR-036 Amendment 3). A layer found keeps its own state. Null for an empty path.
+ */
+export function placeByPath(
+  tree: MarkupLayerTree,
+  path: readonly LayerSpec[],
+): { tree: MarkupLayerTree; key: string } | null {
+  let parent: string | undefined;
+  let out = tree;
+  for (const spec of path) {
+    const name = cleanName(spec.name);
+    if (!name) return null;
+    const n = name.toLocaleLowerCase();
+    const found = out.layers.find((l) => l.parent === parent && l.name.toLocaleLowerCase() === n);
+    if (found) {
+      parent = found.key;
+      continue;
+    }
+    const r = addLayer(out, name, parent ? { parent } : {});
+    let t = r.tree;
+    if (!spec.on) t = setDefaultOn(t, r.key, false);
+    if (spec.locked) t = setLocked(t, r.key, true);
+    if (spec.print) t = setPrint(t, r.key, spec.print);
+    out = t;
+    parent = r.key;
+  }
+  return parent === undefined ? null : { tree: out, key: parent };
+}
+
 export function topLayerNamed(tree: MarkupLayerTree, name: string): MarkupLayer | undefined {
   const n = name.toLocaleLowerCase();
   return tree.layers.find((l) => l.parent === undefined && l.name.toLocaleLowerCase() === n);

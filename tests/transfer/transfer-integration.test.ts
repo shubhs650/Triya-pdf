@@ -146,8 +146,12 @@ async function importInto(
     () => undefined,
   );
   if (!spec.dryRun) await tracker.applyObjects(docId, r.objects, r.firstNew);
+  lastNames = r.names;
   return r.counts;
 }
+
+/** The last import's copied markups: id in the source → /NM and placement (M15-15). */
+let lastNames: { from: string; nm: string; m: number[] }[] = [];
 
 async function save(docId: string, file: Uint8Array) {
   const r = await tracker.save(docId);
@@ -336,12 +340,19 @@ describe('comment transfer: the Work worker jobs and the Render apply', () => {
       );
       expect(clip.count).toBe(2);
       expect(clip.pages).toEqual([2]);
+      // The copy keeps each markup's /NM (JSON v3 writes them, M15-15).
+      expect(clip.names['fx-square']).toBe('fx-square');
+      expect(clip.names['fx-cloud']).toBe('fx-cloud');
       const before = await annots(revA);
       await importInto(
         doc.id,
         { bytes: buf(clip.bytes) },
         { newNames: true, pageMap: [2], shift: { dx: 10, dy: 10 } },
       );
+      // Each copy's new /NM and its placement, by its id in the clipboard.
+      const sq = lastNames.find((n) => n.from === 'fx-square');
+      expect(sq?.nm).toMatch(/^[0-9a-f-]{36}$/u);
+      expect(sq?.m.slice(4)).toEqual([10, -10]);
       const { saved } = await save(doc.id, revA);
       expect(qpdfOk(saved)).toBe(true);
       const after = await annots(saved);
