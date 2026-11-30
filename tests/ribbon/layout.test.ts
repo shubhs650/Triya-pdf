@@ -95,8 +95,7 @@ describe('ribbon layout from the command table (§8, ADR-001 B6, M1-Q2)', () => 
     ]);
     const ids = (group: string) =>
       home?.groups.find((g) => g.group === group)?.commands.map((c) => c.id);
-    // Tools (3c): no Select Text or Select Comments (Q3); Find and Advanced Search moved in;
-    // the mouse preset last (owner, 2026-11-30).
+    // Tools (3c): no Select Text or Select Comments (Q3); Find and Advanced Search moved in.
     expect(ids('tools')).toEqual([
       'home.hand',
       'home.select',
