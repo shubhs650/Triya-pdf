@@ -49,6 +49,7 @@ import { LinkLayer } from './LinkLayer';
 import { SnapshotLayer } from '../snapshot/SnapshotLayer';
 import { CropAreaLayer } from '../pages/CropAreaLayer';
 import { SheetBoxLayer } from '../sheets/SheetBoxLayer';
+import { ImportPlacementLayer } from '../importLayer/ImportPlacement';
 import { AttachFileLayer } from '../attachments/AttachFileLayer';
 import { DocumentMenu } from './DocumentMenu';
 import { notePointerDown } from './pagePoint';
@@ -207,6 +208,12 @@ function Page({
               <CropAreaLayer documentId={documentId} pageIndex={layout.pageIndex} scale={scale} />
               {/* Sheet Names' title-block box (M15-10): a drag draws the box to read. */}
               <SheetBoxLayer documentId={documentId} pageIndex={layout.pageIndex} scale={scale} />
+              {/* Import as layer (M15-11): the imported page placed live, then Enter. */}
+              <ImportPlacementLayer
+                documentId={documentId}
+                pageIndex={layout.pageIndex}
+                scale={scale}
+              />
               {/* The Attach File tool (M6-10): a click picks the file to attach there. */}
               <AttachFileLayer documentId={documentId} pageIndex={layout.pageIndex} scale={scale} />
               {/* A comparison window's own layer on top (M12-13: picking alignment points). */}

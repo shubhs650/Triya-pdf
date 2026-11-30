@@ -37,6 +37,9 @@ import { SheetBoxTip } from '../features/sheets/SheetBoxTip';
 import { SheetNamesDialog } from '../features/sheets/SheetNamesDialog';
 import { PageMarksDialog } from '../features/pageMarks/PageMarksDialog';
 import { registerPageMarkCommands } from '../features/pageMarks/commands';
+import { ImportLayerDialog } from '../features/importLayer/ImportLayerDialog';
+import { ImportPlacementBar } from '../features/importLayer/ImportPlacement';
+import { registerImportLayerCommands } from '../features/importLayer/commands';
 import { registerCropCommands } from '../features/pages/crop';
 import { registerBookmarkCommands } from '../features/bookmarks/commands';
 import { BookmarkPropertiesDialog } from '../features/bookmarks/BookmarkPropertiesDialog';
@@ -187,6 +190,7 @@ export function App() {
   useEffect(() => registerCropCommands(), []);
   useEffect(() => registerSheetCommands(), []);
   useEffect(() => registerPageMarkCommands(), []);
+  useEffect(() => registerImportLayerCommands(), []);
   useEffect(() => registerReportCommands(), []);
   useEffect(() => registerSelectionCommands(), []);
   useEffect(() => registerAnnotateCommands(), []);
@@ -321,6 +325,8 @@ export function App() {
         <PageDialogs />
         <SheetNamesDialog />
         <PageMarksDialog />
+        <ImportLayerDialog />
+        <ImportPlacementBar />
         <SheetBoxTip />
         <BookmarkPropertiesDialog />
         <FileDialogs />
