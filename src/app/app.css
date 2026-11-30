@@ -532,6 +532,32 @@ body {
   overflow: hidden;
 }
 
+/* Every left pane (thumbnails, comments, layers, …) shows the same scroll bar, and it
+   stays visible while the content overflows, also where the system hides scroll bars
+   until scrolling (M15-05, owner request). Forced colours keep the system's. */
+@media not (forced-colors: active) {
+  .left-pane-body ::-webkit-scrollbar {
+    width: var(--space-4);
+    height: var(--space-4);
+  }
+
+  .left-pane-body ::-webkit-scrollbar-track,
+  .left-pane-body ::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+
+  .left-pane-body ::-webkit-scrollbar-thumb {
+    min-height: var(--space-7);
+    border: var(--space-1) solid transparent;
+    border-radius: var(--radius-round);
+    background: var(--color-border-strong) padding-box;
+  }
+
+  .left-pane-body ::-webkit-scrollbar-thumb:hover {
+    background-color: var(--color-text-muted);
+  }
+}
+
 /* A side pane's edge strip (M11-10, D-56; desktop-editor-style, layout only): a thin bar on the
    pane's inner edge, always there, with the splitter while the pane is shown and, centred on
    it, the arrow that hides or shows the pane. Its own column, so it never covers the
