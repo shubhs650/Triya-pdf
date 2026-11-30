@@ -126,7 +126,7 @@ function CombineForm() {
       title={t('combine.title')}
       description={t('combine.description')}
       closeIcon={<Dismiss20Regular />}
-      help={dialogHelp('organize-pages')}
+      help={dialogHelp('combine-files')}
       className="combine-dialog"
       footer={
         <>

@@ -109,6 +109,7 @@ export function LeftRail() {
           className="left-pane"
           data-testid="left-pane"
           aria-labelledby="left-pane-title"
+          data-help-topic={pane?.helpTopic}
           style={{ width }}
         >
           <div className="pane-header">

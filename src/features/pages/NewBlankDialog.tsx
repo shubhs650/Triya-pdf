@@ -125,7 +125,7 @@ export function NewBlankDialog() {
       title={t('blank.title')}
       description={t('blank.description')}
       closeIcon={<Dismiss20Regular />}
-      help={dialogHelp('opening-files')}
+      help={dialogHelp('templates')}
       footer={
         <>
           <Button

@@ -35,6 +35,16 @@ export const WINDOW_KEYS: readonly WindowKey[] = [
   k('noSnap', ['Alt'], msg('shortcuts.window.noSnap'), true),
   // M14-02 (D-78, Q25): Shift keeps the next point at 0°, 45° or 90° and still snaps.
   k('lockAngle', ['Shift'], msg('shortcuts.window.lockAngle'), true),
+  // M15-14: the Layers pane's own keys (M15-05, D-81) and placing an imported page
+  // (M15-11, D-82), read by their own listeners.
+  k('layerRename', ['F2'], msg('shortcuts.window.layerRename')),
+  k('layerMove', ['Alt+ArrowUp', 'Alt+ArrowDown'], msg('shortcuts.window.layerMove')),
+  k('layerNest', ['Alt+ArrowRight', 'Alt+ArrowLeft'], msg('shortcuts.window.layerNest')),
+  k(
+    'importNudge',
+    ['Shift+ArrowLeft', 'Shift+ArrowRight', 'Shift+ArrowUp', 'Shift+ArrowDown'],
+    msg('shortcuts.window.importNudge'),
+  ),
   k('nextDifference', [NEXT_DIFFERENCE_KEY], msg('shortcuts.window.nextDifference')),
   k('prevDifference', [PREV_DIFFERENCE_KEYS], msg('shortcuts.window.prevDifference')),
   k('blink', [BLINK_KEY.toUpperCase()], msg('shortcuts.window.blink'), true),

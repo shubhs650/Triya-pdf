@@ -428,7 +428,7 @@ function MarksForm({
       title={t('pageMarks.title')}
       description={t('pageMarks.description')}
       closeIcon={<Dismiss20Regular />}
-      help={dialogHelp('organize-pages')}
+      help={dialogHelp('page-marks')}
       className="marks-dialog"
       footer={
         <>

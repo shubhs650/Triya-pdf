@@ -16,12 +16,13 @@ const PREVIEW_CHAPTERS: readonly string[] = ['compare'];
 
 /** Every chapter, whether this build shows it or not (the text has them all). */
 export const ALL_CHAPTERS = [
-  { id: 'start', topics: ['welcome', 'opening-files', 'offline'] },
+  { id: 'start', topics: ['welcome', 'opening-files', 'templates', 'offline'] },
   {
     id: 'view',
     topics: [
       'home-tab',
       'zoom-and-pages',
+      'mouse-and-tools',
       'thin-lines',
       'view-history',
       'themes',
@@ -29,7 +30,7 @@ export const ALL_CHAPTERS = [
       'finding-text',
     ],
   },
-  { id: 'bookmarks', topics: ['bookmarks'] },
+  { id: 'bookmarks', topics: ['bookmarks', 'links'] },
   {
     id: 'comments',
     topics: [
@@ -69,8 +70,11 @@ export const ALL_CHAPTERS = [
       'loupe',
     ],
   },
+  // M15-14: layers (D-80, D-81, D-82), their own chapter after Measuring.
+  { id: 'layers', topics: ['drawing-layers', 'markup-layers', 'import-layer'] },
   { id: 'forms', topics: ['filling-forms', 'creating-fields', 'field-order'] },
-  { id: 'pages', topics: ['organize-pages'] },
+  // M15-14: Combine Files (D-84), sheet names and page marks (D-86).
+  { id: 'pages', topics: ['organize-pages', 'combine-files', 'sheet-names', 'page-marks'] },
   { id: 'convert', topics: ['export-documents', 'extract-tables', 'ocr'] },
   // Compare (M12-22, D-58 … D-65): the PDF overlay and the text comparison.
   {

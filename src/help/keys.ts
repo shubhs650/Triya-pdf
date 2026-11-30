@@ -47,6 +47,7 @@ export function helpKeys(t: TFunction): Record<string, string> {
     selectAll: k('edit.selectAll'),
     menu: k('menu.context'),
     hand: k('home.hand'),
+    previousTool: k('tool.previous'),
     select: k('home.select'),
     editText: k('annotation.editText'),
     tabLeft: k('tab.moveLeft'),

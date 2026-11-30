@@ -70,7 +70,7 @@ export function SheetNamesDialog() {
       description={t('sheets.description')}
       closeIcon={<Dismiss20Regular />}
       className="sheet-names-dialog"
-      help={dialogHelp('organize-pages')}
+      help={dialogHelp('sheet-names')}
       returnFocus={!drawing}
       footer={<Footer />}
     >

@@ -21,9 +21,10 @@
   "chapters": {
     "start": "Getting started",
     "view": "Viewing and finding",
-    "bookmarks": "Bookmarks",
+    "bookmarks": "Bookmarks and links",
     "comments": "Comments and markup",
     "measure": "Measuring",
+    "layers": "Layers",
     "forms": "Forms",
     "pages": "Pages",
     "convert": "Convert",
@@ -49,7 +50,7 @@
           "steps": [
             "The <b>top bar</b> has the quick commands (Open, Save, Print, Undo, Redo), your open documents as tabs, the dark theme switch, full screen and the link to report an issue on GitHub.",
             "The <b>ribbon</b> has the commands, grouped in tabs: <b>File</b>, <b>Home</b>, <b>View</b>, <b>Comment</b>, <b>Form</b>, <b>Measure</b>, <b>Organize</b>, <b>Convert</b>, <b>Protect</b> and <b>Help</b>. Point at any button to see its name and shortcut.",
-            "The <b>side panes</b> on the left show thumbnails, bookmarks, attachments, layers, signatures, comments, measurements and search results.",
+            "The <b>side panes</b> on the left show thumbnails, bookmarks, attachments, links, layers, signatures, comments, measurements and search results.",
             "The <b>document</b> area shows the pages. Scroll, zoom and work on them here.",
             "The <b>Properties pane</b> on the right shows the selected comment, form field or tool, and lets you change it.",
             "The <b>status bar</b> has the page number, the zoom, the view mode, the mouse preset (Document or CAD), Thin Lines and snapping, and shows <b>Preparing offline…</b> while {{app}} gets ready to work offline."
@@ -69,6 +70,8 @@
             "[Open a PDF](#opening-files), then [zoom and move around](#zoom-and-pages).",
             "[Add comments](#comment-tab) and [review them](#reviewing-comments) with others.",
             "[Measure](#measure-tools) lengths, areas, volumes, angles and counts on a drawing, with totals in the [Measurements pane](#measurements-pane).",
+            "Show a drawing's [layers](#drawing-layers) one trade at a time, and keep your [comments and measurements on layers](#markup-layers).",
+            "Give the pages [sheet names](#sheet-names), add [links](#links) and [page numbers](#page-marks), or [combine files](#combine-files) into one set.",
             "[Fill in or create forms](#filling-forms), [sign](#signing) or [redact](#redaction) a document."
           ]
         }
@@ -102,7 +105,7 @@
             "Right-click a tab (or press <kbd>{{menu}}</kbd> on it, or on a touch screen hold it and let go) for its menu: <b>Save</b>, <b>Close</b>, <b>Close Other Tabs</b>, <b>Close Tabs to the Right</b>, <b>Close All Tabs</b>, <b>Reopen Closed Tab</b>, <b>Move Left</b> or <b>Move Right</b>, <b>Sort Tabs by Name</b>, <b>Copy File Name</b> and <b>Document Properties</b>. Each acts on that tab. Unsaved documents are asked about one by one, and <b>Cancel</b> keeps the rest open.",
             "<b>Reopen Closed Tab</b> opens the last file you closed in this session again, from the file on your device (the browser may ask for permission again). New documents that were never saved can't be reopened.",
             "<b>Rename File…</b> renames the file on your device, in the same folder. It appears only where the browser can rename a file in place (Chrome and Edge on a computer, for files opened from your device).",
-            "Right-click the empty part of the tab row for <b>Open</b>, <b>Create Blank PDF</b>, <b>Reopen Closed Tab</b> and <b>Close All Tabs</b>.",
+            "Right-click the empty part of the tab row for <b>Open</b>, <b>Create Blank PDF</b> (see [New PDFs and templates](#templates)), <b>Reopen Closed Tab</b> and <b>Close All Tabs</b>.",
             "You can also drag PDF files from your desktop or file manager and drop them on the window.",
             "<b>File</b> › <b>Recent</b> lists the files you opened on this device. Click one to open it again.",
             "A password-protected file asks for its password first. See [Protected and signed files](#protected-files)."
@@ -233,7 +236,7 @@
         },
         {
           "list": [
-            "<kbd>{{zoomIn}}</kbd> and <kbd>{{zoomOut}}</kbd>, or hold <kbd>{{mod}}</kbd> and turn the mouse wheel.",
+            "<kbd>{{zoomIn}}</kbd> and <kbd>{{zoomOut}}</kbd>, or hold <kbd>{{mod}}</kbd> and turn the mouse wheel. With the CAD mouse the wheel zooms by itself (see [The mouse and tools](#mouse-and-tools)).",
             "<kbd>{{fitPage}}</kbd> fits the whole page, <kbd>{{fitWidth}}</kbd> fits its width and <kbd>{{actualSize}}</kbd> shows it at its actual size.",
             "<b>View</b> › <b>Zoom to Area</b>: drag a rectangle around the part you want to see, and it fills the window. A click zooms in one step at that point and <kbd>Alt</kbd>+click zooms out. The tool stays on until you press <kbd>Esc</kbd>; <b>Previous View</b> (<kbd>{{prevView}}</kbd>) goes back to where you were (see [Previous view and next view](#view-history)).",
             "With the Hand tool, hold <kbd>Z</kbd> and drag a rectangle to zoom to it; let go of <kbd>Z</kbd> to pan again.",
@@ -245,8 +248,8 @@
         },
         {
           "list": [
-            "Scroll, or hold <kbd>Space</kbd> (or press <kbd>{{hand}}</kbd> for the Hand tool) and drag the page.",
-            "Type a page number in the status bar, or use the first, previous, next and last page buttons.",
+            "Scroll, or hold <kbd>Space</kbd> or the middle mouse button (or press <kbd>{{hand}}</kbd> for the Hand tool) and drag the page.",
+            "Type a page number or a [sheet number](#sheet-names) in the status bar, or use the first, previous, next and last page buttons.",
             "<b>View</b> › <b>Single Page</b>, <b>Continuous</b>, <b>Facing</b> and <b>Continuous Facing</b> set how pages are laid out."
           ]
         },
@@ -384,7 +387,7 @@
     },
     "side-panes": {
       "title": "Side panes and the Properties pane",
-      "summary": "The rail on the left opens panes for thumbnails, bookmarks, attachments, layers, signatures, comments and search results.",
+      "summary": "The rail on the left opens panes for bookmarks, thumbnails, comments, measurements, search results, attachments, links, layers and signatures.",
       "body": [
         {
           "shot": "side-panes-1",
@@ -396,7 +399,7 @@
             "Click an icon in the rail to open its pane. Click it again to close the pane.",
             "Click the arrow on the pane's edge to hide the pane, and again to show it. It brings back the pane you used last. The Properties pane has an arrow too, on the right edge of the window.",
             "Drag the pane's edge to make it wider or narrower, for the Properties pane too. Or Tab to the edge and press the arrow keys.",
-            "Press <kbd>Esc</kbd> in a pane to go back to the rail."
+            "Press <kbd>Esc</kbd> in a pane to go back to the rail, and <kbd>{{help}}</kbd> to open Help at the pane's topic."
           ]
         },
         {
@@ -404,9 +407,11 @@
             "<b>Thumbnails</b>: small pictures of the pages. Click one to go to it; select several to work on them (see [Organizing pages](#organize-pages)).",
             "<b>Bookmarks</b>: the document's outline. See [Bookmarks](#bookmarks).",
             "<b>Attachments</b>: files embedded in the PDF. See [Attaching files](#attaching-files).",
-            "<b>Layers</b>: show or hide a drawing's layers.",
+            "<b>Links</b>: every link, where it goes, and Check Links. See [Links](#links).",
+            "<b>Layers</b>: show or hide a drawing's layers, and put comments and measurements on layers. See [Drawing layers](#drawing-layers).",
             "<b>Signatures</b>: the digital signatures in the file and whether each signed part is unchanged.",
             "<b>Comments</b>: every comment in the document. See [Reviewing comments](#reviewing-comments).",
+            "<b>Measurements</b>: every measurement with totals. See [The Measurements pane](#measurements-pane).",
             "<b>Search Results</b>: the results of Advanced Search."
           ]
         },
@@ -853,10 +858,12 @@
         },
         {
           "list": [
-            "<b>Options</b> sorts, groups and filters the cards by page, author, type or status. Clear <b>Measurements</b> there to hide measurements from the list.",
+            "<b>Options</b> sorts, groups and filters the cards by page, author, type, status or [layer](#markup-layers). Clear <b>Measurements</b> there to hide measurements from the list.",
+            "Comments on a hidden layer stay in the list, dimmed, with “On a hidden layer”.",
+            "Markups that lie wholly outside their page are flagged at the top (“3 outside the page”). <b>Bring Back</b> moves them onto their pages in one Undo step.",
             "<b>Find</b> (press <kbd>Enter</kbd>) looks through the comments' text and replies.",
             "Click a card to go to its comment. <kbd>F2</kbd> edits its text.",
-            "<b>Comment</b> › <b>Export CRS (Excel)</b> builds a comment review sheet, in the Standard CRS or your project's own Excel form (see [Comment review sheets (CRS) and project templates](#crs-templates))."
+            "<b>Comment</b> › <b>Export CRS (Excel)</b> builds a comment review sheet, in the Standard CRS or your project's own Excel form (see [Comment review sheets (CRS) and project templates](#crs-templates)). It has a Sheet column with the [sheet numbers](#sheet-names), and <b>Only visible layers</b> leaves out comments on hidden layers."
           ]
         }
       ]
@@ -1005,6 +1012,18 @@
         },
         {
           "tip": "A JSON export keeps everything: the look, replies, statuses, stamps, pictures, attached files and sticky note windows. Importing it brings the same comments back."
+        },
+        {
+          "h": "Measurements, layers and authors in JSON"
+        },
+        {
+          "list": [
+            "A JSON export also keeps what {{app}} knows about each markup: a measurement's tool, label, count group and number, cutouts and depth; the original author; the layer it is on; and the scales and viewports of its pages.",
+            "Importing it brings all of that back in one Undo step. Measurements come back as measurements, with the same values in the Measurements pane. Layers are found by name or made, and the original authors are kept.",
+            "Scales a page lacks are added. A page's own scale is never changed: the import says how many it kept.",
+            "Markups that are already in the document (the same markup imported twice) are skipped.",
+            "JSON files from earlier versions of {{app}} still import."
+          ]
         }
       ]
     },
@@ -1325,7 +1344,7 @@
           "h": "Numbers you can read at any zoom"
         },
         {
-          "p": "Zoomed out on a big sheet, count numbers get small. <b>Same-Size Count Numbers</b> in the status bar (or <b>View</b> › <b>Same-Size Count Numbers</b>) keeps them readable on screen at any zoom, on a see-through label. It is off at first, changes the screen only, and never the file, printing or exports."
+          "p": "Zoomed out on a big sheet, count numbers get small. <b>View</b> › <b>Same-Size Count Numbers</b> keeps them readable on screen at any zoom, on a see-through label. It is off at first, changes the screen only, and never the file, printing or exports."
         }
       ]
     },
@@ -1375,6 +1394,7 @@
             "Each row shows the value, the label, the page and the scale. Click a row, or press <kbd>Enter</kbd> on it, to show the measurement and select it.",
             "<b>Spans 2 scales</b> marks a measurement across two scale areas: it has no value and is left out of the total. <b>Paper size</b> marks one measured with no scale; its total is shown on its own.",
             "A count group with gaps in its numbers shows <b>Renumber</b>.",
+            "Measurements on a hidden [layer](#markup-layers) are left out of the list and the totals, with a note such as “1 layer hidden: 3 measurements not counted”. <b>Show them</b> shows those layers again.",
             "<b>Export…</b> and <b>Place summary</b> are at the top of the pane (see [Exporting measurements](#measure-export))."
           ]
         },
@@ -1580,7 +1600,7 @@
     },
     "organize-pages": {
       "title": "Organizing pages",
-      "summary": "Insert, delete, move, extract, rotate and crop pages, combine files into one, and split a document into several files.",
+      "summary": "Insert, delete, move, extract, rotate and crop pages, and split a document into several files.",
       "body": [
         {
           "shot": "organize-pages-1",
@@ -1589,7 +1609,7 @@
         {
           "steps": [
             "Select the pages: click thumbnails in the Thumbnails pane (<kbd>Shift</kbd> or <kbd>{{mod}}</kbd>+click for several), or stay on the current page.",
-            "Choose a command on the <b>Organize</b> tab: <b>Rotate</b>, <b>Delete Pages</b>, <b>Move Pages</b>, <b>Extract Pages</b>, <b>Insert Blank Page</b>, <b>Insert from File</b>, <b>Insert from Image</b>, <b>Combine Files</b>, <b>Split Document</b> or <b>Images to PDF</b>.",
+            "Choose a command on the <b>Organize</b> tab: <b>Rotate</b>, <b>Delete Pages</b>, <b>Move Pages</b>, <b>Extract Pages</b>, <b>Insert Blank Page</b>, <b>Insert from File</b>, <b>Insert from Image</b>, <b>Combine Files</b>, <b>Split Document</b> or <b>Images to PDF</b>. The <b>Sheets</b> group has <b>Sheet Names</b>, <b>Page Marks</b> and <b>Import as Layer</b>.",
             "Check the result, then press <kbd>{{save}}</kbd>. <kbd>{{undo}}</kbd> undoes a page change."
           ]
         },
@@ -1606,22 +1626,7 @@
           ]
         },
         {
-          "h": "To combine files into one"
-        },
-        {
-          "steps": [
-            "Choose <b>Organize</b> › <b>Combine Files</b>. The document you are in is listed first.",
-            "Add more with <b>Add Open Document</b> and <b>Add Files…</b> (PDF, JPG or PNG; an image becomes one page), or drop files on the list.",
-            "Put them in order by dragging or with the arrow buttons. For a PDF, type the pages to take (such as 1-3, 8), or leave the box empty for all of them; the strip shows the pages that go in.",
-            "Choose what to keep: bookmarks, comments and measurements, form fields. Then choose <b>Combine</b>."
-          ]
-        },
-        {
-          "list": [
-            "The result opens as a new document; the files themselves are not changed.",
-            "Each file gets a bookmark, with its own bookmarks under it. Markup layers with the same name become one layer, and each file's drawing layers are grouped under its name. Sheet names are kept.",
-            "A form field whose name an earlier file already uses gets a number (name_2), so the two stay apart. The dialog lists these before you combine."
-          ]
+          "p": "To join several files into one, see [Combining files](#combine-files). For sheet numbers and titles, see [Sheet names](#sheet-names); for headers, footers, page numbers and watermarks, see [Page marks](#page-marks)."
         },
         {
           "h": "To split a document into several files"
@@ -2365,6 +2370,7 @@
         {
           "list": [
             "Large drawings print sharpest through the browser's PDF viewer, which the dialog offers.",
+            "A drawing with [layers](#drawing-layers) prints as you see it, and the dialog says how many layers are hidden. Tick <b>Use the file's default layers</b> to print as the file sets them. Markups on hidden layers stay out too.",
             "<b>File</b> › <b>Export Print-Ready PDF</b> saves a copy with comments and form values made part of the pages."
           ]
         }
@@ -2449,6 +2455,356 @@
         },
         {
           "p": "The GitHub button at the top right of {{app}} opens a new issue with the app version, browser and operating system filled in."
+        }
+      ]
+    },
+    "templates": {
+      "title": "New PDFs and templates",
+      "summary": "Start a new document of blank pages, grid paper, an isometric grid or a sketch sheet with a title block to fill in.",
+      "body": [
+        {
+          "steps": [
+            "Choose <b>File</b> › <b>New</b>, or press <kbd>{{newDoc}}</kbd>.",
+            "Choose a template from the <b>Templates</b> list: <b>Square grid</b>, <b>Dot grid</b>, <b>Engineering paper</b>, <b>Isometric grid</b> or <b>Sketch sheet</b>. The <b>New PDF</b> window opens with it chosen, and you can still pick another, or <b>Blank</b>.",
+            "Set the <b>Grid spacing</b> (or, for a sketch sheet, where the <b>Title block</b> goes), the <b>Page size</b>, the <b>Orientation</b> and the <b>Number of pages</b>.",
+            "Choose <b>Create</b>. The new document opens in its own tab; save it to choose where it goes."
+          ]
+        },
+        {
+          "shot": "templates-1",
+          "alt": "The New PDF window with the sketch sheet chosen, its title block across the bottom and the page size",
+          "caption": "1 The templates · 2 The template's options · 3 Page size and pages"
+        },
+        {
+          "list": [
+            "<b>Square grid</b> and <b>Dot grid</b> come in 5 mm, 10 mm or ¼ in squares. <b>Engineering paper</b> has 2 mm (or 0.2 in) squares with a heavier line every five. The <b>Isometric grid</b> has lines at 30° and upright.",
+            "A <b>Sketch sheet</b> has a frame and a title block, down the right side or across the bottom. It needs pages at least 105 mm on each side.",
+            "The grid is drawn as lines in the PDF, so it prints sharp and stays small even with many pages."
+          ]
+        },
+        {
+          "h": "To fill in the title block"
+        },
+        {
+          "p": "The title block's boxes are form fields. Click one and type, then press <kbd>{{save}}</kbd>. <b>Project</b>, <b>Drawn by</b> and <b>Date</b> are the same on every page: type them once. <b>Title</b>, <b>Scale</b>, <b>Revision</b> and <b>Sheet</b> belong to each page. The date starts as today and the sheet as “1 of 3”. Other PDF viewers fill and print the same fields (see [Filling in forms](#filling-forms))."
+        }
+      ]
+    },
+    "mouse-and-tools": {
+      "title": "The mouse and tools",
+      "summary": "Choose what the mouse wheel does, pan with the middle button or Space, go back with the mouse's back button, and switch tools faster.",
+      "body": [
+        {
+          "h": "Document or CAD mouse"
+        },
+        {
+          "list": [
+            "<b>Document</b> (the default): the wheel scrolls the pages, and <kbd>{{mod}}</kbd>+wheel zooms at the pointer.",
+            "<b>CAD</b>: the wheel zooms at the pointer, as in a drawing program, and a double-click of the wheel fits the page. <kbd>Shift</kbd>+wheel scrolls."
+          ]
+        },
+        {
+          "p": "Switch between them with <b>Mouse</b> in the status bar, or with <b>Use the CAD Mouse</b> in <b>Home</b> › <b>Tools</b>. The first time you open a drawing-size page (about A2 or larger), a small card asks <b>Use the CAD mouse?</b>; it asks only once on this device."
+        },
+        {
+          "shot": "mouse-and-tools-1",
+          "alt": "Settings, Mouse and tools: the Document and CAD presets, the wheel, the middle button, the zoom speed and Return to Select after each markup"
+        },
+        {
+          "p": "<b>File</b> › <b>Settings</b> › <b>Mouse and tools</b> has the presets and, under them, each setting on its own: what the wheel does, the middle button (drag to pan, and double-click to fit the page) and the zoom speed. Settings that match neither preset show as <b>Custom</b>. They are kept on this device for every document."
+        },
+        {
+          "h": "With either preset"
+        },
+        {
+          "list": [
+            "Hold the middle button (the wheel) and drag to pan, or hold <kbd>Space</kbd> and drag.",
+            "The mouse's back and forward buttons go to the [previous and next view](#view-history), anywhere in the window.",
+            "On a trackpad, a pinch zooms."
+          ]
+        },
+        {
+          "h": "Tools"
+        },
+        {
+          "list": [
+            "<b>Previous Tool</b> (<kbd>{{previousTool}}</kbd>, or right-click the page) goes back to the tool you used before this one. Press it again to swap back. Tools that end by themselves, such as Zoom to Area, Snapshot or Calibrate, are skipped.",
+            "<b>Return to Select after each markup</b> (in Settings › Mouse and tools, off at first): a comment or measuring tool goes back to Select after one markup. A text box is edited first.",
+            "Markups that lie wholly outside their page, often from another program, are flagged in the [Comments pane](#reviewing-comments) (“3 outside the page”). <b>Bring Back</b> there, or <b>Bring Off-Page Markups Back</b> on the page's right-click menu, moves them onto their pages in one Undo step."
+          ]
+        },
+        {
+          "tip": "<b>Tell Me</b> finds <b>Use the CAD Mouse</b> and <b>Return to Select After Each Markup</b>."
+        }
+      ]
+    },
+    "links": {
+      "title": "Links",
+      "summary": "Make links to a page, a spot, a web or email address or another PDF, check where every link goes, and turn addresses in the text into links.",
+      "body": [
+        {
+          "h": "To make a link"
+        },
+        {
+          "steps": [
+            "Choose <b>Comment</b> › <b>Link</b> and drag a rectangle over the text or area that should be the link.",
+            "In the <b>Link</b> window, choose where it goes: <b>A page in this document</b>, <b>A spot in this document</b> (the page, the position and the zoom), <b>A web address</b>, <b>An email address</b> or <b>Another PDF</b>.",
+            "For a spot, choose <b>Choose the Spot…</b>, scroll and zoom to it, then press <b>Use This View</b>. For another PDF, type its file name or choose <b>Choose File…</b>, and the page in that file.",
+            "Choose <b>Create link</b>."
+          ]
+        },
+        {
+          "list": [
+            "Click a link to follow it. A web or email link asks first and opens in your browser. A link to another PDF goes to its tab if it is open, or asks you to choose the file once.",
+            "A link to another PDF holds only its file name. Keep the two files in the same folder so other PDF viewers find it too.",
+            "Select a link (with <b>Select Comments</b>) to change it in the Properties pane: <b>Edit Link…</b>, its <b>Border</b> (None, Solid, Dashed or Underline), border colour and width, and <b>Highlight on click</b>."
+          ]
+        },
+        {
+          "h": "The Links pane"
+        },
+        {
+          "shot": "links-1",
+          "alt": "The Links pane listing the links of all pages, after Check Links found links that go nowhere",
+          "caption": "1 Check Links and Auto-Link · 2 This page or All pages · 3 Each link, where it goes and its page"
+        },
+        {
+          "list": [
+            "Open it with the <b>Links</b> button in the left rail. It lists the links of <b>This page</b> or <b>All pages</b>: where each goes and the page it is on. Sheet numbers show next to page numbers.",
+            "Click a link, or press <kbd>Enter</kbd> on it, to show it on its page and select it. <b>Go To</b> follows it, <b>Edit…</b> changes where it goes, and <b>Delete</b> (or <kbd>{{delete}}</kbd>) removes it.",
+            "<b>Check Links</b> looks at every link: one to a page or a named place that is not in the file, or one that does nothing, is marked. <b>Show only links that go nowhere</b> lists just those. Links to another file or program are counted but not checked."
+          ]
+        },
+        {
+          "h": "To turn addresses into links"
+        },
+        {
+          "p": "In the Links pane, choose <b>Auto-Link…</b>. {{app}} finds the web and email addresses in the page text, says how many there are and how many already have a link, and <b>Make Links</b> makes the rest in one Undo step."
+        },
+        {
+          "tip": "Links are standard PDF links: other PDF viewers follow them too. Their borders show on screen; some printers leave out a link's border."
+        }
+      ]
+    },
+    "drawing-layers": {
+      "title": "Drawing layers",
+      "summary": "Show or hide a drawing's own layers, such as one trade at a time, and save the layers you want as the file's default.",
+      "body": [
+        {
+          "p": "Drawings exported from CAD programs often keep their layers (in PDF they are called optional content). Open the <b>Layers</b> pane from the left rail to see them."
+        },
+        {
+          "shot": "drawing-layers-1",
+          "alt": "The Layers pane with a drawing's layers, one switched off, and the markup layers below them",
+          "caption": "1 Import as Layer and the layer options · 2 The drawing's layers with their eye switches · 3 The markup layers"
+        },
+        {
+          "steps": [
+            "Click the eye of a layer to hide it or show it. Hiding a layer hides its sub-layers too.",
+            "To go back to the layers the file opens with, choose <b>Layer options</b> (the <b>…</b> button) › <b>Reset to File's Default</b>."
+          ]
+        },
+        {
+          "list": [
+            "Switching layers changes only your view, never the file. {{app}} remembers your view for this file on this device, so it opens the same way next time; <b>Clear all local data</b> forgets it.",
+            "The pages, thumbnails, the loupe and [Thin Lines](#thin-lines) all follow the layers you show.",
+            "A lock marks a layer the file locks: its switch can't be changed. <b>Never prints</b> and <b>Print only</b> mark layers the file prints that way."
+          ]
+        },
+        {
+          "h": "To save the layers as the file's default"
+        },
+        {
+          "p": "Choose <b>Layer options</b> › <b>Save as File's Default</b>, then press <kbd>{{save}}</kbd>. The file then opens with these layers shown in any PDF viewer. It is one Undo step."
+        },
+        {
+          "h": "Printing"
+        },
+        {
+          "p": "Printing and <b>Export Print-Ready PDF</b> show the layers as you see them, and the window says how many are hidden. Tick <b>Use the file's default layers</b> to print as the file sets them instead. Layers the file marks as never printing stay out."
+        }
+      ]
+    },
+    "markup-layers": {
+      "title": "Comments and measurements on layers",
+      "summary": "Keep comments and measurements on their own layers, to show, hide, lock or print them together, in {{app}} and in other PDF viewers.",
+      "body": [
+        {
+          "p": "Your comments and measurements can go on layers of their own, listed under <b>Markup layers</b> in the [Layers pane](#drawing-layers). They are real PDF layers, grouped under one <b>Markups</b> heading, so other PDF viewers show and hide them too."
+        },
+        {
+          "list": [
+            "The first comment you add goes on a new layer <b>Markups</b>, and the first measurement on <b>Measurements</b>. To turn this off, clear <b>Put new comments and measurements on automatic layers</b> in <b>File</b> › <b>Settings</b> › <b>Markup layers</b>.",
+            "Click a layer's name to make it the <b>active</b> layer: new comments and measurements go there. Click it again to stop.",
+            "The <b>Layer</b> box in the Properties pane shows the layer of the selected markup, and moves it to another. With a tool chosen, the same box says where its new items go."
+          ]
+        },
+        {
+          "shot": "markup-layers-1",
+          "alt": "The Markup layers in the Layers pane, with the options menu of one layer open",
+          "caption": "1 The active layer · 2 A layer's options"
+        },
+        {
+          "h": "To work with markup layers"
+        },
+        {
+          "list": [
+            "<b>New Layer</b> adds one. Each layer's options button (or right-click, or <kbd>{{menu}}</kbd>) has <b>New Sub-layer</b>, <b>Rename</b>, <b>Delete Layer…</b>, <b>Set as Active Layer</b>, <b>Locked</b>, <b>Printing</b>, <b>Move Selected Markups Here</b>, <b>Select All on Layer</b>, <b>Hide Others</b>, <b>Show All Markup Layers</b>, <b>Merge Into</b> and <b>Arrange</b>.",
+            "Click the eye to hide or show a layer's markups. Hidden markups can't be selected.",
+            "<b>Locked</b>: the layer's markups can't be selected, moved, changed or deleted in {{app}}. Other PDF viewers lock only its switch.",
+            "<b>Printing</b>: <b>Prints when shown</b>, <b>Never prints</b> or <b>Print only</b>.",
+            "Drag a layer to reorder it, or drop it on another to make it a sub-layer. With the keyboard: <kbd>F2</kbd> renames, <kbd>{{delete}}</kbd> deletes, <kbd>Alt</kbd> with the up and down arrows moves it, and with the right and left arrows nests it or moves it out.",
+            "Deleting a layer with markups asks whether to delete them too or move them to Markups.",
+            "Each change is one Undo step, and <kbd>{{save}}</kbd> saves the layers with the file."
+          ]
+        },
+        {
+          "h": "Hidden layers elsewhere"
+        },
+        {
+          "list": [
+            "The [Measurements pane](#measurements-pane), its totals, the placed summary and measurement exports leave out measurements on hidden layers, and say so (“1 layer hidden: 3 measurements not counted”). <b>Show them</b> shows those layers again.",
+            "The [Comments pane](#reviewing-comments) still lists comments on hidden layers, dimmed, with “On a hidden layer”. Its <b>Options</b> has a <b>Layer</b> filter.",
+            "<b>Export CRS (Excel)</b> takes every comment unless you tick <b>Only visible layers</b>.",
+            "Printing shows the markups as you see them."
+          ]
+        }
+      ]
+    },
+    "import-layer": {
+      "title": "Importing a page as a layer",
+      "summary": "Place a page of another PDF, such as a letterhead, a background or another trade's drawing, on your pages, in front or behind, on its own layer.",
+      "body": [
+        {
+          "steps": [
+            "Choose <b>Organize</b> › <b>Import as Layer</b>, or <b>Import as Layer…</b> in the Layers pane.",
+            "Under <b>Source</b>, choose an open document or <b>Choose File…</b>, and the <b>Source pages</b>.",
+            "Under <b>Place on</b>, choose the pages: all, the current page, the selected pages or a range. With several source pages, choose <b>The first source page on every page</b> or <b>One to one</b>.",
+            "Choose a <b>Layer</b>: a new one, named after the file, or an earlier import's layer.",
+            "Set the look: <b>Scale</b> (or <b>Fit Page</b>), <b>Rotation</b>, <b>Opacity</b> and a <b>Tint</b>, and the <b>Position</b>: <b>In front of the page</b> or <b>Behind the page</b>.",
+            "Choose <b>Place on Page</b>. The page follows the pointer: click to put it down."
+          ]
+        },
+        {
+          "shot": "import-layer-1",
+          "alt": "The Import as Layer window: the source document and pages, the target pages, the layer, the look and the position, with a preview",
+          "caption": "1 Source · 2 Place on · 3 Layer · 4 Look and position · 5 Preview"
+        },
+        {
+          "steps": [
+            "Fine-tune it: drag it, move it with the arrow keys (<kbd>Shift</kbd> for 10 pt steps), or type the centre, scale and rotation in the bar above the document.",
+            "Press <kbd>Enter</kbd> (or <b>Apply</b>) to place it on every chosen page, in one Undo step. <kbd>Esc</kbd> cancels."
+          ]
+        },
+        {
+          "shot": "import-layer-2",
+          "alt": "An imported page being placed on a drawing, with the bar for its centre, scale and rotation",
+          "caption": "1 The bar: centre, scale and rotation · 2 The imported page"
+        },
+        {
+          "list": [
+            "The imported page goes on its own layer in the [Layers pane](#drawing-layers), switched on and off like any layer. Its own layers come in as sub-layers.",
+            "To move it later, open the layer's menu › <b>Move or Resize Imported Content</b>: its outline shows, and a change applies to every page of the layer. <b>Delete Layer</b> removes it from every page.",
+            "Other PDF viewers show it as part of the page, on its layer. Only {{app}} moves or resizes it."
+          ]
+        }
+      ]
+    },
+    "combine-files": {
+      "title": "Combining files",
+      "summary": "Join open documents, PDF files and images into one new document, with their bookmarks, comments, form fields, layers and sheet names.",
+      "body": [
+        {
+          "steps": [
+            "Choose <b>Organize</b> › <b>Combine Files</b>. The document you are in is listed first.",
+            "Add more with <b>Add Open Document</b> and <b>Add Files…</b> (PDF, JPG or PNG; an image becomes one page), or drop files on the list.",
+            "Put them in order by dragging or with the arrow buttons. For a PDF, type the pages to take (such as 1-3, 8), or leave the box empty for all of them; the strip shows the pages that go in.",
+            "Under <b>Keep</b>, choose <b>Bookmarks</b>, <b>Comments and measurements</b> and <b>Form fields</b>. Then choose <b>Combine</b>."
+          ]
+        },
+        {
+          "shot": "combine-files-1",
+          "alt": "The Combine Files window with three files, their page strips and the Keep options",
+          "caption": "1 Add files · 2 The files in order, with their pages · 3 What to keep"
+        },
+        {
+          "list": [
+            "The result opens as a new document; the files themselves are not changed.",
+            "Each file gets a bookmark, with its own bookmarks under it. Links always stay.",
+            "Markup layers with the same name become one layer, and each file's drawing layers are grouped under its name. [Sheet names](#sheet-names) are kept.",
+            "A form field whose name an earlier file already uses gets a number (name_2), so the two stay apart. The window lists these before you combine."
+          ]
+        }
+      ]
+    },
+    "sheet-names": {
+      "title": "Sheet names",
+      "summary": "Give each page its sheet number and title, such as P-101 Ground floor piping plan, by typing, by number ranges or by reading them from the title blocks.",
+      "body": [
+        {
+          "steps": [
+            "Choose <b>Organize</b> › <b>Sheet Names</b>. Each page has a row with its <b>Sheet number</b> and <b>Title</b>.",
+            "Type in the rows (the arrow keys, <kbd>Enter</kbd> and <kbd>Tab</kbd> move between them), or fill a <b>Number range</b>: the pages (empty for the selected pages, or all), a <b>Prefix</b> and the <b>Start</b>, then <b>Fill Numbers</b>. P- and 001 give P-001, P-002 and so on.",
+            "Choose <b>Apply</b>. It is one Undo step."
+          ]
+        },
+        {
+          "shot": "sheet-names-1",
+          "alt": "The Sheet Names window with a number range filled in and a sheet number and title on each row",
+          "caption": "1 Number range · 2 Read from Title Block · 3 One row per page"
+        },
+        {
+          "h": "To read them from the title blocks"
+        },
+        {
+          "steps": [
+            "Choose <b>Read from Title Block…</b>.",
+            "On any sheet, draw a box round the sheet number, then one round the title (or <b>Skip Title</b>). {{app}} reads the same place on every page, also on sheets of other sizes.",
+            "Check the rows and choose <b>Apply</b>."
+          ]
+        },
+        {
+          "list": [
+            "Scanned sheets have no text to read: <b>Recognize Text There</b> reads just the boxes with OCR. Rows read that way are marked <b>Check</b>."
+          ]
+        },
+        {
+          "h": "Where sheet names show"
+        },
+        {
+          "list": [
+            "Under the thumbnails, in the page box of the status bar (“P-103 (4 of 6)”), in the Links pane and in the comment review sheet's Sheet column.",
+            "Type a sheet number in the page box to go to that sheet.",
+            "Sheet numbers are saved as the PDF's page labels, so Acrobat Reader and the desktop PDF editors show them in their page box too. Titles are kept by {{app}}.",
+            "They stay with their pages when you insert, delete or move pages."
+          ]
+        }
+      ]
+    },
+    "page-marks": {
+      "title": "Headers, footers, page numbers and watermarks",
+      "summary": "Add page numbers, headers, footers and watermarks on their own layer, with fields that stay right when pages change.",
+      "body": [
+        {
+          "steps": [
+            "Choose <b>Organize</b> › <b>Page Marks</b> › <b>Header & Footer</b>, <b>Page Numbers</b> or <b>Watermark</b>.",
+            "Type the text. <b>Insert Field</b> adds the page number, the total pages, the sheet number, the date or the file name, such as “Page {page} of {total}”.",
+            "Choose the <b>Position</b>: one of six places in the header or footer, or for a watermark the centre or diagonal. A header, footer or watermark can be an image instead (a PNG or JPG logo).",
+            "Set the look: the <b>Font</b> (the fonts that come with {{app}}), <b>Size</b>, <b>Colour</b>, <b>Opacity</b> and the distance from the edge, and the pages.",
+            "Choose when it shows: <b>Always</b>, <b>Only when printed</b> or <b>Only on screen</b>. Check the preview, then choose <b>Apply</b>."
+          ]
+        },
+        {
+          "shot": "page-marks-1",
+          "alt": "The Page Marks window for page numbers with the sheet number field, a footer position and a preview of the page",
+          "caption": "1 The mark · 2 Text and fields · 3 Position · 4 Look · 5 Preview"
+        },
+        {
+          "list": [
+            "Each kind of mark goes on its own layer under a <b>Page marks</b> heading in the [Layers pane](#drawing-layers), and other PDF viewers show and print it too.",
+            "After you insert, delete or move pages, {{app}} draws the fields again in the same Undo step: page numbers and sheet numbers stay right.",
+            "<b>Update Page Marks</b> draws them again (for a new date, say), and <b>Remove Page Marks</b> takes them off. Both work after the file is saved and opened again."
+          ]
         }
       ]
     }

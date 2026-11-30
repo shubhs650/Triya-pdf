@@ -265,7 +265,7 @@ function ImportForm({ docId }: { docId: string }) {
       title={t('importLayer.title')}
       description={t('importLayer.description')}
       closeIcon={<Dismiss20Regular />}
-      help={dialogHelp('organize-pages')}
+      help={dialogHelp('import-layer')}
       className="marks-dialog import-dialog"
       footer={
         <>

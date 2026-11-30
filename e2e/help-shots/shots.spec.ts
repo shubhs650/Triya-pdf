@@ -22,6 +22,18 @@ import {
 } from '../support/compare.ts';
 import { expect, test } from '../support/fixtures.ts';
 import { stubSavePicker } from '../support/savePicker.ts';
+import {
+  combineShot,
+  drawingLayersShot,
+  importLayerDialogShot,
+  importLayerPlaceShot,
+  linksShot,
+  markupLayersShot,
+  mouseShot,
+  pageMarksShot,
+  sheetNamesShot,
+  templatesShot,
+} from './m15Shots.ts';
 import { shoot, type Box } from './shoot.ts';
 import {
   DRAWING,
@@ -1168,6 +1180,48 @@ test('measure-export-2: a summary of the totals on the sheet', async ({ page }) 
     ),
     pad: 0,
   });
+});
+
+// --- Layers, links, pages, templates and the mouse (M15-14) ---------------------
+
+test('drawing-layers-1: the Layers pane with a layer switched off', async ({ page }) => {
+  await drawingLayersShot(page);
+});
+
+test('markup-layers-1: markup layers, the active one and a layer menu', async ({ page }) => {
+  await markupLayersShot(page);
+});
+
+test('import-layer-1: the Import as Layer dialog', async ({ page }) => {
+  await importLayerDialogShot(page);
+});
+
+test('import-layer-2: placing an imported page', async ({ page }) => {
+  await importLayerPlaceShot(page);
+});
+
+test('links-1: the Links pane after Check Links', async ({ page }) => {
+  await linksShot(page);
+});
+
+test('combine-files-1: the Combine Files dialog', async ({ page }) => {
+  await combineShot(page);
+});
+
+test('sheet-names-1: the Sheet Names dialog', async ({ page }) => {
+  await sheetNamesShot(page);
+});
+
+test('page-marks-1: the Page Marks dialog for page numbers', async ({ page }) => {
+  await pageMarksShot(page);
+});
+
+test('templates-1: the New PDF dialog with a sketch sheet', async ({ page }) => {
+  await templatesShot(page);
+});
+
+test('mouse-and-tools-1: Settings, Mouse and tools', async ({ page }) => {
+  await mouseShot(page);
 });
 
 // --- Forms -----------------------------------------------------------------------
