@@ -3,7 +3,7 @@
 // allows copying its content (rule 9) and opens without a password. Checked in
 // the Render worker; the main thread reads only the file's header.
 import { getImageMetadata, PdfErrorCode } from '@embedpdf/models';
-import { allows } from '../../model/permissions';
+import { can, switchesFor } from '../../model/capabilities';
 import { fitWithin, IMAGE_STAMP_MAX, IMAGE_STAMP_MAX_BYTES } from '../../model/stamp';
 import { renderEngine } from '../view/host';
 import type { StampImage } from './stampStore';
@@ -34,7 +34,7 @@ export async function readStampImage(
   }
   try {
     const sec = { permissions: doc.permissions, revision: doc.isEncrypted ? 3 : -1 };
-    if (!allows(sec, 'copy')) return { image: null, problem: 'pdfNoCopy' };
+    if (!can(switchesFor(sec), 'copy')) return { image: null, problem: 'pdfNoCopy' };
     const page = doc.pages[0];
     if (!page) return { image: null, problem: 'pdfBroken' };
     const size = fitWithin(page.size, IMAGE_STAMP_MAX);

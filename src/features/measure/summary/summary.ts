@@ -19,7 +19,7 @@ import {
 } from '@embedpdf/models';
 import type { PluginRegistry } from '@embedpdf/core';
 import type { AnnotationCapability, AnnotationScope } from '@embedpdf/plugin-annotation';
-import { documentStore, securityOf } from '../../../app/store/documentStore';
+import { documentStore } from '../../../app/store/documentStore';
 import { format, t } from '../../../i18n';
 import { readItems } from '../../../model/measureData';
 import { groupMeasurements } from '../../../model/measureList';
@@ -33,7 +33,6 @@ import {
   type SummaryScope,
   type SummaryWords,
 } from '../../../model/measureSummary';
-import { allows } from '../../../model/permissions';
 import { isReplaying, joinStep, outsideHistory } from '../../annotate/historyJoin';
 import { pageSize, showStatusToast } from '../../snapshot/snapshot';
 import { goToPoint } from '../../view/controller';
@@ -42,6 +41,7 @@ import { TOOL_SUBJECT, toolOf, withFileMeta } from '../measurements';
 import { stagePageData } from '../pageData';
 import { measureEntries } from '../pane/measureEntries';
 import { loadScales, scaleStore } from '../scaleStore';
+import { metaCan } from '../../../app/store/capabilities';
 
 /** Ids of the summaries known in this session (made here, or read from a file's Triya data). */
 const known = new Set<string>();
@@ -166,7 +166,7 @@ function schedule(registry: PluginRegistry, docId: string, how: 'join' | 'outsid
 export function summaryBlocked(docId: string): string | null {
   const meta = documentStore.getState().docs[docId]?.meta;
   if (!meta) return t('ribbon.needsDocument');
-  return allows(securityOf(meta), 'annotate') ? null : t('measureSummary.restricted');
+  return metaCan(meta, 'annotate') ? null : t('measureSummary.restricted');
 }
 
 /** Margin from the page's top right corner where a new summary goes (points). */

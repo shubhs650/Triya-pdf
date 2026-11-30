@@ -16,10 +16,9 @@
 import type { PdfAnnotationObject, Rect } from '@embedpdf/models';
 import { createStore, useStore } from 'zustand';
 import { recordError } from '../../../app/diagnostics';
-import { documentStore, securityOf } from '../../../app/store/documentStore';
+import { documentStore } from '../../../app/store/documentStore';
 import { RpcError } from '../../../engine/errors';
 import { msg, t, type MessageKey } from '../../../i18n';
-import { allows } from '../../../model/permissions';
 import { runTransfer, showPagesError, syncLive, transferBlocked } from '../../pages/pageOps';
 import type { PagePoint } from '../../../app/commands/dispatch';
 import { workClient } from '../../view/host';
@@ -30,6 +29,7 @@ import { annotationState } from '../selection';
 import { announceTransfer } from './transferAnnounce';
 import { fixedReason } from '../properties/flagActions';
 import { tick } from './clipboardClock';
+import { metaCan } from '../../../app/store/capabilities';
 
 export interface Clip {
   /** The clipboard PDF: empty pages with the copied comments. */
@@ -161,7 +161,7 @@ export function copyBlocked(docId: string | null): MessageKey | null {
   if (!docId) return msg('ribbon.needsDocument');
   const d = documentStore.getState().docs[docId];
   if (!d) return msg('ribbon.needsDocument');
-  if (!allows(securityOf(d.meta), 'copy')) return msg('protect.restricted');
+  if (!metaCan(d.meta, 'copy')) return msg('protect.restricted');
   if (selectedObjects(docId).length === 0) return msg('transfer.copy.none');
   return null;
 }
@@ -178,7 +178,7 @@ export function cutBlocked(docId: string | null): MessageKey | null {
   const copy = copyBlocked(docId);
   if (copy || !docId) return copy;
   const d = documentStore.getState().docs[docId];
-  if (d && !allows(securityOf(d.meta), 'annotate')) return msg('protect.restricted');
+  if (d && !metaCan(d.meta, 'annotate')) return msg('protect.restricted');
   // A Locked or Read only comment is never deleted, so never cut (M6-06).
   return fixedReason(selectedObjects(docId));
 }

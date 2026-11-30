@@ -12,7 +12,7 @@
 // No PDF work here (rule 1): plain arithmetic, then the plugin's update.
 import { PdfAnnotationSubtype, type PdfAnnotationObject } from '@embedpdf/models';
 import { createStore, useStore } from 'zustand';
-import { documentStore, securityOf } from '../../app/store/documentStore';
+import { documentStore } from '../../app/store/documentStore';
 import type { PagePoint } from '../../app/commands/dispatch';
 import { leaderFor, leaderOf, offsetOf } from '../../model/dimension';
 import { curveValue, isCurveTool } from '../../model/measureCurve';
@@ -22,7 +22,6 @@ import { holeProblem, holesThatFit } from '../../model/measureQuantity';
 import { format, t } from '../../i18n';
 import { showStatusToast } from '../snapshot/snapshot';
 import { measurePoints } from '../../model/measurement';
-import { allows } from '../../model/permissions';
 import type { Pt } from '../../model/scale';
 import { isFixed } from '../annotate/properties/model';
 import { annotationCapability } from '../annotate/selection';
@@ -31,6 +30,7 @@ import { loupeSettingsStore } from './loupeSettings';
 import { hideLoupe, loupeStore } from './loupePointer';
 import { measureRect } from './measurements';
 import { clearSnapMarker, snapPointIn } from './snapping';
+import { metaCan } from '../../app/store/capabilities';
 
 /** A right-click this close to a point (CSS px) is on it; to an edge, beside it. */
 export const POINT_HIT_PX = 7;
@@ -70,7 +70,7 @@ export function editTarget(docId: string, a: PdfAnnotationObject): EditTarget | 
   // A Count is one point: it moves as a whole, with the plugin's own drag (M14-07).
   if (!meta || meta.tool === 'count' || isFixed(a)) return null;
   const doc = documentStore.getState().docs[docId];
-  if (!doc || !allows(securityOf(doc.meta), 'annotate')) return null;
+  if (!doc || !metaCan(doc.meta, 'annotate')) return null;
   return { tool: meta.tool, handles: handlesOf(meta.tool, measurePoints(a)) };
 }
 

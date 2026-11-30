@@ -7,7 +7,8 @@ import { documentStore, securityOf, type DocumentMeta } from '../../app/store/do
 import { isAbortError, RpcError } from '../../engine/errors';
 import { format, msg, t, type MessageKey } from '../../i18n';
 import { parseRange } from '../print/options';
-import { CAPABILITIES, allows } from '../../model/permissions';
+import { CAPABILITIES } from '../../model/permissions';
+import { metaCan } from '../../app/store/capabilities';
 import { pickPdfFiles } from '../../storage/fileAccess';
 import { openFiles } from '../open/openDocument';
 import { renderEngine, workClient } from '../view/host';
@@ -51,9 +52,10 @@ export function sourcePages(
 
 /** A document open with full access (M4-Q2), so its pages may leave it unencrypted. */
 export function hasFullAccess(meta: DocumentMeta): boolean {
-  const sec = securityOf(meta);
   return (
-    sec.revision < 0 || meta.ownerUnlocked === true || CAPABILITIES.every((c) => allows(sec, c))
+    securityOf(meta).revision < 0 ||
+    meta.ownerUnlocked === true ||
+    CAPABILITIES.every((c) => metaCan(meta, c))
   );
 }
 

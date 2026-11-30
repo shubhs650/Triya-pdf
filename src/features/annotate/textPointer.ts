@@ -11,13 +11,13 @@
 import type { PluginRegistry } from '@embedpdf/core';
 import { PdfAnnotationSubtype, type PdfAnnotationObject } from '@embedpdf/models';
 import type { PointerEvent as ReactPointerEvent } from 'react';
-import { securityOf, documentStore } from '../../app/store/documentStore';
-import { allows } from '../../model/permissions';
+import { documentStore } from '../../app/store/documentStore';
 import { hostStore } from '../view/host';
 import { focusDocumentView } from '../view/focus';
 import { annotationCapability } from './selection';
 import { TEXT_BODY_ATTR } from './textEdit';
 import { MOVE_THRESHOLD_PX, pageDelta } from './textEditModel';
+import { metaCan } from '../../app/store/capabilities';
 
 /** The annotation plugin's drag calls (the same its selection box uses). */
 interface DragInternals {
@@ -48,7 +48,7 @@ export interface PageGeometry {
 /** Whether the comment may change: annotate permission (rule 9), not locked (M6-06). */
 function movable(docId: string, obj: PdfAnnotationObject): boolean {
   const meta = documentStore.getState().docs[docId]?.meta;
-  if (!meta || !allows(securityOf(meta), 'annotate')) return false;
+  if (!meta || !metaCan(meta, 'annotate')) return false;
   try {
     const scope = annotationCapability()?.forDocument(docId);
     return !!scope && !scope.isAnnotationStructurallyLocked(obj);

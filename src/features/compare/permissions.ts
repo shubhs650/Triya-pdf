@@ -5,7 +5,11 @@
 // content-copying permission of every file on both sides. The permissions password lifts
 // a file's restrictions (unlock.ts); nothing is bypassed. A blocked action names the file
 // and the reason. Pure.
-import { allows, type Security } from '../../model/permissions';
+import { can, switchesFor } from '../../model/capabilities';
+import type { Security } from '../../model/permissions';
+
+/** Through the capability switches (M15-04, D-88), as every other permission check. */
+const permits = (sec: Security, need: 'annotate' | 'copy'): boolean => can(switchesFor(sec), need);
 
 export type CompareAction =
   'view' | 'comment' | 'copyText' | 'exportOverlay' | 'changeRegister' | 'saveComparison';
@@ -44,11 +48,11 @@ export function blockFor(
   if (action === 'view') return null;
   if (action === 'comment') {
     const f = files.find((x) => x.docId === target);
-    return f && !allows(f.security, 'annotate')
+    return f && !permits(f.security, 'annotate')
       ? { docId: f.docId, name: f.name, capability: 'annotate' }
       : null;
   }
-  const f = files.find((x) => !allows(x.security, 'copy'));
+  const f = files.find((x) => !permits(x.security, 'copy'));
   return f ? { docId: f.docId, name: f.name, capability: 'copy' } : null;
 }
 
@@ -61,5 +65,5 @@ export interface FileLimits {
 }
 
 export function limitsOf(security: Security): FileLimits {
-  return { comment: !allows(security, 'annotate'), copy: !allows(security, 'copy') };
+  return { comment: !permits(security, 'annotate'), copy: !permits(security, 'copy') };
 }

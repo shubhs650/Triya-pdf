@@ -2,14 +2,21 @@
 // code registers a handler per command id; the ribbon, quick access toolbar,
 // backstage and (M1-11) keyboard shortcuts all go through `runCommand`.
 import { msg, type MessageKey } from '../../i18n';
-import { allows, type Capability, type Security } from '../../model/permissions';
+import { can, type Need, type Switches } from '../../model/capabilities';
+import type { Security } from '../../model/permissions';
 import { COMMANDS } from '../commands';
+import { switchesOf } from '../store/capabilities';
 import { documentStore, securityOf, selectActive } from '../store/documentStore';
 
 export interface CommandContext {
   hasDocument: boolean;
-  /** The active document's permission state (null without a document). */
+  /** The active document's permission state (null without a document): shown, never a gate. */
   security: Security | null;
+  /**
+   * The active document's capability switches (M15-04, D-88), from its permission
+   * flags (null without a document): what `requires` is checked against.
+   */
+  switches: Switches | null;
 }
 
 /** A point on a page: page index and page points (top-left origin, as displayed unrotated). */
@@ -44,10 +51,11 @@ export interface CommandHandler {
   /** Needs an open document (disabled with a reason otherwise). */
   requiresDocument?: boolean;
   /**
-   * What the active document's permission flags must allow (rule 9, D-19).
+   * What the active document's capability switches must allow (M15-04, D-88): a
+   * permission capability (rule 9, D-19) or a switch such as `organizePages`.
    * Disabled with "restricted by the document's security settings" otherwise.
    */
-  requires?: Capability | readonly Capability[];
+  requires?: Need | readonly Need[];
   /**
    * Any other reason the command is unavailable right now (null: enabled). `args`: as
    * the command would run (a tab menu's tab, M11-05).
@@ -115,7 +123,11 @@ export function registerCommand(id: string, handler: CommandHandler): () => void
 
 export function commandContext(): CommandContext {
   const active = selectActive(documentStore.getState());
-  return { hasDocument: active !== null, security: active ? securityOf(active.meta) : null };
+  return {
+    hasDocument: active !== null,
+    security: active ? securityOf(active.meta) : null,
+    switches: active ? switchesOf(active.meta) : null,
+  };
 }
 
 export function commandState(
@@ -128,9 +140,10 @@ export function commandState(
   if (!h) return { enabled: false, pressed, reason: msg('ribbon.notReady') };
   if ((h.requiresDocument || h.requires) && !ctx.hasDocument)
     return { enabled: false, pressed, reason: msg('ribbon.needsDocument') };
-  const needs: readonly Capability[] =
+  const needs: readonly Need[] =
     h.requires === undefined ? [] : typeof h.requires === 'string' ? [h.requires] : h.requires;
-  if (ctx.security && needs.some((c) => ctx.security && !allows(ctx.security, c)))
+  const sw = ctx.switches;
+  if (sw && needs.some((n) => !can(sw, n)))
     return { enabled: false, pressed, reason: msg('protect.restricted') };
   const reason = h.disabledReason?.(ctx, args) ?? null;
   if (reason) return { enabled: false, pressed, reason };

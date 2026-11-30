@@ -4369,5 +4369,8 @@
       "done": "Got it",
       "skip": "Skip tips"
     }
+  },
+  "collab": {
+    "othersMarkup": "Someone else made this markup, and changing others' markups is turned off for this document."
   }
 }

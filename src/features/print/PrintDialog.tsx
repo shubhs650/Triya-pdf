@@ -1,8 +1,7 @@
 import { Dismiss20Regular } from '@fluentui/react-icons/svg/dismiss';
 import { useTranslation } from 'react-i18next';
-import { securityOf, useDocuments } from '../../app/store/documentStore';
+import { useDocuments } from '../../app/store/documentStore';
 import { format, msg, type MessageKey } from '../../i18n';
-import { allows } from '../../model/permissions';
 import { Button, Dialog, ProgressBar, TextField } from '../../ui/components';
 import {
   DPI,
@@ -25,6 +24,7 @@ import {
   viewerBlockFor,
 } from './printStore';
 import { dialogHelp } from '../help/openHelp';
+import { metaCan } from '../../app/store/capabilities';
 
 const RANGES: [RangeKind, MessageKey][] = [
   ['all', msg('print.range.all')],
@@ -87,7 +87,7 @@ export function PrintDialog() {
   const failed = usePrint((s) => s.error === 'failed');
   const doc = useDocuments((s) => (docId ? s.docs[docId] : undefined));
   if (!docId || !doc) return null;
-  const highAllowed = allows(securityOf(doc.meta), 'printHighQuality');
+  const highAllowed = metaCan(doc.meta, 'printHighQuality');
   const targets = targetsOf(docId, o);
   const percentOk = o.scale !== 'custom' || isPercentValid(o.percent);
   const rangeError = targets.ok ? null : t(ERRORS[targets.error] ?? msg('print.error.syntax'));

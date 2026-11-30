@@ -3,9 +3,8 @@ import { Search20Regular } from '@fluentui/react-icons/svg/search';
 import type { PdfAnnotationObject } from '@embedpdf/models';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { securityOf, useDocuments } from '../../../app/store/documentStore';
+import { useDocuments } from '../../../app/store/documentStore';
 import { format } from '../../../i18n';
-import { allows } from '../../../model/permissions';
 import { IconButton } from '../../../ui/components';
 import { goToPoint } from '../../view/controller';
 import { annotationTypeKey } from '../annotationTypes';
@@ -31,6 +30,7 @@ import {
 } from './commentsStore';
 import { STATUS_KEYS } from './statusLabels';
 import { buildThread, childrenOf, type Thread } from './thread';
+import { metaCan } from '../../../app/store/capabilities';
 
 const NO_THREAD: Thread = { replies: [], states: [], history: [] };
 
@@ -48,7 +48,7 @@ export function CommentsPane() {
   const page = useDocuments((s) => (docId ? (s.docs[docId]?.view.page ?? 0) : 0));
   const canEdit = useDocuments((s) => {
     const meta = docId ? s.docs[docId]?.meta : undefined;
-    return meta ? allows(securityOf(meta), 'annotate') : false;
+    return metaCan(meta, 'annotate');
   });
   const selected = useSelectedAnnotations(docId);
 

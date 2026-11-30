@@ -1,8 +1,7 @@
 import { Delete20Regular } from '@fluentui/react-icons/svg/delete';
 import { useTranslation } from 'react-i18next';
 import type { PdfAnnotationObject } from '@embedpdf/models';
-import { securityOf, useDocuments } from '../../app/store/documentStore';
-import { allows } from '../../model/permissions';
+import { useDocuments } from '../../app/store/documentStore';
 import { defaultShape, isCurveTool, type CurveShape } from '../../model/measureCurve';
 import { isAreaTool, metaOf, type CaptionPlace } from '../../model/measureMarkup';
 import { measurePoints } from '../../model/measurement';
@@ -31,6 +30,7 @@ import {
 } from './measurements';
 import { QuantityFields } from './QuantityFields';
 import { useScales } from './scaleStore';
+import { metaCan } from '../../app/store/capabilities';
 
 const TOP: CaptionPlace = 'top';
 
@@ -52,7 +52,7 @@ export function MeasureInfo({ docId }: { docId: string }) {
   useScales((s) => s.docs[docId]);
   const canEdit = useDocuments((s) => {
     const meta = s.docs[docId]?.meta;
-    return meta ? allows(securityOf(meta), 'annotate') : false;
+    return metaCan(meta, 'annotate');
   });
   const one = sel.length === 1 ? sel[0] : undefined;
   if (!one || !kindOf(docId, one)) return null;
@@ -170,7 +170,7 @@ function AreaFacts({ docId, a }: { docId: string; a: PdfAnnotationObject }) {
   const { t } = useTranslation();
   const canEdit = useDocuments((s) => {
     const m = s.docs[docId]?.meta;
-    return m ? allows(securityOf(m), 'annotate') : false;
+    return metaCan(m, 'annotate');
   });
   const meta = metaOf(a) ?? metaFor(docId, a);
   if (!meta || !isAreaTool(meta.tool)) return null;

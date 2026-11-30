@@ -14,9 +14,8 @@ import type { PointerEvent } from 'react';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { useApp } from '../../app/store/appStore';
-import { securityOf, useDocuments } from '../../app/store/documentStore';
+import { useDocuments } from '../../app/store/documentStore';
 import { format } from '../../i18n';
-import { allows } from '../../model/permissions';
 import { ratioLabel } from '../../model/scale';
 import {
   BOX_HANDLES,
@@ -40,6 +39,7 @@ import {
   setViewportRect,
   useViewports,
 } from './viewports';
+import { metaCan } from '../../app/store/capabilities';
 
 const STEP = 1;
 const BIG_STEP = 10;
@@ -106,7 +106,7 @@ export function ViewportLayer({
   const active = useDocuments((s) => s.activeId === documentId);
   const canEdit = useDocuments((s) => {
     const meta = s.docs[documentId]?.meta;
-    return meta ? allows(securityOf(meta), 'annotate') : false;
+    return metaCan(meta, 'annotate');
   });
   // Borders take clicks on the Measure tab with Select only (Q22).
   const editable = active && canEdit && tab === 'measure' && tool === 'select';

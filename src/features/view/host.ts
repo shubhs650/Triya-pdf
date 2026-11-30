@@ -6,17 +6,17 @@ import type { PluginRegistry } from '@embedpdf/core';
 import type { DocumentManagerCapability } from '@embedpdf/plugin-document-manager';
 import { createStore, useStore } from 'zustand';
 import { PdfErrorCode, type PdfAnnotationObject } from '@embedpdf/models';
-import { documentStore, securityOf } from '../../app/store/documentStore';
+import { documentStore } from '../../app/store/documentStore';
 import { createRenderEngine, type RenderEngine } from '../../engine/createEngine';
 import { RpcError, isAbortError } from '../../engine/errors';
 import type { TextSource } from '../../engine/hostedEngine';
 import { PDFIUM_ERROR_PREFIX } from '../../engine/renderApi';
-import { allows } from '../../model/permissions';
 import { localFontConfig } from '../../engine/fonts';
 import { WorkClient } from '../../engine/workClient';
 import { instrumentEngine } from './renderStats';
 import { TileCache } from './tileCache';
 import { installRanker } from './tileScheduler';
+import { metaCan } from '../../app/store/capabilities';
 
 interface HostState {
   render: RenderEngine | null;
@@ -47,7 +47,7 @@ const textSource: TextSource = {
   },
   textSlices: (doc, slices) => {
     const meta = documentStore.getState().docs[doc.id]?.meta;
-    if (meta && !allows(securityOf(meta), 'copy')) {
+    if (meta && !metaCan(meta, 'copy')) {
       const refused = new RpcError(
         `${PDFIUM_ERROR_PREFIX}${String(PdfErrorCode.Security)}`,
         'Copying is not allowed',

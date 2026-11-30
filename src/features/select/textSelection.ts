@@ -3,8 +3,7 @@
 // parts are in selectedText.ts.
 import type { FormattedSelection, SelectionCapability } from '@embedpdf/plugin-selection';
 import { appStore } from '../../app/store/appStore';
-import { documentStore, securityOf } from '../../app/store/documentStore';
-import { allows } from '../../model/permissions';
+import { documentStore } from '../../app/store/documentStore';
 import {
   requestSearchFocus,
   runAdvancedSearch,
@@ -15,6 +14,7 @@ import {
 import { capability, hostStore } from '../view/host';
 import { pagePointAt } from '../view/pagePoint';
 import { onSelectedText, searchQueryOf } from './selectedText';
+import { metaCan } from '../../app/store/capabilities';
 
 function selection(): SelectionCapability | null {
   const registry = hostStore.getState().registry;
@@ -48,7 +48,7 @@ export function onTextSelectionAt(docId: string, clientX: number, clientY: numbe
  */
 export async function selectedQuery(docId: string): Promise<string | null> {
   const meta = documentStore.getState().docs[docId]?.meta;
-  if (!meta || !allows(securityOf(meta), 'copy')) return null;
+  if (!meta || !metaCan(meta, 'copy')) return null;
   const task = selection()?.forDocument(docId).getSelectedText();
   if (!task) return null;
   const texts = await new Promise<string[] | null>((resolve) => {

@@ -14,9 +14,9 @@ import {
 } from '@embedpdf/models';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { documentStore, securityOf, useDocuments } from '../../app/store/documentStore';
+import { documentStore, useDocuments } from '../../app/store/documentStore';
+import { metaCan } from '../../app/store/capabilities';
 import { msg, type MessageKey } from '../../i18n';
-import { allows } from '../../model/permissions';
 import type { TabOrder } from '../../model/formFacts';
 import { annotationCapability, useAnnotationState } from '../annotate/selection';
 import {
@@ -86,9 +86,7 @@ const TAB_KEYS: Record<(typeof TAB_ORDERS)[number], MessageKey> = {
 function useCanDesign(): boolean {
   return useDocuments((s) => {
     const meta = s.activeId ? s.docs[s.activeId]?.meta : undefined;
-    if (!meta) return false;
-    const sec = securityOf(meta);
-    return allows(sec, 'modify') && allows(sec, 'annotate');
+    return metaCan(meta, 'modify') && metaCan(meta, 'annotate');
   });
 }
 

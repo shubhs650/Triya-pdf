@@ -3,11 +3,47 @@
 // an edit, delete or reply targets such an id, it is written as the
 // annotation's /NM here, so EmbedPDF finds it by name — and the edit persists
 // it (ADR-005 consequence: a referenced annotation keeps its /NM).
+// Before EmbedPDF's reader lists a page's annotations here, they are named the
+// same way: its reader would otherwise write a random /NM into an annotation
+// without one, which then reached the Work worker's copy on the next paste or
+// page change and gave an untouched markup a new id (M15-04, D-88: stable ids).
 import type { PdfiumNative } from '@embedpdf/engines/pdfium';
 import type { WrappedPdfiumModule } from '@embedpdf/pdfium';
-import { parseStableId } from '../shared/annotId';
+import { parseStableId, stableAnnotId } from '../shared/annotId';
 import { readAnnotString } from './annotTiles';
-import { acquirePage, rawCall, withWideString } from './pdfium';
+import { acquirePage, docPtrOf, rawCall, withWideString } from './pdfium';
+
+/** Gives every /NM-less annotation on the page its stable id (in this copy's memory only; the Render worker's reads too). */
+export function nameAnnotations(
+  mod: WrappedPdfiumModule,
+  native: PdfiumNative,
+  docId: string,
+  pageIndex: number,
+): number {
+  const ref = acquirePage(native, docId, pageIndex);
+  let named = 0;
+  try {
+    const n = rawCall(mod, 'FPDFPage_GetAnnotCount', ref.pagePtr);
+    for (let i = 0; i < n; i++) {
+      const a = rawCall(mod, 'FPDFPage_GetAnnot', ref.pagePtr, i);
+      if (!a) continue;
+      try {
+        if (rawCall(mod, 'FPDFAnnot_HasKey', a, 'NM')) continue;
+        const id = stableAnnotId(rawCall(mod, 'EPDFAnnot_GetObjectNumber', a), pageIndex, i);
+        withWideString(mod, id, (ptr) => rawCall(mod, 'FPDFAnnot_SetStringValue', a, 'NM', ptr));
+        named++;
+      } finally {
+        rawCall(mod, 'FPDFPage_CloseAnnot', a);
+      }
+    }
+  } finally {
+    ref.release();
+  }
+  return named;
+}
+
+/** Executor methods that read every annotation of the page in their second argument. */
+const READS_PAGE = new Set(['getPageAnnotations', 'getPageAnnotationsRaw']);
 
 /** Executor methods whose third argument is an annotation addressed by id. */
 const BY_ID = new Set(['updatePageAnnotation', 'removePageAnnotation', 'renderPageAnnotation']);
@@ -61,8 +97,27 @@ export function nameTargets(
   args: readonly unknown[],
 ): void {
   const docId = (args[0] as { id?: unknown } | undefined)?.id;
+  if (typeof docId !== 'string') return;
+  // EmbedPDF's readers of several pages' or the whole document's annotations (M15-04).
+  if (method === 'getAnnotationsBatch' || method === 'getAllAnnotations') {
+    // (The document object reaches this worker without its page list: hostedEngine slimArgs.)
+    const pages =
+      method === 'getAnnotationsBatch' && Array.isArray(args[1])
+        ? (args[1] as { index?: unknown }[]).map((p) => p.index)
+        : Array.from(
+            { length: rawCall(mod, 'FPDF_GetPageCount', docPtrOf(native, docId)) },
+            (_, i) => i,
+          );
+    for (const p of pages) if (typeof p === 'number') nameAnnotations(mod, native, docId, p);
+    return;
+  }
   const page = (args[1] as { index?: unknown } | undefined)?.index;
-  if (typeof docId !== 'string' || typeof page !== 'number') return;
+  if (typeof page !== 'number') return;
+  // EmbedPDF's readers of a page's annotations (M15-04): stable ids, never random ones.
+  if (READS_PAGE.has(method)) {
+    nameAnnotations(mod, native, docId, page);
+    return;
+  }
   const annot = args[2] as { id?: unknown; inReplyToId?: unknown } | undefined;
   if (BY_ID.has(method) && typeof annot?.id === 'string')
     ensureName(mod, native, docId, page, annot.id);

@@ -238,33 +238,40 @@ export function metaFromEntry(e: MeasureEntry, fp: string): MeasureMeta {
 }
 
 /**
- * The page's /PieceInfo and /LastModified with `items` as Triya PDF's entries:
- * the rest of the file's /PieceInfo (other applications') is kept. No items:
- * our entry goes, and with nothing else /PieceInfo goes too (`remove`).
+ * The page's /PieceInfo and /LastModified with `items` as Triya PDF's
+ * measurement entries and `authors` as its original authors (M15-04, D-88,
+ * model/markupAuthors.ts): the rest of the file's /PieceInfo (other
+ * applications') is kept, and so are keys of our own /Private this version
+ * does not write. Nothing of ours left: our entry goes, and with nothing else
+ * /PieceInfo goes too (`remove`).
  */
 export function pageData(
   filePieceInfo: PdfJson | undefined,
   items: ReadonlyMap<string, PdfJson>,
   modified: string,
+  authors: ReadonlyMap<string, string> = new Map(),
 ): { set: Record<string, PdfJson>; remove: string[] } {
   const others: Dict = Object.fromEntries(
     Object.entries(dictOf(filePieceInfo) ?? {}).filter(([k]) => k !== APP_KEY),
   );
-  if (items.size === 0) {
+  const filePriv = dictOf(dictOf(dictOf(filePieceInfo)?.[APP_KEY])?.['Private']);
+  const kept: Dict =
+    filePriv?.['V'] === 1
+      ? Object.fromEntries(Object.entries(filePriv).filter(([k]) => !OWN_PRIVATE_KEYS.has(k)))
+      : {};
+  if (items.size === 0 && authors.size === 0 && Object.keys(kept).length === 0) {
     return Object.keys(others).length
       ? { set: { PieceInfo: { dict: others }, LastModified: { text: modified } }, remove: [] }
       : { set: {}, remove: ['PieceInfo'] };
   }
-  const app: Dict = {
-    LastModified: { text: modified },
-    Private: {
-      dict: {
-        Type: { name: 'TriyaMeasurements' },
-        V: 1,
-        Items: { dict: Object.fromEntries(items) },
-      },
-    },
-  };
+  const priv: Dict = { ...kept, Type: { name: 'TriyaMeasurements' }, V: 1 };
+  if (items.size) priv['Items'] = { dict: Object.fromEntries(items) };
+  // Original authors (model/markupAuthors.ts reads them back).
+  if (authors.size)
+    priv['Authors'] = {
+      dict: Object.fromEntries([...authors].map(([nm, name]) => [nm, { text: name }])),
+    };
+  const app: Dict = { LastModified: { text: modified }, Private: { dict: priv } };
   return {
     set: {
       PieceInfo: { dict: { ...others, [APP_KEY]: { dict: app } } },
@@ -273,3 +280,6 @@ export function pageData(
     remove: [],
   };
 }
+
+/** Keys of our /Private that `pageData` writes itself. */
+const OWN_PRIVATE_KEYS = new Set(['Type', 'V', 'Items', 'Authors']);

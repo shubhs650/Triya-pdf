@@ -17,41 +17,14 @@ import {
 import type { WrappedPdfiumModule } from '@embedpdf/pdfium';
 import { readAnnotString } from '../render/annotTiles';
 import { fileAttachmentColors } from '../render/fileAttach';
-import { acquirePage, rawCall, withWideString } from '../render/pdfium';
-import { stableAnnotId } from '../shared/annotId';
+import { acquirePage, rawCall } from '../render/pdfium';
+import { nameAnnotations } from '../render/annotIds';
+
+export { nameAnnotations };
 import type { JobSlice } from './scheduler';
 
 /** Pages per engine call: small enough that a checkpoint comes every few tens of ms. */
 const BATCH = 50;
-
-/** Gives every /NM-less annotation on the page its stable id (in this copy's memory only). */
-export function nameAnnotations(
-  mod: WrappedPdfiumModule,
-  native: PdfiumNative,
-  docId: string,
-  pageIndex: number,
-): number {
-  const ref = acquirePage(native, docId, pageIndex);
-  let named = 0;
-  try {
-    const n = rawCall(mod, 'FPDFPage_GetAnnotCount', ref.pagePtr);
-    for (let i = 0; i < n; i++) {
-      const a = rawCall(mod, 'FPDFPage_GetAnnot', ref.pagePtr, i);
-      if (!a) continue;
-      try {
-        if (rawCall(mod, 'FPDFAnnot_HasKey', a, 'NM')) continue;
-        const id = stableAnnotId(rawCall(mod, 'EPDFAnnot_GetObjectNumber', a), pageIndex, i);
-        withWideString(mod, id, (ptr) => rawCall(mod, 'FPDFAnnot_SetStringValue', a, 'NM', ptr));
-        named++;
-      } finally {
-        rawCall(mod, 'FPDFPage_CloseAnnot', a);
-      }
-    }
-  } finally {
-    ref.release();
-  }
-  return named;
-}
 
 const FILE_ATTACHMENT = PdfAnnotationSubtype.FILEATTACHMENT;
 

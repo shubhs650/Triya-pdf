@@ -5,17 +5,17 @@
 // the Properties pane. No PDF work here (rule 1): the box is estimated.
 import { useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { securityOf, useDocuments } from '../../app/store/documentStore';
+import { useDocuments } from '../../app/store/documentStore';
 import { useApp } from '../../app/store/appStore';
 import { leaderOf } from '../../model/dimension';
 import { captionBoundsEP, dragOffset, metaOf } from '../../model/measureMarkup';
 import { measurePoints } from '../../model/measurement';
 import type { Pt } from '../../model/scale';
-import { allows } from '../../model/permissions';
 import { isFixed } from '../annotate/properties/model';
 import { useSelectedAnnotations } from '../annotate/selection';
 import { setMeasureMeta } from './measurements';
 import { useEditPreview } from './pointEdit';
+import { metaCan } from '../../app/store/capabilities';
 
 const STEP = 1;
 const BIG_STEP = 10;
@@ -33,7 +33,7 @@ export function CaptionHandle({
   const active = useDocuments((s) => s.activeId === documentId);
   const canEdit = useDocuments((s) => {
     const meta = s.docs[documentId]?.meta;
-    return meta ? allows(securityOf(meta), 'annotate') : false;
+    return metaCan(meta, 'annotate');
   });
   const tool = useApp((s) => s.tool);
   const sel = useSelectedAnnotations(active ? documentId : null);

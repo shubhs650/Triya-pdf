@@ -6,15 +6,15 @@
 import { expandRect, PdfAnnotationSubtype, rectFromPoints, uuidV4 } from '@embedpdf/models';
 import type { PdfAnnotationObject } from '@embedpdf/models';
 import type { AnnotationCapability } from '@embedpdf/plugin-annotation';
-import { documentStore, securityOf } from '../../../app/store/documentStore';
+import { documentStore } from '../../../app/store/documentStore';
 import { recordError } from '../../../app/diagnostics';
 import { msg, t, type MessageKey } from '../../../i18n';
-import { allows } from '../../../model/permissions';
 import { cloudVertices } from '../../../model/compare/detect/clouds';
 import type { DiffEntry } from '../../../model/compare/detect/entries';
 import { capability, hostStore } from '../../view/host';
 import type { Sheet } from '../overlay/overlayState';
 import type { ShownEntry } from './diffState';
+import { metaCan } from '../../../app/store/capabilities';
 
 /** The Cloud tool's border reach (EmbedPDF: 4 × intensity + half the line, plus half the line). */
 const cloudPad = (intensity: number, width: number): number => 4 * intensity + width;
@@ -44,7 +44,7 @@ export function makeClouds(entries: readonly ShownEntry[], sheets: readonly Shee
   for (const e of entries) {
     const b = sheets[e.sheet]?.b;
     const meta = b ? docs[b.docId]?.meta : undefined;
-    if (meta && !allows(securityOf(meta), 'annotate')) return { blocked: meta.name };
+    if (meta && !metaCan(meta, 'annotate')) return { blocked: meta.name };
   }
   const cap = capability<AnnotationCapability>(registry, 'annotation');
   const tool = cap.getTool('cloud') ?? cap.getTool('polygon');

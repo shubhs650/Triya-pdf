@@ -559,6 +559,8 @@ export async function importComments(
         drop('IRT:unmapped');
       else nd.set(k, await copyValue(v, tid, pageRef));
     }
+    // Every markup has a stable /NM (M15-04, D-88): a copy of one without gets its own.
+    if (!isPopup && !nd.has('NM')) nd.set('NM', PdfString.of(uuid()));
     if (!isIdentity(m)) {
       const flags = numOf(nd.get('F')) ?? 0;
       const noRotate = (flags & 16) !== 0;

@@ -2,9 +2,8 @@ import type { FormFieldValue, PdfWidgetAnnoObject } from '@embedpdf/models';
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useApp } from '../../app/store/appStore';
-import { securityOf, useDocuments } from '../../app/store/documentStore';
+import { useDocuments } from '../../app/store/documentStore';
 import type { TabOrder } from '../../model/formFacts';
-import { allows } from '../../model/permissions';
 import { SETTLE_MS } from '../view/pageLinks';
 import {
   fieldKey,
@@ -22,6 +21,7 @@ import {
 } from './fields';
 import { isDesignTool } from './fieldModel';
 import { designOf, fill, formFactsOf, useForms, widgetsOf } from './formStore';
+import { metaCan } from '../../app/store/capabilities';
 
 /** `FPDF_GetFormType`: 0 no AcroForm; 2 a dynamic XFA form, which is not filled (§7.10). */
 const NO_FORM = 0;
@@ -66,7 +66,7 @@ export function FormLayer({
   const version = useForms((s) => s.version[documentId] ?? 0);
   const canFill = useDocuments((s) => {
     const d = s.docs[documentId];
-    return d ? allows(securityOf(d.meta), 'fillForms') : false;
+    return d ? metaCan(d.meta, 'fillForms') : false;
   });
   const formType = useDocuments((s) => s.docs[documentId]?.meta.formType ?? 0);
   // Fields designed this session (M6-14): shown before the file has them.

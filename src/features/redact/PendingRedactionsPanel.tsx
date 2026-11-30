@@ -3,15 +3,15 @@ import { Dismiss20Regular } from '@fluentui/react-icons/svg/dismiss';
 import type { PdfRedactAnnoObject } from '@embedpdf/models';
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
-import { securityOf, useDocuments } from '../../app/store/documentStore';
+import { useDocuments } from '../../app/store/documentStore';
 import { format, msg } from '../../i18n';
-import { allows } from '../../model/permissions';
 import { Button, IconButton } from '../../ui/components';
 import { runCommand } from '../../app/commands/dispatch';
 import { annotationCapability } from '../annotate/selection';
 import { goToPoint } from '../view/controller';
 import { markKind } from './markModel';
 import { setRedactPanel, useMarks, useRedactPanel } from './redactStore';
+import { metaCan } from '../../app/store/capabilities';
 
 const APPLY = 'protect.applyRedactions';
 
@@ -35,8 +35,8 @@ function Panel({ docId }: { docId: string }) {
   const ids = useId();
   const marks = useMarks(docId);
   const meta = useDocuments((s) => s.docs[docId]?.meta);
-  const canCopy = meta ? allows(securityOf(meta), 'copy') : false;
-  const canAnnotate = meta ? allows(securityOf(meta), 'annotate') : false;
+  const canCopy = metaCan(meta, 'copy');
+  const canAnnotate = metaCan(meta, 'annotate');
 
   const apply = () => void runCommand(APPLY);
   const jump = (m: PdfRedactAnnoObject) => {

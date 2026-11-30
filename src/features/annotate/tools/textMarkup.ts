@@ -11,8 +11,7 @@
 import { PdfAnnotationSubtype, uuidV4, type PdfAnnotationObject } from '@embedpdf/models';
 import type { SelectionHandlerFactory } from '@embedpdf/plugin-annotation';
 import type { SelectionCapability } from '@embedpdf/plugin-selection';
-import { documentStore, securityOf } from '../../../app/store/documentStore';
-import { allows } from '../../../model/permissions';
+import { documentStore } from '../../../app/store/documentStore';
 import { requestProfile } from '../../settings/profile/profileStore';
 import { capability, hostStore } from '../../view/host';
 import { annotationCapability } from '../selection';
@@ -20,6 +19,7 @@ import { openContentsPrompt } from './contentsPrompt';
 import { buildMarkups, textsPerPage, type MarkupTool, type PageSelection } from './markupModel';
 import { isStyleTool } from './toolDefaults';
 import { defaultsFor } from './toolDefaultsStore';
+import { metaCan } from '../../../app/store/capabilities';
 
 /**
  * A markup tool's current style (its palette: the highlight since M6-07,
@@ -43,7 +43,7 @@ function selection(): SelectionCapability | null {
 
 const mayCopy = (docId: string): boolean => {
   const meta = documentStore.getState().docs[docId]?.meta;
-  return meta ? allows(securityOf(meta), 'copy') : false;
+  return metaCan(meta, 'copy');
 };
 
 /** The selected text per page, started now (the selection is cleared right after). */
