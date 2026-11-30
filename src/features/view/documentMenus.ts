@@ -91,6 +91,8 @@ export const PAGE_MENU: readonly ContextMenuEntry[] = [
   tool('home.hand'),
   tool('home.selectText'),
   tool('home.selectAnnotations'),
+  // Back to the tool before this one (M15-08, D-85, Q26).
+  cmd('tool.previous'),
   sep('zoom'),
   cmd('view.zoomIn'),
   cmd('view.zoomOut'),
@@ -99,6 +101,9 @@ export const PAGE_MENU: readonly ContextMenuEntry[] = [
   cmd('view.fitWidth'),
   sep('rotate'),
   cmd('view.rotateCw'),
+  // Markups lying wholly outside their page (M15-08, D-85, Q27), in one undo step.
+  sep('offPage'),
+  cmd('comment.bringBackOffPage'),
   sep('properties'),
   cmd('edit.properties'),
 ];

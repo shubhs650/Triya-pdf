@@ -31,6 +31,7 @@ import {
 import { STATUS_KEYS } from './statusLabels';
 import { buildThread, childrenOf, type Thread } from './thread';
 import { metaCan } from '../../../app/store/capabilities';
+import { OffPageFlag } from './OffPageFlag';
 
 const NO_THREAD: Thread = { replies: [], states: [], history: [] };
 
@@ -123,6 +124,7 @@ export function CommentsPane() {
         onNext={step(1)}
         page={page}
       />
+      <OffPageFlag docId={docId} comments={comments} />
       <FindBox docId={docId} filter={view.filter} paneFocus={layout.rows.length === 0} />
       {isFiltered(view.filter) ? <FilterChips docId={docId} view={view} /> : null}
       {layout.rows.length > 0 ? (

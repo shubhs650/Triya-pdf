@@ -103,6 +103,8 @@ export const KEYMAP: readonly Binding[] = [
   b('view.prevView', ['Alt+ArrowLeft']),
   b('view.nextView', ['Alt+ArrowRight']),
   b('home.hand', ['H'], 'document'),
+  // Previous Tool (M15-08, D-85, Q26): back to the tool in use before this one.
+  b('tool.previous', ['W'], 'document'),
   b('home.select', ['V'], 'document'),
   // Text selection (M2-04): in the document only, so text fields keep their own.
   b('edit.copy', ['Ctrl+C'], 'document'),

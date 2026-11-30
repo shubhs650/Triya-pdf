@@ -2,6 +2,7 @@
 // (ADR-011 decision 5 set the range 1 %–6400 % as scale 0.01–64). Fit page and
 // fit width are the zoom plugin's modes; fit visible and actual size are ours.
 import { parseLocaleNumber } from '../../i18n/format';
+import { wheelFactor, type ZoomSpeed } from '../../model/mouse';
 import { MAX_ZOOM, MIN_ZOOM } from './plugins';
 
 /** Zoom In / Zoom Out stops, as factors (1 = 100 %). */
@@ -53,9 +54,9 @@ export function stepZoom(current: number, dir: 1 | -1): number {
   return MIN_ZOOM;
 }
 
-/** Ctrl+wheel: a smooth factor per wheel delta, clamped. */
-export function wheelZoom(current: number, deltaY: number): number {
-  return clampZoom(current * Math.exp(-deltaY * 0.002));
+/** A zooming wheel: a smooth factor per wheel delta at the chosen speed (M15-08), clamped. */
+export function wheelZoom(current: number, deltaY: number, speed: ZoomSpeed = 'normal'): number {
+  return clampZoom(current * wheelFactor(deltaY, speed));
 }
 
 /** "150", "150%", "150 %", "12,5 %" (de) → 1.5 / 0.125; null if not a zoom. Clamped. */

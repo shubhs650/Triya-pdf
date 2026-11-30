@@ -25,7 +25,7 @@ import { isEditable } from '../../app/keys/useShortcuts';
 import { documentStore, useDocuments, type ZoomSetting } from '../../app/store/documentStore';
 import { HighlightLayer } from '../search/HighlightLayer';
 import { reportActivity } from '../search/indexing';
-import { fitVisibleLevels, move, zoomTo } from './controller';
+import { fitVisibleLevels, move, setZoom, zoomTo } from './controller';
 import { FormLayer } from '../forms/FormLayer';
 import { AnnotationLayer } from '../annotate/AnnotationLayer';
 import { AnnotationTileLayer } from '../annotate/AnnotationTileLayer';
@@ -68,6 +68,8 @@ import {
   type Span,
 } from './viewModes';
 import { wheelZoom } from './zoom';
+import { isDoubleClick, wheelAction, type Press } from '../../model/mouse';
+import { mouseSettingsStore } from './mouseSettings';
 
 /** Wheel page turns in the paged modes: at most one per this interval. */
 const PAGE_TURN_COOLDOWN_MS = 350;
@@ -305,6 +307,8 @@ export function DocumentView({ documentId, sheet }: { documentId: string; sheet?
   const host = useRef<HTMLDivElement>(null);
   const [panning, setPanning] = useState(false);
   const pan = useRef<{ x: number; y: number; id: number } | null>(null);
+  // The last middle-button press, for the wheel's double-click (M15-08).
+  const middlePress = useRef<Press | null>(null);
   // The file's last view (D-53) is put in place once its pages are laid out
   // (in its own tab: a comparison window keeps its own place, S27 change 7).
   const inWindow = sheet !== undefined;
@@ -416,7 +420,8 @@ export function DocumentView({ documentId, sheet }: { documentId: string; sheet?
     }
   }, [registry, documentId, tool]);
 
-  // Ctrl+wheel (and trackpad pinch) zooms at the pointer instead of the browser page.
+  // The wheel (M15-08, D-85): Document scrolls and Ctrl+wheel (and a trackpad pinch) zooms
+  // at the pointer instead of the browser page; CAD zooms at the pointer with the wheel.
   useEffect(() => {
     const el = host.current;
     if (!el) return;
@@ -424,17 +429,24 @@ export function DocumentView({ documentId, sheet }: { documentId: string; sheet?
     const onWheel = (e: WheelEvent): void => {
       const vp = el.querySelector<HTMLElement>('.viewport');
       if (!vp) return;
-      if (!e.ctrlKey && !e.metaKey) {
+      const mouse = mouseSettingsStore.getState();
+      const delta = e.deltaMode === WheelEvent.DOM_DELTA_LINE ? e.deltaY * 40 : e.deltaY;
+      const action = wheelAction(mouse.wheel, {
+        ctrl: e.ctrlKey || e.metaKey,
+        shift: e.shiftKey,
+        deltaX: e.deltaX,
+        deltaY: delta,
+      });
+      if (action === 'scroll') {
         pagedWheel(e, vp);
         return;
       }
       e.preventDefault();
       const r = vp.getBoundingClientRect();
       const scale = documentStore.getState().docs[documentId]?.view.scale ?? 1;
-      const delta = e.deltaMode === WheelEvent.DOM_DELTA_LINE ? e.deltaY * 40 : e.deltaY;
       // This window's own document, whichever window has the focus (S27 change 4).
       zoomTo(
-        wheelZoom(scale, delta),
+        wheelZoom(scale, delta, mouse.zoomSpeed),
         { vx: e.clientX - r.left, vy: e.clientY - r.top },
         documentId,
       );
@@ -531,10 +543,21 @@ export function DocumentView({ documentId, sheet }: { documentId: string; sheet?
 
   // The middle button pans in every tool (M14-02, D-78): taken before the page's
   // own handlers see it, so a measurement in progress keeps its points.
+  // CAD (M15-08, D-85): a double-click of the wheel fits the page.
   const onPointerDownCapture = (e: PointerEvent<HTMLDivElement>): void => {
     if (e.button !== 1 || e.pointerType !== 'mouse') return;
     e.preventDefault();
     e.stopPropagation();
+    const press: Press = { t: e.timeStamp, x: e.clientX, y: e.clientY };
+    if (
+      mouseSettingsStore.getState().middle === 'panFit' &&
+      isDoubleClick(middlePress.current, press)
+    ) {
+      middlePress.current = null;
+      if (!inWindow) void setZoom('fitPage');
+      return;
+    }
+    middlePress.current = press;
     e.currentTarget.setPointerCapture(e.pointerId);
     pan.current = { x: e.clientX, y: e.clientY, id: e.pointerId };
     setPanning(true);

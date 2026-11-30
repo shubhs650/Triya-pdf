@@ -88,7 +88,9 @@
       "exitFullScreen": "Exit Full Screen",
       "darkTheme": "Dark Theme",
       "compactDensity": "Compact Density",
-      "countNumbers": "Same-Size Count Numbers"
+      "countNumbers": "Same-Size Count Numbers",
+      "cadMouse": "Use the CAD Mouse",
+      "returnToSelect": "Return to Select After Each Markup"
     },
     "comment": {
       "highlight": "Highlight",
@@ -139,7 +141,8 @@
       "stylesPalette": "Comment Styles",
       "flatten": "Flatten Comments",
       "flattenSelected": "Flatten Selected Comments",
-      "openPopup": "Open Popup"
+      "openPopup": "Open Popup",
+      "bringBackOffPage": "Bring Off-Page Markups Back"
     },
     "measure": {
       "length": "Length",
@@ -311,6 +314,9 @@
     "links": {
       "check": "Check Links",
       "autoLink": "Auto-Link Addresses"
+    },
+    "tool": {
+      "previous": "Previous Tool"
     }
   },
   "ribbon": {
@@ -786,6 +792,29 @@
       "count_one": "{{n}} project template on this device.",
       "count_other": "{{n}} project templates on this device.",
       "manage": "Manage CRS templates…"
+    },
+    "mouse": {
+      "title": "Mouse and tools",
+      "preset": "Mouse preset",
+      "document": "Document",
+      "documentHint": "The wheel scrolls; Ctrl+wheel zooms at the pointer.",
+      "cad": "CAD",
+      "cadHint": "The wheel zooms at the pointer; a double-click of the wheel fits the page.",
+      "custom": "Custom: the settings below match neither preset.",
+      "both": "In both, a middle-button drag pans, Space held pans, and the mouse back and forward buttons go to the previous and next view.",
+      "wheel": "Mouse wheel",
+      "wheelScroll": "Scrolls (Ctrl+wheel zooms)",
+      "wheelZoom": "Zooms at the pointer (Shift+wheel scrolls)",
+      "middle": "Middle button",
+      "middlePan": "Drag to pan",
+      "middlePanFit": "Drag to pan, double-click to fit the page",
+      "speed": "Zoom speed",
+      "slow": "Slow",
+      "normal": "Normal",
+      "fast": "Fast",
+      "returnToSelect": "Return to Select after each markup",
+      "returnToSelectHint": "Comment and measuring tools go back to Select after one markup. Press {{key}} or use Previous Tool on the page menu to pick the tool up again.",
+      "note": "Kept on this device for every document."
     }
   },
   "about": {
@@ -950,7 +979,8 @@
       "measureExport": "The measurements export's format and whether it includes pictures",
       "measureQuantities": "The depth of the next volume, and the units and decimals chosen for new areas and volumes",
       "countGroups": "The count groups you made (name, symbol, colour, size) and the last one used",
-      "countNumbers": "Whether Same-Size Count Numbers is on"
+      "countNumbers": "Whether Same-Size Count Numbers is on",
+      "mouse": "The mouse preset and its settings, Return to Select after each markup, and whether the CAD mouse tip was shown"
     },
     "clearHint": "To delete this data, use File → Settings → Clear all local data."
   },
@@ -3473,7 +3503,9 @@
     "where": {
       "quickAccess": "Quick Access",
       "panes": "Side panes",
-      "topBar": "Top bar"
+      "topBar": "Top bar",
+      "settings": "Settings",
+      "pageMenu": "Page menu"
     }
   },
   "contextMenu": {
@@ -4573,5 +4605,24 @@
   },
   "collab": {
     "othersMarkup": "Someone else made this markup, and changing others' markups is turned off for this document."
+  },
+  "mouse": {
+    "noPreviousTool": "No other tool was used before this one yet",
+    "tip": {
+      "kicker": "Tip",
+      "title": "Use the CAD mouse?",
+      "text": "This is a drawing-size page. With the CAD mouse, the wheel zooms at the pointer, a middle-button drag pans and a double-click of the wheel fits the page. You can change it any time in File › Settings › Mouse and tools.",
+      "yes": "Use It",
+      "no": "No Thanks"
+    }
+  },
+  "offPage": {
+    "flag_one": "{{n}} outside the page",
+    "flag_other": "{{n}} outside the page",
+    "bringBack": "Bring Back",
+    "none": "No markups lie outside their page",
+    "noneMovable": "The markups outside the page are locked or read only",
+    "broughtBack_one": "{{n}} markup brought back onto its page",
+    "broughtBack_other": "{{n}} markups brought back onto their pages"
   }
 }
