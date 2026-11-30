@@ -62,6 +62,7 @@ import type { RedactProgress, SkipStep } from '../workers/work/redact/apply';
 import type { RecutReport } from '../workers/work/redact/pathRecut';
 import type { Leak } from '../workers/work/redact/verify';
 import type { PageTables } from '../workers/work/tables/detect';
+import type { TemplateRequest } from '../workers/work/template';
 import type { TableExportResult, TableFormat, TablePackaging } from '../workers/work/tables/job';
 import type {
   Affine,
@@ -141,6 +142,12 @@ export interface WorkApi {
       height: number;
       count: number;
       sizes?: readonly { width: number; height: number }[];
+      /**
+       * An engineering template drawn on every page (M15-13, D-87): grids,
+       * engineering paper, an isometric grid or a sketch sheet with a title
+       * block of form fields. Not with `sizes`.
+       */
+      template?: TemplateRequest;
     },
     { bytes: ArrayBuffer },
     { done: number; total: number }
