@@ -7,6 +7,7 @@
 // the keys are applied again. A patch changed since the last committed save is
 // *pending*: it forces its object into the next tail.
 import {
+  PdfRef,
   containsString,
   isDict,
   parseIndirect,
@@ -16,6 +17,7 @@ import {
 } from '../../../model/pdf/objects';
 import type { StandardCrypt } from '../../../model/pdf/security/standard';
 import { defaultConfig, holderKeys, holderWith, type LayerSource } from '../../shared/layerCopy';
+import type { MarkupStage } from '../save/markupLayers';
 import { ABSENT, hashText, type ObjectDigest } from '../save/digest';
 
 /**
@@ -52,7 +54,20 @@ export const targetKey = (t: PatchTarget): string =>
  */
 // /Open: a sticky note pop-up's open state, a boolean PDFium can't write (M7-06, S23).
 // /H: a link's highlight mode, a name PDFium can't write (M15-06, D-83).
-const ANNOT_KEYS = new Set(['Measure', 'IT', 'Cap', 'CP', 'LL', 'LLE', 'LLO', 'CO', 'Open', 'H']);
+// /OC: the markup layer a markup is on (M15-05, D-81; save/markupLayers.ts).
+const ANNOT_KEYS = new Set([
+  'Measure',
+  'IT',
+  'Cap',
+  'CP',
+  'LL',
+  'LLE',
+  'LLO',
+  'CO',
+  'Open',
+  'H',
+  'OC',
+]);
 /**
  * /Tabs: the page's form tab order (M6-14). /PieceInfo and /LastModified: the
  * measurements' own data (ISO 32000-1 §14.5; spike S34, ADR-035 Amendment 1).
@@ -87,6 +102,8 @@ export class PatchSet {
   private readonly byTarget = new Map<string, Patch>();
   /** The staged layer default, if any (M15-03). */
   layer: LayerDefault | null = null;
+  /** The staged markup layers, if any (M15-05, save/markupLayers.ts). */
+  markup: MarkupStage | null = null;
 
   get size(): number {
     return this.byTarget.size;
@@ -96,6 +113,7 @@ export class PatchSet {
     let n = 0;
     for (const p of this.byTarget.values()) if (!p.clean) n++;
     if (this.layer && !this.layer.clean) n++;
+    if (this.markup && !this.markup.clean) n++;
     return n;
   }
 
@@ -169,6 +187,13 @@ export class PatchSet {
   clone(): PatchSet {
     const out = new PatchSet();
     out.layer = this.layer ? { ...this.layer } : null;
+    out.markup = this.markup
+      ? {
+          ...this.markup,
+          groups: this.markup.groups.map((g) => ({ ...g })),
+          removed: [...this.markup.removed],
+        }
+      : null;
     for (const [k, p] of this.byTarget)
       out.byTarget.set(k, {
         ...p,
@@ -185,6 +210,24 @@ export class PatchSet {
     if (this.layer && this.layer.seq <= seq) {
       this.layer.clean = true;
       this.layer.saved = true;
+    }
+    if (this.markup && this.markup.seq <= seq) {
+      this.markup.clean = true;
+      this.markup.saved = true;
+    }
+  }
+
+  /**
+   * Every annotation patch whose /OC points to `from` points to `to` instead
+   * (a layer nested or un-nested: its markups follow its membership dictionary).
+   */
+  repointOc(from: number, to: number, seq: number): void {
+    for (const p of this.byTarget.values()) {
+      const oc = p.set.get('OC');
+      if (!(oc instanceof PdfRef) || oc.num !== from) continue;
+      p.set.set('OC', new PdfRef(to, 0));
+      p.seq = seq;
+      p.clean = false;
     }
   }
 }

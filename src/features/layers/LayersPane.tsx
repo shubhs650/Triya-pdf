@@ -11,7 +11,10 @@ import { useDocuments } from '../../app/store/documentStore';
 import { effectiveStates, isFileDefault, isMarkupLayer, ownState } from '../../model/layerView';
 import { MARKUP_HEADING, type Layer } from '../../model/ocg';
 import { DropdownMenu, IconButton, type MenuEntry } from '../../ui/components';
+import { MarkupLayersSection } from './MarkupLayersSection';
+import { ensureMarkupLayers, useDocMarkup } from './markupLayerStore';
 import {
+  layersOf,
   loadLayers,
   resetLayers,
   saveAsFileDefault,
@@ -22,8 +25,8 @@ import {
 /**
  * The Layers pane (D-80, M15-03; ADR-036, superseding ADR-012 decision 5):
  * Drawing layers (the file's own) with an eye switch each, nested as the file
- * lists them, locked layers shown as locked; Markup layers below (M15-05 adds
- * their switches). A switch is the reader's view only, kept on this device for
+ * lists them, locked layers shown as locked; Markup layers below with every
+ * command (M15-05, MarkupLayersSection.tsx). A switch is the reader's view only, kept on this device for
  * the file; the menu's Save as file's default writes it into the file with the
  * next Ctrl+S, and Reset goes back to the file's default.
  */
@@ -34,22 +37,26 @@ export function LayersPane() {
   const d = useDocLayers(docId);
 
   useEffect(() => {
-    if (docId) void loadLayers(docId);
+    if (docId) {
+      void loadLayers(docId);
+      void ensureMarkupLayers(docId);
+    }
   }, [docId]);
+  // Markup layers are part of what the switches and Save as file's default cover.
+  useDocMarkup(docId);
 
   if (!docId) return <p className="pane-empty">{t('layers.noDocument')}</p>;
   if (d.status === 'failed') return <p className="pane-empty">{t('layers.failed')}</p>;
   if (!d.list) return <p className="pane-empty">{t('layers.loading')}</p>;
   if (d.list.encrypted) return <p className="pane-empty">{t('layers.encrypted')}</p>;
-  if (d.list.layers.length === 0) return <p className="pane-empty">{t('layers.empty')}</p>;
 
-  const layers = d.list.layers;
+  // The drawing's layers from the file; the markup layers as the app has them (M15-05).
+  const layers = layersOf(docId, d);
   const drawing = layers.filter((l) => !isMarkupLayer(l));
-  const markup = layers.filter(isMarkupLayer);
   const shown = effectiveStates(layers, d.switches);
   const atDefault = isFileDefault(layers, d.switches);
   const canWrite = metaCan(meta, 'modify');
-  const names = new Map(layers.map((l) => [l.id, l.name || t('layers.unnamed')]));
+  const names = new Map(drawing.map((l) => [l.id, l.name || t('layers.unnamed')]));
   const id = docId;
 
   const entries: MenuEntry[] = [
@@ -89,43 +96,35 @@ export function LayersPane() {
       <p className="layers-note" data-testid="layers-note">
         {atDefault ? t('layers.viewOnly') : t('layers.differs')}
       </p>
-      <ul className="layer-list" aria-labelledby="layers-drawing-title">
-        {rowsOf(drawing).map((row, i) =>
-          row.kind === 'heading' ? (
-            <li key={`h${String(i)}`} className="layer-heading" style={indent(row.depth)}>
-              {row.text}
-            </li>
-          ) : (
-            <LayerRow
-              key={row.layer.id}
-              layer={row.layer}
-              name={names.get(row.layer.id) ?? ''}
-              on={ownState(row.layer, d.switches)}
-              drawn={shown[row.layer.id] ?? true}
-              parentName={row.layer.parent === undefined ? '' : (names.get(row.layer.parent) ?? '')}
-              focus={i === 0}
-              onToggle={(on) => {
-                setLayerShown(id, row.layer.id, on);
-              }}
-            />
-          ),
-        )}
-      </ul>
-      <h2 className="layers-title layers-section" id="layers-markup-title">
-        {t('layers.markup')}
-      </h2>
-      {markup.length === 0 ? (
-        <p className="layers-note">{t('layers.markupEmpty')}</p>
+      {drawing.length === 0 ? (
+        <p className="layers-note">{t('layers.drawingEmpty')}</p>
       ) : (
-        <ul className="layer-list" aria-labelledby="layers-markup-title">
-          {markup.map((l) => (
-            <li key={l.id} className="layer" style={indent(l.depth ?? 0)}>
-              <span className="layer-name">{names.get(l.id)}</span>
-              <span className="layer-state">{l.on ? t('layers.shown') : t('layers.hidden')}</span>
-            </li>
-          ))}
+        <ul className="layer-list" aria-labelledby="layers-drawing-title">
+          {rowsOf(drawing).map((row, i) =>
+            row.kind === 'heading' ? (
+              <li key={`h${String(i)}`} className="layer-heading" style={indent(row.depth)}>
+                {row.text}
+              </li>
+            ) : (
+              <LayerRow
+                key={row.layer.id}
+                layer={row.layer}
+                name={names.get(row.layer.id) ?? ''}
+                on={ownState(row.layer, d.switches)}
+                drawn={shown[row.layer.id] ?? true}
+                parentName={
+                  row.layer.parent === undefined ? '' : (names.get(row.layer.parent) ?? '')
+                }
+                focus={i === 0}
+                onToggle={(on) => {
+                  setLayerShown(id, row.layer.id, on);
+                }}
+              />
+            ),
+          )}
         </ul>
       )}
+      <MarkupLayersSection docId={id} first={drawing.length === 0} />
     </div>
   );
 }

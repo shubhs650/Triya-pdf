@@ -32,7 +32,7 @@ import {
   withWideString,
 } from '../pdfium';
 import { concatBytes, latin1 } from './bytes';
-import type { PdfValue } from '../../../model/pdf/objects';
+import { PdfRef, type PdfValue } from '../../../model/pdf/objects';
 import { PdfReader, inflateStream } from '../../../model/pdf/reader';
 import type { StandardCrypt } from '../../../model/pdf/security/standard';
 import {
@@ -48,7 +48,27 @@ import {
 } from '../objects/patches';
 import { LayerCopyError, readLayerSource } from '../../shared/layerCopy';
 import { digestDocument, uncheckNames, type DocDigest, type ObjectDigest } from './digest';
-import { narrowTail, parseTailObjects, type ExtraObject, type ObjectPatch } from './narrowTail';
+import {
+  narrowTail,
+  parseTailObjects,
+  type ExtraObject,
+  type ObjectPatch,
+  type TailObject,
+} from './narrowTail';
+import {
+  annotOcAndAp,
+  dictFromSpan,
+  holderPatch,
+  holderValue,
+  ocProperties,
+  readOcSource,
+  stageNumbers,
+  stageObjects,
+  wrapAppearance,
+  writeObject,
+  type OcSource,
+  type StagedGroup,
+} from './markupLayers';
 import { canonicalOverrides, commitShare, forgetShare, shareFonts } from './sharedFonts';
 import { FPDF_INCREMENTAL, FPDF_NO_INCREMENTAL, saveWithFlags } from './writer';
 import { saveBaseOf, trailerRef, type SaveBase } from './xref';
@@ -122,6 +142,31 @@ interface DocState {
    * with the disk overlay (the semantic dirty set) instead of trusting `dirty`.
    */
   semantic: boolean;
+  /**
+   * Object numbers PDFium handed us for our own objects (M15-05: markup layer
+   * groups and membership dictionaries); it never allocates them again while
+   * the document stays open as it is (a reopen starts again, `reopen`).
+   */
+  reserved: Set<number>;
+}
+
+/** One markup layer as the main thread stages it (M15-05; numbers filled in here). */
+export interface MarkupLayerRequest {
+  key: string;
+  num?: number;
+  ocmd?: number;
+  name: string;
+  on: boolean;
+  locked: boolean;
+  print?: 'never' | 'only';
+  parent?: string;
+}
+
+/** A markup put on a layer (`layer`, a key of the request) or on none (null). */
+export interface MarkupAssignment {
+  page: number;
+  nm: string;
+  layer: string | null;
 }
 
 /** Every object of a rewritten file (after its header). */
@@ -189,15 +234,25 @@ function withPatches(
   bytes: Uint8Array<ArrayBuffer>,
   resolved: readonly { num: number; patch: Patch }[],
   crypt: StandardCrypt | null,
+  more: (
+    objects: readonly TailObject[],
+    from: number,
+  ) => { patches: ObjectPatch[]; extra: ExtraObject[] } = () => ({ patches: [], extra: [] }),
 ): Uint8Array<ArrayBuffer> {
   const first = /\d+\s+\d+\s+obj\b/.exec(latin1(bytes.subarray(0, 1024)));
   if (!first) throw new RpcError('save-rewrite', 'The rewritten file has no objects');
+  const extra = more(parseTailObjects(bytes, first.index), first.index);
+  if (resolved.length === 0 && extra.patches.length === 0 && extra.extra.length === 0) return bytes;
   const r = narrowTail(saveBaseOf(bytes), bytes, first.index, [], {
-    patches: resolved.map(({ num, patch }) => ({
-      num,
-      force: true,
-      apply: (b) => applyPatch(b, patch, crypt),
-    })),
+    ...(extra.extra.length ? { extra: extra.extra } : {}),
+    patches: [
+      ...resolved.map(({ num, patch }) => ({
+        num,
+        force: true,
+        apply: (b: Uint8Array) => applyPatch(b, patch, crypt),
+      })),
+      ...extra.patches,
+    ],
   });
   return concatBytes([bytes, r.tail]);
 }
@@ -235,6 +290,7 @@ export class SaveTracker {
       disk: new Map(),
       reopened: new Map(),
       semantic: false,
+      reserved: new Set(),
     };
     forgetShare(docId);
     // Only the trailer and /Encrypt are read; `bytes` is not kept once the key is known.
@@ -507,8 +563,18 @@ export class SaveTracker {
         source = { holder: src.holder, props: src.props, config: src.config, ocgs: src.ocgs };
         original = src.defaults;
       } catch (err) {
-        if (err instanceof LayerCopyError) throw new RpcError(err.code, err.message);
-        throw err;
+        const markup = s.patches.markup?.source;
+        if (err instanceof LayerCopyError && err.code === 'layers-none' && markup) {
+          // A file whose only layers are our markup layers (M15-05): their holder.
+          source = {
+            holder: markup.holder,
+            props: markup.props,
+            config: markup.config,
+            ocgs: markup.ocgs,
+          };
+          original = new Map(markup.defaults);
+        } else if (err instanceof LayerCopyError) throw new RpcError(err.code, err.message);
+        else throw err;
       }
     }
     const seq = ++s.seq;
@@ -521,6 +587,231 @@ export class SaveTracker {
       saved: had?.saved ?? false,
     };
     return true;
+  }
+
+  /**
+   * An object number for one of our own objects (M15-05): PDFium allocates it
+   * for a markup made and taken away at once, so it never hands it out again
+   * while the document stays open; nothing of it is written.
+   */
+  private reserveNumber(docId: string, s: DocState): number {
+    const ref = acquirePage(this.native, docId, 0);
+    try {
+      const a = rawCall(this.mod, 'EPDFPage_CreateAnnot', ref.pagePtr, 5);
+      if (!a) throw new RpcError('layers-reserve', 'No object number for a layer');
+      let num = 0;
+      try {
+        num = rawCall(this.mod, 'EPDFAnnot_GetObjectNumber', a);
+      } finally {
+        rawCall(this.mod, 'FPDFPage_CloseAnnot', a);
+      }
+      if (num > 0) rawCall(this.mod, 'EPDFPage_RemoveAnnotByObjectNumber', ref.pagePtr, num);
+      if (num <= 0) throw new RpcError('layers-reserve', 'No object number for a layer');
+      s.reserved.add(num);
+      return num;
+    } finally {
+      ref.release();
+    }
+  }
+
+  /** PDFium loads a markup's appearance streams, so its save writes them (and they get wrapped). */
+  private loadAppearance(docId: string, page: number, nm: string): void {
+    try {
+      const ref = acquirePage(this.native, docId, page);
+      try {
+        const annot = withWideString(this.mod, nm, (ptr) =>
+          rawCall(this.mod, 'EPDFPage_GetAnnotByName', ref.pagePtr, ptr),
+        );
+        if (!annot) return;
+        try {
+          for (const mode of [0, 1, 2]) rawCall(this.mod, 'FPDFAnnot_GetAP', annot, mode, 0, 0);
+        } finally {
+          rawCall(this.mod, 'FPDFPage_CloseAnnot', annot);
+        }
+      } finally {
+        ref.release();
+      }
+    } catch {
+      // A page or markup that is gone: nothing to load.
+    }
+  }
+
+  /**
+   * Markup layers (M15-05, D-81, ADR-036 Amendment 1): `groups` (in panel
+   * order) become the file's markup layers at the next Ctrl+S, `removed` of
+   * the file's own groups go, and each markup of `assign` is put on its layer
+   * (its /OC) or on none. Groups and sub-layers' membership dictionaries get
+   * object numbers here; the result gives them back by key. Needs annotate
+   * (rule 9).
+   */
+  async stageMarkupLayers(
+    docId: string,
+    groupsIn: readonly MarkupLayerRequest[],
+    removed: readonly number[],
+    assign: readonly MarkupAssignment[],
+  ): Promise<Record<string, { num: number; ocmd?: number }>> {
+    const s = this.need(docId);
+    this.requireCapability(docId, 'annotate');
+    await s.cryptReady;
+    if (namesEncrypt(s.rootBase) && !s.crypt)
+      throw new RpcError('layers-encrypted', 'Layers can not be written into this encrypted file');
+    let source: OcSource | undefined = s.patches.markup?.source;
+    if (!source) {
+      const bytes = openedBytes(this.mod, this.native, docId, s.openedLength).slice();
+      try {
+        source = await readOcSource(bytes, inflateStream, s.password, s.crypt);
+      } catch {
+        throw new RpcError('layers-damaged', 'The layers of this file could not be read');
+      }
+      if (s.patches.markup) source = s.patches.markup.source;
+    }
+    const fileNums = new Set(source.groups.keys());
+    const ours = (n: number | undefined): n is number =>
+      n !== undefined && (fileNums.has(n) || s.reserved.has(n));
+    const prev = s.patches.markup;
+    const prevRefs = new Map((prev?.groups ?? []).map((g) => [g.key, g.ocmd ?? g.num]));
+    const groups: StagedGroup[] = [];
+    const nums: Record<string, { num: number; ocmd?: number }> = {};
+    const keys = new Set(groupsIn.map((g) => g.key));
+    for (const g of groupsIn) {
+      const num = ours(g.num) ? g.num : this.reserveNumber(docId, s);
+      const parent = g.parent !== undefined && keys.has(g.parent) ? g.parent : undefined;
+      const ocmd =
+        parent === undefined
+          ? undefined
+          : g.ocmd !== undefined && s.reserved.has(g.ocmd)
+            ? g.ocmd
+            : this.reserveNumber(docId, s);
+      groups.push({
+        key: g.key,
+        num,
+        ...(ocmd === undefined ? {} : { ocmd }),
+        name: g.name,
+        on: g.on,
+        locked: g.locked,
+        ...(g.print ? { print: g.print } : {}),
+        ...(parent === undefined ? {} : { parent }),
+      });
+      nums[g.key] = { num, ...(ocmd === undefined ? {} : { ocmd }) };
+    }
+    const seq = ++s.seq;
+    // A layer nested or un-nested: its markups follow its membership dictionary.
+    for (const g of groups) {
+      const before = prevRefs.get(g.key);
+      const now = g.ocmd ?? g.num;
+      if (before !== undefined && before !== now) s.patches.repointOc(before, now, seq);
+    }
+    const drop = removed.filter((n) => fileNums.has(n));
+    const saved = prev?.saved ?? false;
+    s.patches.markup =
+      groups.length === 0 && drop.length === 0 && !saved && source.ocgs.length === 0
+        ? null
+        : { groups, removed: drop, source, seq, clean: false, saved };
+    // A default staged for markup layers only goes with them (a file without layers).
+    const ld = s.patches.layer;
+    if (!s.patches.markup && ld?.source.ocgs.length === 0 && !ld.saved) s.patches.layer = null;
+    const byKey = new Map(groups.map((g) => [g.key, g]));
+    const pageCount = rawCall(this.mod, 'FPDF_GetPageCount', docPtrOf(this.native, docId));
+    for (const a of assign) {
+      if (!Number.isInteger(a.page) || a.page < 0 || a.page >= pageCount) continue;
+      const g = a.layer === null ? undefined : byKey.get(a.layer);
+      const target = { page: a.page, annot: a.nm };
+      if (g)
+        s.patches.stage(target, new Map([['OC', new PdfRef(g.ocmd ?? g.num, 0)]]), [], seq, false);
+      else s.patches.stage(target, new Map(), ['OC'], seq, false);
+      s.pages.set(a.page, seq);
+      this.loadAppearance(docId, a.page, a.nm);
+    }
+    return nums;
+  }
+
+  /**
+   * What markup layers add to a save (M15-05): every layered markup's
+   * appearance streams wrapped again (on PDFium's serialization, forced into
+   * the save when the markup's layer changed since the last save), and, while
+   * markup layers are staged, the /OCProperties holder and our groups
+   * (`all`: always, for a state or a rewrite; else only when changed).
+   * `objects`: PDFium's serialized objects in `bytes`.
+   */
+  private markupObjects(
+    s: DocState,
+    objects: readonly TailObject[],
+    bytes: Uint8Array,
+    resolved: readonly { num: number; patch: Patch }[],
+    all: boolean,
+  ): { patches: ObjectPatch[]; extra: ExtraObject[] } {
+    const patches: ObjectPatch[] = [];
+    const extra: ExtraObject[] = [];
+    const byNum = new Map(objects.map((o) => [o.num, o]));
+    const spanOf = (o: TailObject) => ({
+      num: o.num,
+      gen: o.gen,
+      bytes: bytes.subarray(o.start, o.end),
+    });
+    const lookup = (num: number) => {
+      const o = byNum.get(num);
+      return o ? dictFromSpan(spanOf(o), s.crypt) : null;
+    };
+    // The markups' own /OC as staged (null: taken off), and whether it changed since the save.
+    const staged = new Map<number, { oc: number | null; dirty: boolean }>();
+    for (const { num, patch } of resolved) {
+      const oc = patch.set.get('OC');
+      if (oc instanceof PdfRef) staged.set(num, { oc: oc.num, dirty: !patch.clean });
+      else if (patch.remove.has('OC')) staged.set(num, { oc: null, dirty: !patch.clean });
+    }
+    const wrapped = new Set<number>();
+    for (const o of objects) {
+      if (!o.dict.includes('/AP')) continue;
+      const info = annotOcAndAp(o.dict);
+      if (!info) continue;
+      const st = staged.get(o.num);
+      const oc = st ? st.oc : info.oc;
+      if (oc === null && !st) continue;
+      for (const ap of info.ap) {
+        const stream = byNum.get(ap);
+        if (!stream || wrapped.has(ap) || !stream.dict.includes('/Length')) continue;
+        wrapped.add(ap);
+        patches.push({
+          num: ap,
+          force: all || (st?.dirty ?? false),
+          apply: (b) =>
+            wrapAppearance({ num: ap, gen: stream.gen, bytes: b }, oc, s.crypt, lookup) ?? b,
+        });
+      }
+    }
+    const stage = s.patches.markup;
+    if (stage) {
+      const ld = s.patches.layer;
+      const props = ocProperties(stage.source, stage, ld ? ld.states : null);
+      const { holder } = stage.source;
+      const changed = all || !stage.clean || (ld !== null && !ld.clean);
+      if (byNum.has(holder.ref.num)) {
+        const hp = holderPatch(stage.source, props);
+        patches.push({
+          num: holder.ref.num,
+          force: changed,
+          apply: (b) =>
+            applyPatch(
+              b,
+              { target: { page: -1 }, set: hp.set, remove: hp.remove, seq: 0, clean: false },
+              s.crypt,
+            ),
+        });
+      } else if (changed)
+        extra.push({
+          num: holder.ref.num,
+          gen: holder.gen,
+          bytes: writeObject(holder.ref.num, holder.gen, holderValue(stage.source, props), s.crypt),
+        });
+      if (all || !stage.clean)
+        for (const g of stageObjects(stage))
+          extra.push({
+            num: g.num,
+            gen: g.gen,
+            bytes: writeObject(g.num, g.gen, g.value, s.crypt),
+          });
+    }
+    return { patches, extra };
   }
 
   /**
@@ -642,10 +933,15 @@ export class SaveTracker {
       force: !patch.clean,
       apply: (bytes) => applyPatch(bytes, patch, s.crypt),
     }));
+    const tailObjects = parseTailObjects(full, s.openedLength);
+    // Markup layers (M15-05): wrapped appearances, groups, and the holder (with the
+    // default). Before the shared fonts' re-pointing, which chains onto a form's patch.
+    const marks = this.markupObjects(s, tailObjects, full, resolved, false);
+    patches.push(...marks.patches);
     // One font object per face for the measurement captions (M14-07, ADR-035 Amendment 1 d2).
     const share = keepAll
       ? null
-      : shareFonts(docId, parseTailObjects(full, s.openedLength), {
+      : shareFonts(docId, tailObjects, {
           encrypted: namesEncrypt(base),
           record: opts.record === true,
         });
@@ -660,11 +956,11 @@ export class SaveTracker {
       patches.push(...share.repoint.values());
     }
     // Save as file's default (M15-03): on PDFium's holder when it writes it, else ours.
-    const layerExtra: ExtraObject[] = [];
-    const ld = s.patches.layer;
+    const layerExtra: ExtraObject[] = [...marks.extra];
+    const ld = s.patches.markup ? null : s.patches.layer;
     if (ld) {
       const num = ld.source.holder.ref.num;
-      const inFull = parseTailObjects(full, s.openedLength).some((o) => o.num === num);
+      const inFull = tailObjects.some((o) => o.num === num);
       if (inFull)
         patches.push({
           num,
@@ -762,7 +1058,18 @@ export class SaveTracker {
   private rewriteBytes(docId: string, s: DocState): Uint8Array<ArrayBuffer> {
     const resolved = this.resolvePatches(docId, s);
     const bytes = saveWithFlags(this.mod, docPtrOf(this.native, docId), FPDF_NO_INCREMENTAL);
-    return resolved.length > 0 ? withPatches(bytes, resolved, s.crypt) : bytes;
+    return withPatches(bytes, resolved, s.crypt, (objects) => {
+      // Markup layers (M15-05): forced in, but only what differs from PDFium's rewrite.
+      const marks = this.markupObjects(s, objects, bytes, resolved, true);
+      const byNum = new Map(objects.map((o) => [o.num, o]));
+      const patches = marks.patches.filter((p) => {
+        const o = byNum.get(p.num);
+        if (!o) return false;
+        const b = bytes.subarray(o.start, o.end);
+        return p.apply(b) !== b;
+      });
+      return { patches, extra: marks.extra };
+    });
   }
 
   /**
@@ -822,8 +1129,21 @@ export class SaveTracker {
       const patch = patchOf.get(n);
       if (patch) appended.set(n, { ...sp, bytes: applyPatch(sp.bytes, patch, s.crypt) });
     }
+    // Markup layers (M15-05): every layered appearance wrapped, our groups and the holder.
+    const marks = this.markupObjects(
+      s,
+      parseTailObjects(full, s.openedLength),
+      full,
+      resolved,
+      true,
+    );
+    for (const p of marks.patches) {
+      const sp = appended.get(p.num);
+      if (sp) appended.set(p.num, { ...sp, bytes: p.apply(sp.bytes) });
+    }
+    for (const e of marks.extra) appended.set(e.num, { num: e.num, gen: e.gen, bytes: e.bytes });
     // Save as file's default (M15-03): the holder with the staged /D, PDFium's or ours.
-    const ld = s.patches.layer;
+    const ld = s.patches.markup ? null : s.patches.layer;
     if (ld) {
       const { ref, gen } = ld.source.holder;
       const sp = appended.get(ref.num);
@@ -998,6 +1318,8 @@ export class SaveTracker {
     s.openedLength = bytes.length;
     s.reopened = new Map(state);
     s.patches = patches;
+    // PDFium numbers anew from the reopened file: only the layers written into it stay ours.
+    s.reserved = new Set(stageNumbers(patches.markup?.groups ?? []));
     s.semantic = true;
     s.untracked = ++s.seq;
     s.pages.clear();

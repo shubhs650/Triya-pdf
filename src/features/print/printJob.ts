@@ -18,7 +18,7 @@ import {
   type Region,
 } from './options';
 import { metaCan } from '../../app/store/capabilities';
-import { viewLayersFor } from '../view/viewLayers';
+import { printLayersFor } from '../view/viewLayers';
 
 export interface PrintedPage {
   /** PNG bands, top to bottom. */
@@ -125,7 +125,7 @@ export function printLayersOf(
   docId: string,
   opts: Pick<PrintOptions, 'fileLayers'>,
 ): Record<number, boolean> | undefined {
-  return opts.fileLayers ? undefined : viewLayersFor(docId);
+  return opts.fileLayers ? undefined : printLayersFor(docId);
 }
 
 /**
@@ -151,7 +151,7 @@ export async function renderTargets(
   // No respawn while the print copy is open (it lives in the worker).
   const release = work.hold();
   const piece = tail.byteLength > 0 ? tail : undefined;
-  // The drawing layers as shown (M15-03), unless the file's default was asked for.
+  // The drawing and markup layers as shown (M15-03, M15-05), unless the file's default was asked for.
   const layers = printLayersOf(docId, opts);
   let printId: string;
   try {

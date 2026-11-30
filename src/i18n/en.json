@@ -815,6 +815,12 @@
       "returnToSelect": "Return to Select after each markup",
       "returnToSelectHint": "Comment and measuring tools go back to Select after one markup. Press {{key}} or use Previous Tool on the page menu to pick the tool up again.",
       "note": "Kept on this device for every document."
+    },
+    "layers": {
+      "title": "Markup layers",
+      "auto": "Put new comments and measurements on automatic layers",
+      "autoHint": "The first comment goes on a new layer Markups and the first measurement on Measurements. An active layer chosen in the Layers pane takes precedence.",
+      "note": "Kept on this device."
     }
   },
   "about": {
@@ -980,7 +986,8 @@
       "measureQuantities": "The depth of the next volume, and the units and decimals chosen for new areas and volumes",
       "countGroups": "The count groups you made (name, symbol, colour, size) and the last one used",
       "countNumbers": "Whether Same-Size Count Numbers is on",
-      "mouse": "The mouse preset and its settings, Return to Select after each markup, and whether the CAD mouse tip was shown"
+      "mouse": "The mouse preset and its settings, Return to Select after each markup, and whether the CAD mouse tip was shown",
+      "autoLayers": "Whether new comments and measurements go on automatic layers"
     },
     "clearHint": "To delete this data, use File → Settings → Clear all local data."
   },
@@ -1243,7 +1250,6 @@
     "loading": "Reading layers…",
     "failed": "The layers couldn't be read.",
     "encrypted": "This document's encryption can't be read, so its layers can't be listed or switched.",
-    "empty": "This document has no layers.",
     "unnamed": "Unnamed layer",
     "drawing": "Drawing layers",
     "markup": "Markup layers",
@@ -1262,8 +1268,54 @@
     "hiddenWith": "Hidden because {{name}} is hidden.",
     "neverPrint": "Never prints",
     "printOnly": "Print only",
-    "shown": "Shown",
-    "hidden": "Hidden"
+    "drawingEmpty": "This document has no drawing layers.",
+    "newName": "Layer",
+    "newSubName": "Sub-layer",
+    "new": "New Layer",
+    "newSub": "New Sub-layer",
+    "markupMenu": "Options for {{name}}",
+    "rename": "Rename",
+    "renameField": "Name of the layer",
+    "delete": "Delete Layer…",
+    "lock": "Lock {{name}}",
+    "unlock": "Unlock {{name}}",
+    "lockedMarkupHint": "Its markups can't be selected, moved, changed or deleted.",
+    "printing": "Printing",
+    "printWhenShown": "Prints when shown",
+    "setActive": "Set as Active Layer",
+    "clearActive": "Stop Using as Active Layer",
+    "active": "active",
+    "activeHint": "New comments and measurements go on this layer.",
+    "moveHere": "Move Selected Markups Here",
+    "mergeInto": "Merge Into",
+    "hideOthers": "Hide Others",
+    "showAll": "Show All Markup Layers",
+    "selectAll": "Select All on Layer",
+    "moveUp": "Move Up",
+    "moveDown": "Move Down",
+    "nestIn": "Make Sub-layer of the Layer Above",
+    "nestOut": "Move Out One Level",
+    "noLayer": "Not on a layer",
+    "noLayerMenu": "Options for markups not on a layer",
+    "count_one": "{{count}} markup",
+    "count_other": "{{count}} markups",
+    "markupHint": "Click a layer's name to make it active. F2 renames, Delete deletes, Alt+arrows move it, the Menu key opens its options.",
+    "deleteTitle": "Delete {{name}}?",
+    "deleteBody_one": "{{count}} markup is on this layer or its sub-layers. Delete it, or move it to the layer Markups?",
+    "deleteBody_other": "{{count}} markups are on this layer or its sub-layers. Delete them, or move them to the layer Markups?",
+    "deleteEmpty": "This layer and its sub-layers have no markups.",
+    "deleteMarkups": "Delete Markups Too",
+    "moveToMarkups": "Move to Markups",
+    "deleteOnly": "Delete",
+    "cancel": "Cancel",
+    "stageEncrypted": "Markup layers can't be written into this encrypted document.",
+    "stageFailed": "The markup layers couldn't be prepared for saving.",
+    "denied": "The document's permissions don't allow changing markups.",
+    "deleteBodyNone_one": "{{count}} markup is on this layer or its sub-layers. Delete it, or keep it on no layer?",
+    "deleteBodyNone_other": "{{count}} markups are on this layer or its sub-layers. Delete them, or keep them on no layer?",
+    "moveToNone": "Keep Markups",
+    "lockItem": "Locked",
+    "arrange": "Arrange"
   },
   "properties": {
     "noDocument": "Open a document to see its properties.",
@@ -1931,7 +1983,11 @@
       "highlightInvert": "Invert",
       "highlightOutline": "Outline",
       "highlightPush": "Push"
-    }
+    },
+    "layer": "Layer",
+    "layerAuto": "Automatic (Markups or Measurements)",
+    "layerNone": "Not on a layer",
+    "toolLayer": "New items go on"
   },
   "comments": {
     "noDocument": "Open a document to see its comments.",

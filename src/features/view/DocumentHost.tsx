@@ -28,6 +28,7 @@ import { installSignTools } from '../sign/signDocument';
 import { installFieldTools } from '../forms/fieldTools';
 import { installMarkupEvents } from '../collab/markupEvents';
 import { installAuthors } from '../collab/authors';
+import { installMarkupLayers } from '../layers/markupLayerStore';
 import { installLinks } from '../links/linkActions';
 import { capability, setRegistry, useHost } from './host';
 import { installHandlerBatch } from './handlerBatch';
@@ -67,6 +68,8 @@ const onInitialized = (registry: Parameters<typeof setRegistry>[0]): Promise<voi
     installFieldTools(registry);
     // Link changes: the page's link buttons read again, /H staged (M15-06, D-83).
     installLinks(registry);
+    // Markup layers: auto layers for new items; hidden and locked layers out of reach (M15-05, D-81).
+    installMarkupLayers(registry);
     // Marquee, Shift+click (M7-04), the comment just drawn stays selected (B9)
     // and a change made during a commit is written too (B13).
     installCommentSelection(registry);
