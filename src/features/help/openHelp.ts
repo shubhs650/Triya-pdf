@@ -1,18 +1,16 @@
 // Help → Help, F1 and the dialogs' "?" buttons (M9-01, ADR-026 D-46): Help is
-// its own page, /help, in its own window. One named window is reused, so F1
-// again brings it forward at the new topic. No document data goes to it: the
-// URL carries only a topic id.
+// its own page, /help, in a new browser tab (ADR-026 Amendment 1: not a popup
+// window, which IT policies often block). One named tab is reused, so F1 again
+// brings it forward at the new topic. No document data goes to it: the URL
+// carries only a topic id.
 import { QuestionCircle20Regular } from '@fluentui/react-icons/svg/question-circle';
 import { createElement } from 'react';
 import { appStore } from '../../app/store/appStore';
 import { isTopicId, topicForTab, type TopicId } from '../../help/topics';
 import type { DialogHelp } from '../../ui/components/Dialog';
 
-/** The Help window's name: every open reuses the same window. */
-export const HELP_WINDOW = 'triya-help';
-
-/** A comfortable reading size; the browser may adjust it. */
-const FEATURES = 'popup,width=1180,height=860';
+/** The Help tab's name: every open reuses the same tab. */
+export const HELP_TAB = 'triya-help';
 
 /** The Help page's address for a topic (the start page when none). */
 export function helpUrl(topic?: string): string {
@@ -20,12 +18,10 @@ export function helpUrl(topic?: string): string {
   return topic && isTopicId(topic) ? `${base}#${topic}` : base;
 }
 
-/** Opens (or brings forward) the Help window at `topic`. */
+/** Opens (or brings forward) the Help tab at `topic`. */
 export function openHelp(topic?: string): void {
-  const url = helpUrl(topic);
-  // A popup window; if the browser refuses one, a new tab instead.
-  const win = window.open(url, HELP_WINDOW, FEATURES) ?? window.open(url, HELP_WINDOW);
-  win?.focus();
+  // No window features: the browser opens a tab, never a popup window.
+  window.open(helpUrl(topic), HELP_TAB)?.focus();
 }
 
 /**
