@@ -11,7 +11,7 @@ import { pageFiles } from './sheets.ts';
 
 const check = process.argv.includes('--check');
 const stale: string[] = [];
-const files = pageFiles();
+const files = await pageFiles();
 
 const put = async (name: string, data: Uint8Array | string): Promise<void> => {
   const path = join(PAGES_DIR, name);
@@ -40,9 +40,9 @@ await put('PAGES_MANIFEST.json', JSON.stringify(manifestOf(files)));
 const readme = [
   '# Page corpus (self-made)',
   '',
-  'Targets and sources for Import as layer, Page Marks and Sheet names (M15, D-82, D-86). Built by `e2e/fixtures/page-corpus/` (spike S36, M15-02); rebuild with `npm run corpus:pages`, never edit by hand. Tests read them through `e2e/fixtures/page-corpus/index.ts`. A 500-page set is made at test time (`bigSet`), not committed.',
+  'Targets and sources for Import as layer, Page Marks and Sheet names (M15, D-82, D-86). Built by `e2e/fixtures/page-corpus/` (spike S36, M15-02; files 07–10 for sheet names, M15-10); rebuild with `npm run corpus:pages`, never edit by hand. Tests read them through `e2e/fixtures/page-corpus/index.ts`. A 500-page set is made at test time (`bigSet`), not committed.',
   '',
-  '`PAGES_MANIFEST.json` lists each page (media box, crop box, turn, the drawing number in its title block, its page label) and each layer (name, default state, parent in the layer list, what it draws).',
+  "`PAGES_MANIFEST.json` lists each page (media box, crop box, turn, the drawing number in its title block, its page label and sheet title, where Read from Title Block's boxes go, whether it is a scan) and each layer (name, default state, parent in the layer list, what it draws).",
   '',
   'The owner packs of spike S36 are in [`interop/`](interop/).',
   '',

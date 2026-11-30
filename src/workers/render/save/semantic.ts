@@ -58,11 +58,17 @@ function sameBytes(a: Uint8Array, b: Uint8Array): boolean {
   return true;
 }
 
-/** Deep, semantic equality of two PDF values; `/Length` of streams is ignored. */
+/**
+ * Deep, semantic equality of two PDF values; `/Length` of streams is ignored.
+ * Reals are equal when they are the same float32 (ADR-036 Amendment 2
+ * decision 7): PDFium writes them as float32 (`1190.551` → `1190.55103`), and
+ * an unchanged page must not be written again because of that.
+ */
 export function sameValue(a: PdfValue | undefined, b: PdfValue | undefined): boolean {
   if (a === b) return true;
   if (a === undefined || b === undefined || a === null || b === null) return false;
-  if (typeof a === 'number' && typeof b === 'number') return Math.abs(a - b) < 1e-6;
+  if (typeof a === 'number' && typeof b === 'number')
+    return Math.abs(a - b) < 1e-6 || Math.fround(a) === Math.fround(b);
   if (typeof a === 'boolean' || typeof b === 'boolean') return a === b;
   if (a instanceof PdfName && b instanceof PdfName) return a.name === b.name;
   if (a instanceof PdfRef && b instanceof PdfRef) return a.num === b.num && a.gen === b.gen;

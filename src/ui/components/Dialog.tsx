@@ -29,6 +29,11 @@ export interface DialogProps {
    * D-46). The topic is also set as data-help-topic, so F1 opens the same one.
    */
   help?: DialogHelp;
+  /**
+   * false: on close the focus is not given back to the opener (a tool that
+   * takes over the page moves it there itself). Default true.
+   */
+  returnFocus?: boolean;
 }
 
 export interface DialogHelp {
@@ -50,6 +55,7 @@ export function Dialog({
   className,
   onEscapeKeyDown,
   help,
+  returnFocus = true,
 }: DialogProps) {
   const { t } = useTranslation();
   // Give focus back to whatever opened the dialog (rule 12). Radix only does
@@ -76,6 +82,10 @@ export function Dialog({
             }
           }}
           onCloseAutoFocus={(e) => {
+            if (!returnFocus) {
+              e.preventDefault();
+              return;
+            }
             const el = returnTo.current;
             if (el?.isConnected) {
               e.preventDefault();

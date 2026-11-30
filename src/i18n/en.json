@@ -183,7 +183,8 @@
       "rotateCw": "Rotate Clockwise",
       "rotateCcw": "Rotate Counterclockwise",
       "crop": "Crop Pages",
-      "cropTool": "Crop Tool"
+      "cropTool": "Crop Tool",
+      "sheetNames": "Sheet Names"
     },
     "convert": {
       "text": "To Text",
@@ -378,7 +379,8 @@
       },
       "organize": {
         "pages": "Pages",
-        "transform": "Transform"
+        "transform": "Transform",
+        "sheets": "Sheets"
       },
       "convert": {
         "export": "Export",
@@ -637,7 +639,9 @@
     "zoomLevels": "Zoom levels",
     "viewMode": "View mode",
     "viewHistory": "Previous and next view",
-    "withReason": "{{label}}: {{reason}}"
+    "withReason": "{{label}}: {{reason}}",
+    "pageOfSheet": "({{page}} of {{total}})",
+    "sheetNumber": "Sheet number or page number"
   },
   "recent": {
     "title": "Recent files",
@@ -1050,7 +1054,8 @@
   },
   "thumbnails": {
     "list": "Page thumbnails",
-    "empty": "Open a document to see its pages."
+    "empty": "Open a document to see its pages.",
+    "pageSheet": "Page {{page}}: {{sheet}}"
   },
   "search": {
     "label": "Search for",
@@ -2574,6 +2579,7 @@
     "col": {
       "number": "No.",
       "page": "Page",
+      "sheet": "Sheet",
       "type": "Location/Type",
       "reviewer": "Reviewer",
       "discipline": "Discipline",
@@ -2592,6 +2598,7 @@
         "commentNo": "Comment No.",
         "page": "Page",
         "pageLabel": "Page label",
+        "sheetTitle": "Sheet title",
         "type": "Comment type",
         "text": "Comment text",
         "author": "Author",
@@ -4680,5 +4687,63 @@
     "noneMovable": "The markups outside the page are locked or read only",
     "broughtBack_one": "{{n}} markup brought back onto its page",
     "broughtBack_other": "{{n}} markups brought back onto their pages"
+  },
+  "sheets": {
+    "title": "Sheet Names",
+    "description": "A sheet number shows in the page box and the thumbnails here and in other PDF viewers. A title is kept by {{app}}. Nothing changes until you press Apply.",
+    "table": "Sheet names, one row per page",
+    "col": {
+      "page": "Page",
+      "number": "Sheet number",
+      "title": "Title",
+      "check": "To check"
+    },
+    "numberOf": "Sheet number of page {{page}}",
+    "titleOf": "Title of page {{page}}",
+    "checkRow": "Check",
+    "loading": "Reading the sheet names…",
+    "range": {
+      "heading": "Number range",
+      "pages": "Pages",
+      "pagesHint": "All pages",
+      "prefix": "Prefix",
+      "start": "Start",
+      "fill": "Fill Numbers",
+      "errorStart": "Type the first number, for example 101."
+    },
+    "readBox": "Read from Title Block…",
+    "box": {
+      "heading": "Read from the title block",
+      "step1": "Step 1 of 2",
+      "step2": "Step 2 of 2",
+      "number": "Draw a box round the sheet number on any sheet. {{app}} reads the same place on every page.",
+      "title": "Now draw a box round the sheet title, or skip it to read the numbers only.",
+      "skip": "Skip Title",
+      "cancel": "Cancel"
+    },
+    "reading": "Reading the title blocks",
+    "recognizing": "Recognizing text in the title blocks",
+    "read_one": "Read {{n}} sheet from the title block.",
+    "read_other": "Read {{n}} sheets from the title block.",
+    "recognized_one": "Recognized {{n}} sheet.",
+    "recognized_other": "Recognized {{n}} sheets.",
+    "check_one": "Check the marked row before you apply.",
+    "check_other": "Check the {{n}} marked rows before you apply.",
+    "noText_one": "No text in the box on {{n}} page (a scan?).",
+    "noText_other": "No text in the box on {{n}} pages (scans?).",
+    "recognize": "Recognize Text There",
+    "clearAll": "Clear All",
+    "cancel": "Cancel",
+    "apply": "Apply",
+    "applying": "Writing sheet names",
+    "applied_one": "Sheet names applied: {{count}} sheet number.",
+    "applied_other": "Sheet names applied: {{count}} sheet numbers.",
+    "restricted": "This document's security settings don't allow changing its pages.",
+    "readFailed": "The sheet names could not be read. You can still type them.",
+    "boxFailed": "The title blocks could not be read.",
+    "ocrFailed": "The text could not be recognized.",
+    "applyFailed": "The sheet names could not be written.",
+    "numberTitle": "{{number}} · {{title}}",
+    "pageWithNumber": "{{page}} ({{number}})"
   }
 }

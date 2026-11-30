@@ -1,6 +1,7 @@
 // E2E-only probe for page operations (M4-09). Never part of a production build.
 import { runPageOp, pagesBusy, pagesStore } from '../features/pages/pageOps';
 import { selectionOf } from '../features/pages/selection';
+import { currentSheets } from '../features/sheets/sheetStore';
 import { hostStore, renderEngine } from '../features/view/host';
 import type { PageOp } from '../engine/renderApi';
 import { msg } from '../i18n';
@@ -54,6 +55,8 @@ export function registerPagesProbe(hook: TestHook): void {
         .toPromise();
       return [raw.data[0], raw.data[1], raw.data[2]];
     },
+    /** Each page's sheet number and title as read now (M15-10, D-86). */
+    sheets: (docId: string) => currentSheets(docId),
     /** A page operation as the commands run it (perf scenarios). */
     run: (docId: string, op: PageOp) => runPageOp(docId, op, msg('pages.rotating')),
   };
