@@ -3,7 +3,7 @@ import { mkdirSync, readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
 import { simplePdf } from './fixtures/generate.ts';
 import { cap, darkTheme, drop } from './support/app.ts';
-import { expect, test } from './support/fixtures.ts';
+import { expect, showCadTip, test } from './support/fixtures.ts';
 
 // M15-08 (D-85, ADR-036, plan M15 §8): the Document and CAD mouse presets with
 // their separate settings, Space and middle-drag pan in both, the mouse's back and
@@ -262,6 +262,7 @@ test('the CAD tip shows once on a drawing-size page; No Thanks keeps Document; T
   page,
   pdfs,
 }) => {
+  await showCadTip(page);
   // An A4 page: no tip.
   await open(page, 'plain.pdf', Buffer.from(simplePdf(1)));
   await page.waitForTimeout(800);
@@ -304,6 +305,7 @@ test('the CAD tip shows once on a drawing-size page; No Thanks keeps Document; T
 });
 
 test('Use It in the CAD tip switches to the CAD preset', async ({ page, pdfs }) => {
+  await showCadTip(page);
   await open(page, 'a0.pdf', pdfs.a0(50));
   await expect(tip(page)).toBeVisible();
   await tip(page).getByRole('button', { name: 'Use It' }).focus();
