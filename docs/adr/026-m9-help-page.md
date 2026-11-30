@@ -1,6 +1,7 @@
 # ADR-026: M9 — Help in its own window, with screenshots
 
-- **Status:** Accepted (owner, 2026-11-07). Applied: ARCHITECTURE.md Rev 0.14.
+- **Status:** Accepted (owner, 2026-11-07). Applied: ARCHITECTURE.md Rev 0.14. Amendment 1
+  (owner, 2026-11-30): Help opens in a browser tab, not a popup window.
 - **Date:** 2026-11-07
 - **Deciders:** owner (Shubham) / agent (M9 thread)
 - **Related decisions:** D-17 (offline), D-22 (CSP, no network), D-30 (i18n, accessibility),
@@ -57,3 +58,12 @@ reference, not a strict limit. The app measures 57.6 MB today, and the screensho
 - One more page for axe, the pseudo-locale and offline e2e to cover.
 - ARCHITECTURE.md Rev 0.14: header amendment, D-46, §8 (Help), §8.2, §9 and §13 M9, applied
   when this ADR is accepted.
+
+## Amendment 1 — a browser tab, not a popup window (owner, 2026-11-30)
+
+The owner asked that Help open "in new tab in same browser (not pop up window) - many IT policies
+block pop-up windows". Decision 1 changes: Help → Help, F1 and the "?" buttons call
+`window.open(url, 'triya-help')` with **no window features**, so the browser opens a normal tab
+(or, in the installed app, its usual new window for an in-app page). The one named tab is still
+reused, so F1 again brings it forward at the new topic. Nothing else changes: same page, same
+offline precache, no document data in the URL. D-46 now reads "in its own browser tab".
