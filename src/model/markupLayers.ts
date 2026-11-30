@@ -52,11 +52,8 @@ export const keyOfNum = (num: number): string => `g${String(num)}`;
 /** A layer name as typed, made safe: one line, trimmed, at most MAX_NAME characters. */
 export function cleanName(name: string): string {
   // eslint-disable-next-line no-control-regex -- control characters are what this removes
-  return name
-    .replace(/[\u0000-\u001f\u007f]+/g, ' ')
-    .trim()
-    .slice(0, MAX_NAME)
-    .trim();
+  const controls = /[\u0000-\u001f\u007f]+/g;
+  return name.replace(controls, ' ').trim().slice(0, MAX_NAME).trim();
 }
 
 export function layerOf(
