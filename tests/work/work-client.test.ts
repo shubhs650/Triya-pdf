@@ -119,6 +119,21 @@ function fakeSpawn(world: FakeWorld) {
       writePageMarks: () => {
         throw new Error('not used');
       },
+      importPreview: () => {
+        throw new Error('not used');
+      },
+      importLayer: () => {
+        throw new Error('not used');
+      },
+      importRead: () => {
+        throw new Error('not used');
+      },
+      importMove: () => {
+        throw new Error('not used');
+      },
+      importDelete: () => {
+        throw new Error('not used');
+      },
       snapGeometry: () => {
         throw new Error('not used');
       },

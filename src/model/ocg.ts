@@ -37,6 +37,11 @@ export interface LayerList {
    * Read only when the file has markup layers.
    */
   markups?: MarkupOc[];
+  /**
+   * Import layers (M15-11, D-82): each layer that holds imported pages, with
+   * its sub-layers (the source's layers), from the catalog's Triya data.
+   */
+  imports?: { layer: number; subs: number[] }[];
 }
 
 export interface MarkupOc {

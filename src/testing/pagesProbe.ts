@@ -1,9 +1,9 @@
 // E2E-only probe for page operations (M4-09). Never part of a production build.
-import { runPageOp, pagesBusy, pagesStore } from '../features/pages/pageOps';
+import { runPageOp, pagesBusy, pagesStore, syncLive } from '../features/pages/pageOps';
 import { selectionOf } from '../features/pages/selection';
 import { currentSheets } from '../features/sheets/sheetStore';
 import { readStoredMarks } from '../features/pageMarks/pageMarksStore';
-import { hostStore, renderEngine } from '../features/view/host';
+import { hostStore, renderEngine, workClient } from '../features/view/host';
 import type { PageOp } from '../engine/renderApi';
 import { msg } from '../i18n';
 import type { TestHook } from './hook';
@@ -60,6 +60,25 @@ export function registerPagesProbe(hook: TestHook): void {
     sheets: (docId: string) => currentSheets(docId),
     /** The page marks stored in the document as read now (M15-12, D-86). */
     marks: async (docId: string) => (await readStoredMarks(docId)).sets,
+    /**
+     * Import layers as read now (M15-11, D-82): each layer's name, its
+     * sub-layers' names and the pages with an import on it, with the placement.
+     */
+    imports: async (docId: string) => {
+      await syncLive(docId);
+      const list = await workClient().run('listLayers', { docId }).promise;
+      const name = (id: number) => list.layers.find((l) => l.id === id)?.name ?? null;
+      const out = [];
+      for (const l of list.imports ?? []) {
+        const { imports } = await workClient().run('importRead', { docId, layer: l.layer }).promise;
+        out.push({
+          name: name(l.layer),
+          subs: l.subs.map(name),
+          pages: imports.map((i) => ({ page: i.page, z: i.z, place: i.place })),
+        });
+      }
+      return out;
+    },
     /** One page's text as PDFium reads it (page marks are page content, M15-12). */
     text: async (docId: string, pageIndex: number) => {
       const doc = hostStore.getState().registry?.getStore().getState().core.documents[

@@ -1,6 +1,9 @@
+import { ArrowMove20Regular } from '@fluentui/react-icons/svg/arrow-move';
 import { ArrowReset20Regular } from '@fluentui/react-icons/svg/arrow-reset';
+import { Delete20Regular } from '@fluentui/react-icons/svg/delete';
 import { Eye20Regular } from '@fluentui/react-icons/svg/eye';
 import { EyeOff20Regular } from '@fluentui/react-icons/svg/eye-off';
+import { LayerDiagonalAdd20Regular } from '@fluentui/react-icons/svg/layer-diagonal-add';
 import { LockClosed16Regular } from '@fluentui/react-icons/svg/lock-closed';
 import { MoreHorizontal20Regular } from '@fluentui/react-icons/svg/more-horizontal';
 import { Save20Regular } from '@fluentui/react-icons/svg/save';
@@ -11,6 +14,11 @@ import { useDocuments } from '../../app/store/documentStore';
 import { effectiveStates, isFileDefault, isMarkupLayer, ownState } from '../../model/layerView';
 import { MARKUP_HEADING, type Layer } from '../../model/ocg';
 import { DropdownMenu, IconButton, type MenuEntry } from '../../ui/components';
+import {
+  deleteImportLayer,
+  moveImportedContent,
+  openImportLayer,
+} from '../importLayer/importLayerStore';
 import { MarkupLayersSection } from './MarkupLayersSection';
 import { ensureMarkupLayers, useDocMarkup } from './markupLayerStore';
 import {
@@ -58,6 +66,30 @@ export function LayersPane() {
   const canWrite = metaCan(meta, 'modify');
   const names = new Map(drawing.map((l) => [l.id, l.name || t('layers.unnamed')]));
   const id = docId;
+  // Layers that hold imported pages (M15-11, D-82): Move or resize, Delete.
+  const imports = new Set((d.list.imports ?? []).map((l) => l.layer));
+  const importMenu = (layerId: number): MenuEntry[] => [
+    {
+      id: 'move-imported',
+      label: t('layers.moveImported'),
+      description: t('layers.moveImportedHint'),
+      icon: <ArrowMove20Regular />,
+      disabled: !canWrite,
+      onSelect: () => {
+        void moveImportedContent(id, layerId);
+      },
+    },
+    {
+      id: 'delete-import',
+      label: t('layers.deleteImport'),
+      description: t('layers.deleteImportHint'),
+      icon: <Delete20Regular />,
+      disabled: !canWrite,
+      onSelect: () => {
+        void deleteImportLayer(id, layerId);
+      },
+    },
+  ];
 
   const entries: MenuEntry[] = [
     {
@@ -87,6 +119,14 @@ export function LayersPane() {
         <h2 className="layers-title" id="layers-drawing-title">
           {t('layers.drawing')}
         </h2>
+        <IconButton
+          label={t('layers.importLayer')}
+          icon={<LayerDiagonalAdd20Regular />}
+          disabled={!canWrite}
+          onClick={() => {
+            openImportLayer(id);
+          }}
+        />
         <DropdownMenu
           align="end"
           trigger={<IconButton label={t('layers.menu')} icon={<MoreHorizontal20Regular />} />}
@@ -116,6 +156,7 @@ export function LayersPane() {
                   row.layer.parent === undefined ? '' : (names.get(row.layer.parent) ?? '')
                 }
                 focus={i === 0}
+                menu={imports.has(row.layer.id) ? importMenu(row.layer.id) : null}
                 onToggle={(on) => {
                   setLayerShown(id, row.layer.id, on);
                 }}
@@ -158,6 +199,7 @@ function LayerRow({
   drawn,
   parentName,
   focus,
+  menu,
   onToggle,
 }: {
   layer: Layer;
@@ -166,6 +208,8 @@ function LayerRow({
   drawn: boolean;
   parentName: string;
   focus: boolean;
+  /** An import layer's commands (M15-11). */
+  menu: MenuEntry[] | null;
   onToggle: (on: boolean) => void;
 }) {
   const { t } = useTranslation();
@@ -203,12 +247,26 @@ function LayerRow({
         ) : layer.print === 'only' ? (
           <span className="layer-badge">{t('layers.printOnly')}</span>
         ) : null}
+        {menu ? <span className="layer-badge">{t('layers.imported')}</span> : null}
         {locked ? (
           <span className="layer-lock" title={t('layers.locked')}>
             <LockClosed16Regular aria-hidden="true" />
           </span>
         ) : null}
       </span>
+      {menu ? (
+        <DropdownMenu
+          align="end"
+          trigger={
+            <IconButton
+              label={t('layers.layerMenu', { name })}
+              icon={<MoreHorizontal20Regular />}
+              tooltip={false}
+            />
+          }
+          entries={menu}
+        />
+      ) : null}
       {notes.length ? (
         <span id={descId} className="layer-desc">
           {notes.join(' ')}
