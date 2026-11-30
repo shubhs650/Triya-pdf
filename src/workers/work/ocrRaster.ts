@@ -5,6 +5,7 @@
 // are reported, not rendered (decision 5), unless the caller forces it (decision 11).
 import type { WrappedPdfiumModule } from '@embedpdf/pdfium';
 import { RpcError } from '../../engine/errors';
+import { turnBox, type PageBox } from '../../model/sheetNames';
 import { rawCall } from '../render/pdfium';
 
 const FPDFBitmap_Gray = 1;
@@ -37,13 +38,19 @@ export function textChars(mod: WrappedPdfiumModule, page: number): number {
   }
 }
 
-/** `force`: render a page that has a text layer too (the dialog's "also recognize" option). */
+/**
+ * `force`: render a page that has a text layer too (the dialog's "also
+ * recognize" option). `region`: only that part of the page (the viewer's page
+ * space, before the page's /Rotate; a sheet name's title-block box, M15-10),
+ * rendered as it is shown.
+ */
 export function rasterForOcr(
   mod: WrappedPdfiumModule,
   docPtr: number,
   pageIndex: number,
   dpi: number,
   force = false,
+  region?: PageBox,
 ): OcrRasterResult {
   const page = rawCall(mod, 'FPDF_LoadPage', docPtr, pageIndex);
   if (!page) throw new RpcError('page-not-loaded', 'The page could not be loaded');
@@ -51,15 +58,31 @@ export function rasterForOcr(
     const hasText = textChars(mod, page) > 0;
     if (hasText && !force) return { hasText, width: 0, height: 0, data: new Uint8Array(0) };
     const scale = dpi / 72;
-    const width = Math.max(1, Math.round(rawCall(mod, 'FPDF_GetPageWidthF', page) * scale));
-    const height = Math.max(1, Math.round(rawCall(mod, 'FPDF_GetPageHeightF', page) * scale));
-    if (width > MAX_SIDE || height > MAX_SIDE)
+    const shownW = rawCall(mod, 'FPDF_GetPageWidthF', page);
+    const shownH = rawCall(mod, 'FPDF_GetPageHeightF', page);
+    const pageW = Math.max(1, Math.round(shownW * scale));
+    const pageH = Math.max(1, Math.round(shownH * scale));
+    // The part rendered, in raster pixels of the whole page as shown.
+    let x0 = 0;
+    let y0 = 0;
+    let width = pageW;
+    let height = pageH;
+    if (region) {
+      const q = rawCall(mod, 'FPDFPage_GetRotation', page);
+      const odd = q % 2 === 1;
+      const shown = turnBox(region, q, odd ? shownH : shownW, odd ? shownW : shownH);
+      x0 = Math.max(0, Math.floor(shown.x * scale));
+      y0 = Math.max(0, Math.floor(shown.y * scale));
+      width = Math.max(1, Math.min(pageW - x0, Math.ceil(shown.width * scale)));
+      height = Math.max(1, Math.min(pageH - y0, Math.ceil(shown.height * scale)));
+    }
+    if (pageW > MAX_SIDE * 4 || pageH > MAX_SIDE * 4 || width > MAX_SIDE || height > MAX_SIDE)
       throw new RpcError('ocr-page-size', 'The page is too large to recognize');
     const bmp = rawCall(mod, 'FPDFBitmap_CreateEx', width, height, FPDFBitmap_Gray, 0, 0);
     if (!bmp) throw new RpcError('ocr-memory', 'The page is too large to recognize');
     try {
       rawCall(mod, 'FPDFBitmap_FillRect', bmp, 0, 0, width, height, WHITE);
-      rawCall(mod, 'FPDF_RenderPageBitmap', bmp, page, 0, 0, width, height, 0, 0);
+      rawCall(mod, 'FPDF_RenderPageBitmap', bmp, page, -x0, -y0, pageW, pageH, 0, 0);
       const buf = rawCall(mod, 'FPDFBitmap_GetBuffer', bmp);
       const stride = rawCall(mod, 'FPDFBitmap_GetStride', bmp);
       // HEAPU8 is read after the render (the heap may have grown).

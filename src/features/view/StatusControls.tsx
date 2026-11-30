@@ -16,6 +16,8 @@ import { VIEW_MODE_COMMANDS } from './commands';
 import { goToPage, setZoom, zoomTo } from './controller';
 import { recordJump } from './viewHistory';
 import { parsePageInput } from './navigation';
+import { findSheet } from '../../model/sheetNames';
+import { sheetNumber, sheetText, useSheetNames } from '../sheets/sheetStore';
 import { ZOOM_PRESETS, parseZoomInput } from './zoom';
 
 function CommandButton({ id }: { id: string }) {
@@ -41,11 +43,14 @@ function StatusInput({
   display,
   commit,
   className,
+  title,
 }: {
   label: string;
   display: string;
   commit: (text: string) => boolean;
   className: string;
+  /** A tooltip (the sheet's number and title). */
+  title?: string | undefined;
 }) {
   const [draft, setDraft] = useState<string | null>(null);
   const [invalid, setInvalid] = useState(false);
@@ -69,6 +74,7 @@ function StatusInput({
       type="text"
       className={`status-input ui-focusable ${className}`}
       aria-label={label}
+      title={title}
       aria-invalid={invalid || undefined}
       value={draft ?? display}
       onFocus={(e) => {
@@ -93,26 +99,39 @@ export function PageNav() {
   const doc = useDocuments(selectActive);
   // A comparison's windows show one sheet each: the sheet list moves between pages (M12-12).
   const comparison = useDocuments((s) => !!s.activeTab && !!s.comparisons[s.activeTab]);
+  // Sheet names (M15-10, D-86): the box shows the sheet number and takes one.
+  const names = useSheetNames(doc && !comparison ? doc.meta.id : null);
   if (!doc || comparison) return null;
   const count = doc.meta.pageCount;
+  const page = doc.view.page;
+  const sheet = names?.[page];
+  const pageText = format.number(page + 1, 0);
+  const totalText = format.number(count, 0);
   return (
     <div role="group" aria-label={t('status.pageNav')} className="status-group">
       <CommandButton id="view.firstPage" />
       <CommandButton id="view.prevPage" />
       <StatusInput
         key={doc.meta.id}
-        className="status-input--page"
-        label={t('status.pageNumber')}
-        display={format.number(doc.view.page + 1, 0)}
+        className={`status-input--page${sheet?.number ? ' status-input--sheet' : ''}`}
+        label={names?.some((n) => n.number) ? t('status.sheetNumber') : t('status.pageNumber')}
+        display={sheetNumber(sheet) ?? pageText}
+        title={sheetText(sheet) || undefined}
         commit={(text) => {
-          const index = parsePageInput(text, count, format.locale);
+          // A sheet number first (as other viewers take a page label), then a page number.
+          const index =
+            (names ? findSheet(names, text) : null) ?? parsePageInput(text, count, format.locale);
           if (index === null) return false;
           recordJump();
           goToPage(index);
           return true;
         }}
       />
-      <span className="status-text">{t('status.pageOf', { total: format.number(count, 0) })}</span>
+      <span className="status-text">
+        {sheet?.number
+          ? t('status.pageOfSheet', { page: pageText, total: totalText })
+          : t('status.pageOf', { total: totalText })}
+      </span>
       <CommandButton id="view.nextPage" />
       <CommandButton id="view.lastPage" />
     </div>

@@ -39,7 +39,7 @@ export type Change =
       /** What the objects need (rule 9): annotate (comments) or modify (OCR, M5). */
       capability?: Capability;
       /** What they are, for the undo step (default: by capability). */
-      tag?: 'bookmarks';
+      tag?: 'bookmarks' | 'sheets';
       /**
        * Pages (0-based) whose text the objects change in place (an OCR layer,
        * M11-01): their cached text geometry is evicted on apply, undo and redo.
@@ -194,9 +194,35 @@ interface Applied {
   flattened?: FlattenCounts;
 }
 
-/** A change that leaves the pages and the view alone (bookmark edits, M6-11). */
+/** A change that leaves the pages and the view alone (bookmark edits, M6-11; sheet names, M15-10). */
 const keepsView = (change: Change): boolean =>
-  change.kind === 'objects' && change.tag === 'bookmarks';
+  change.kind === 'objects' && (change.tag === 'bookmarks' || change.tag === 'sheets');
+
+/**
+ * Document data PDFium does not move with the pages (sheet names, M15-10,
+ * ADR-036 Amendment 2 decision 6): `before` reads it before an operation
+ * (null: nothing to follow), `after` writes it again for the new page order
+ * and returns the page list once applied. Both are part of the operation, so
+ * they share its undo step and run again on redo.
+ */
+export interface PageOpFollower<T = unknown> {
+  before(docId: string, op: PageOp): Promise<T | null>;
+  after(
+    docId: string,
+    before: T,
+    result: { pages: PageInfo[]; map: number[] },
+  ): Promise<PageInfo[]>;
+}
+
+const followers = new Set<PageOpFollower>();
+
+export function setPageOpFollower<T>(f: PageOpFollower<T>): () => void {
+  const entry = f as PageOpFollower;
+  followers.add(entry);
+  return () => {
+    followers.delete(entry);
+  };
+}
 
 function historyOf(docId: string) {
   const registry = hostStore.getState().registry;
@@ -353,7 +379,7 @@ export async function runTransfer(
     progress: (p: { done: number; total: number }) => void,
     onCancel: (cancel: () => void) => void,
   ) => Promise<TransferProduct | null>,
-  need: { capability: Capability; restricted: MessageKey; tag?: 'bookmarks' } = {
+  need: { capability: Capability; restricted: MessageKey; tag?: 'bookmarks' | 'sheets' } = {
     capability: 'annotate',
     restricted: msg('transfer.restricted'),
   },
@@ -413,9 +439,19 @@ async function apply(docId: string, change: Change, label: MessageKey): Promise<
     }).promise;
     return { pages };
   }
+  const op = change.op;
+  const kept: { follower: PageOpFollower; state: unknown }[] = [];
+  for (const follower of followers) {
+    // Data that can't be read is not followed: the operation itself goes ahead.
+    const state = await follower.before(docId, op).catch((err: unknown) => {
+      recordError('pages.follow', err);
+      return null;
+    });
+    if (state !== null) kept.push({ follower, state });
+  }
   const job = renderEngine().rpc.call(
     'pagesOp',
-    { docId, op: change.op },
+    { docId, op },
     {
       onProgress: (p) => {
         const b = pagesStore.getState().busy;
@@ -428,7 +464,10 @@ async function apply(docId: string, change: Change, label: MessageKey): Promise<
   };
   try {
     const r = await job.promise;
-    return r.flattened ? { pages: r.pages, flattened: r.flattened } : { pages: r.pages };
+    let pages = r.pages;
+    for (const { follower, state } of kept)
+      pages = await follower.after(docId, state, { pages, map: r.map });
+    return r.flattened ? { pages, flattened: r.flattened } : { pages };
   } catch (err) {
     if (!isAbortError(err) && !(err as { code?: string }).code?.startsWith('cancelled')) {
       recordError('pages.op', err);

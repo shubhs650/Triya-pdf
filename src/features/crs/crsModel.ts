@@ -21,7 +21,17 @@ export const CRS_COLUMNS = [
   'finalStatus',
 ] as const;
 
-export type CrsColumn = (typeof CRS_COLUMNS)[number];
+/**
+ * With a Sheet column after Page (M15-10, D-86): used when the document has
+ * sheet names, "P-101 · Ground floor piping plan".
+ */
+export const CRS_SHEET_COLUMNS = ['number', 'page', 'sheet', ...CRS_COLUMNS.slice(2)] as const;
+
+export type CrsColumn = (typeof CRS_SHEET_COLUMNS)[number];
+
+/** The columns of a CRS: with Sheet when the document has sheet names. */
+export const crsColumns = (withSheets: boolean): readonly CrsColumn[] =>
+  withSheets ? CRS_SHEET_COLUMNS : CRS_COLUMNS;
 
 export interface CrsHeader {
   title: string;
@@ -39,6 +49,8 @@ export interface CrsRow {
   number: number;
   /** 1-based. */
   page: number;
+  /** The page's sheet number and title ('' without, M15-10). */
+  sheet: string;
   type: string;
   reviewer: string;
   discipline: string;
@@ -64,6 +76,8 @@ export interface RowOptions {
    * measurements" (off by default); absent (the annotation export): included.
    */
   measurements?: boolean;
+  /** The page's sheet number and title, '' without (0-based page; M15-10). */
+  sheet?: (page: number) => string;
 }
 
 const oneLine = (s: string): string => s.replace(/\r\n|\r/gu, '\n').trim();
@@ -103,6 +117,7 @@ export function* crsRowBatches(
       id: c.id,
       number: c.number,
       page: c.page + 1,
+      sheet: o.sheet?.(c.page) ?? '',
       type: o.typeLabel(c.annot),
       reviewer: c.author || o.noAuthor,
       discipline: c.author ? o.discipline(c.author) : '',
@@ -122,10 +137,11 @@ export function* crsRowBatches(
 }
 
 /** A row's cells in column order (snapshot and the vendor's columns empty). */
-export function rowCells(r: CrsRow): string[] {
+export function rowCells(r: CrsRow, columns: readonly CrsColumn[] = CRS_COLUMNS): string[] {
   const v: Record<CrsColumn, string> = {
     number: String(r.number),
     page: String(r.page),
+    sheet: r.sheet,
     type: r.type,
     reviewer: r.reviewer,
     discipline: r.discipline,
@@ -136,5 +152,5 @@ export function rowCells(r: CrsRow): string[] {
     vendorResponse: '',
     finalStatus: '',
   };
-  return CRS_COLUMNS.map((k) => v[k]);
+  return columns.map((k) => v[k]);
 }
