@@ -37,6 +37,7 @@ export const FIELD_KEYS: Record<CrsField, MessageKey> = {
   commentNo: msg('crs.tpl.field.commentNo'),
   page: msg('crs.tpl.field.page'),
   pageLabel: msg('crs.tpl.field.pageLabel'),
+  sheetTitle: msg('crs.tpl.field.sheetTitle'),
   type: msg('crs.tpl.field.type'),
   text: msg('crs.tpl.field.text'),
   author: msg('crs.tpl.field.author'),

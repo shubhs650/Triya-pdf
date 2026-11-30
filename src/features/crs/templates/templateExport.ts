@@ -5,6 +5,7 @@
 // progress and Cancel (rules 1, 2) — or a CSV with the same columns and no
 // pictures. The export dialog (M13-08) calls `buildTemplateCrs`; nothing
 // leaves the device and nothing here is logged (rule 10).
+import { currentSheets } from '../../sheets/sheetStore';
 import type { PdfAnnotationObject } from '@embedpdf/models';
 import { documentStore } from '../../../app/store/documentStore';
 import { format, t } from '../../../i18n';
@@ -43,6 +44,7 @@ function rowsOf(
   tpl: CrsTemplate,
   o: TemplateExportOptions,
   pageLabel: (page: number) => string | null,
+  sheetTitle?: (page: number) => string,
 ): TemplateRow[] {
   const st = annotationState(docId);
   const all: PdfAnnotationObject[] = st ? objectsOf(st.byUid) : [];
@@ -59,6 +61,7 @@ function rowsOf(
     discipline: (author) => (author === profile?.name ? profile.discipline : ''),
     noAuthor: t('annotate.noAuthor'),
     pageLabel,
+    ...(sheetTitle ? { sheetTitle } : {}),
   });
 }
 
@@ -82,7 +85,10 @@ async function docRows(
   const pages = [...new Set(commentsOf(all).map((c) => c.page))];
   const list = pages.length ? await workClient().run('pageLabels', { docId, pages }).promise : [];
   const labels = new Map(pages.map((p, i) => [p, list[i] ?? null]));
-  return { rows: rowsOf(docId, tpl, o, (p) => labels.get(p) ?? null), labels };
+  // Sheet titles (M15-10): from the sheet names, read again when the pages changed.
+  const names = await currentSheets(docId).catch(() => null);
+  const title = (p: number) => names?.[p]?.title ?? '';
+  return { rows: rowsOf(docId, tpl, o, (p) => labels.get(p) ?? null, title), labels };
 }
 
 /**

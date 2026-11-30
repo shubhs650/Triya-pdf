@@ -55,6 +55,8 @@ export interface TemplateRowOptions {
   noAuthor: string;
   /** The page's label (the PDF's page labels), or null without one. */
   pageLabel(page: number): string | null;
+  /** The page's sheet title (Sheet Names, M15-10), '' without one. */
+  sheetTitle?: (page: number) => string;
 }
 
 const oneLine = (s: string): string => s.replace(/\r\n|\r/gu, '\n').trim();
@@ -132,6 +134,7 @@ export function templateRows(
       commentNo: c.number,
       page: c.page + 1,
       pageLabel: label ?? String(c.page + 1),
+      sheetTitle: o.sheetTitle?.(c.page) ?? '',
       type: o.typeLabel(c.annot),
       text: oneLine(c.contents),
       author: c.author || o.noAuthor,

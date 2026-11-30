@@ -23,7 +23,9 @@ import { profileStore } from '../settings/profile/profileStore';
 import { activeScheme } from '../stamps/schemes/schemeStore';
 import { stampStore } from '../stamps/stampStore';
 import { renderEngine, workClient } from '../view/host';
-import { buildCrsRows, CRS_COLUMNS, rowCells, type CrsColumn } from './crsModel';
+import { buildCrsRows, crsColumns, rowCells, type CrsColumn } from './crsModel';
+import { hasSheets, type SheetName } from '../../model/sheetNames';
+import { currentSheets, sheetText } from '../sheets/sheetStore';
 import {
   loadCrsTemplates,
   setLastCrsTemplate,
@@ -69,6 +71,7 @@ export function useCrs<T>(selector: (s: CrsState) => T): T {
 const COLUMN_KEYS: Record<CrsColumn, MessageKey> = {
   number: msg('crs.col.number'),
   page: msg('crs.col.page'),
+  sheet: msg('crs.col.sheet'),
   type: msg('crs.col.type'),
   reviewer: msg('crs.col.reviewer'),
   discipline: msg('crs.col.discipline'),
@@ -155,7 +158,7 @@ export function crsFileName(name: string, fmt: 'xlsx' | 'csv'): string {
   return t('crs.fileName', { base: name.replace(/\.pdf$/iu, ''), ext: fmt });
 }
 
-function rowsFor(docId: string, o: CrsOptions) {
+function rowsFor(docId: string, o: CrsOptions, sheets: readonly SheetName[] | null = null) {
   const st = annotationState(docId);
   const all: PdfAnnotationObject[] = st ? objectsOf(st.byUid) : [];
   const profile = profileStore.getState().profile;
@@ -169,6 +172,8 @@ function rowsFor(docId: string, o: CrsOptions) {
     measurements: o.measurements,
     layers: markupLayerInfo(docId),
     visibleOnly: o.visibleOnly,
+    // Sheet names (M15-10): the page's sheet number and title in their own column.
+    ...(sheets ? { sheet: (page: number) => sheetText(sheets[page]) } : {}),
   });
 }
 
@@ -199,13 +204,16 @@ async function build(
   signal: AbortSignal,
   onProgress: (p: { done: number; total: number }) => void,
 ): Promise<Uint8Array<ArrayBuffer>> {
-  const rows = rowsFor(docId, o);
-  const columns = CRS_COLUMNS.map((c) => t(COLUMN_KEYS[c]));
-  const cells = rows.map(rowCells);
+  const names = await currentSheets(docId).catch(() => null);
+  const sheets = names && hasSheets(names) ? names : null;
+  const rows = rowsFor(docId, o, sheets);
+  const order = crsColumns(sheets !== null);
+  const columns = order.map((c) => t(COLUMN_KEYS[c]));
+  const cells = rows.map((r) => rowCells(r, order));
   const header = headerOf(o);
   if (o.format === 'csv') {
-    const csvColumns = CRS_COLUMNS.filter((c) => c !== 'snapshot');
-    const keep = CRS_COLUMNS.map((c) => c !== 'snapshot');
+    const csvColumns = order.filter((c) => c !== 'snapshot');
+    const keep = order.map((c) => c !== 'snapshot');
     return toCsv([
       ...header,
       [],
@@ -231,7 +239,7 @@ async function build(
         title: t('crs.sheetTitle', { title: o.title }),
         header,
         columns,
-        snapshotColumn: CRS_COLUMNS.indexOf('snapshot'),
+        snapshotColumn: order.indexOf('snapshot'),
         rows: cells,
       },
       snapshots: o.snapshots ? rows.map((r) => r.region) : null,

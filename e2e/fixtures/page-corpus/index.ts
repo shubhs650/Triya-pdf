@@ -6,8 +6,8 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { PageFile } from './sheets.ts';
 
-export type { LayerInfo, PageFile, PageInfo } from './sheets.ts';
-export { LABELS_05, bigSet, logoPixels } from './sheets.ts';
+export type { Box, LayerInfo, PageFile, PageInfo } from './sheets.ts';
+export { LABELS_05, LABELS_10, bigSet, logoPixels, titleBoxes } from './sheets.ts';
 
 export const PAGES_DIR = fileURLToPath(
   new URL('../../../Synthetic PDF Corpus/pages/', import.meta.url),

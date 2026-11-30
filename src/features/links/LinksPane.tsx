@@ -1,3 +1,4 @@
+import { useSheetNames } from '../sheets/sheetStore';
 import { Delete20Regular } from '@fluentui/react-icons/svg/delete';
 import { CheckmarkCircle20Regular } from '@fluentui/react-icons/svg/checkmark-circle';
 import { Edit20Regular } from '@fluentui/react-icons/svg/edit';
@@ -48,6 +49,8 @@ export function LinksPane() {
   const pageCount = useDocuments((s) => (docId ? (s.docs[docId]?.meta.pageCount ?? 1) : 1));
   const canEdit = useDocuments((s) => metaCan(docId ? s.docs[docId]?.meta : undefined, 'annotate'));
   const byUid = useAnnotationMap(docId);
+  // Pages named with their sheet numbers (M15-10).
+  const names = useSheetNames(docId);
   const scope = useLinksPane((s) => s.scope);
   const check = useLinksPane((s) => (docId ? s.checks[docId] : undefined));
   const onlyProblems = useLinksPane((s) => s.onlyProblems);
@@ -65,14 +68,14 @@ export function LinksPane() {
         const p = found.get(link.id);
         return {
           link,
-          text: targetText(info),
+          text: targetText(info, names),
           problem: p
             ? problemText(p.problem, { page: info.page, name: p.name ?? info.name })
             : null,
         };
       })
       .filter((r) => !onlyProblems || r.problem !== null);
-  }, [all, check, scope, page, pageCount, onlyProblems]);
+  }, [all, check, scope, page, pageCount, onlyProblems, names]);
 
   if (!docId) return <p className="pane-empty">{t('links.pane.noDocument')}</p>;
   return (

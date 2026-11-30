@@ -64,6 +64,7 @@ const FIELD_PATTERNS: readonly [CrsField, RegExp][] = [
   ['commentNo', /\bcomment (no|number|#)|\bcmt\.? ?no\b/u],
   ['srNo', /^(s\.? ?no|sr\.? ?no|sl\.? ?no|serial|item no|item)\b|^(no\.?|#)$/u],
   ['pageLabel', /page label|sheet (no|number)|drawing (no|number)|\bdwg\.? ?no/u],
+  ['sheetTitle', /(sheet|drawing|dwg\.?) title/u],
   ['page', /\bpage\b|\bpg\.?\b/u],
   ['lastReplyAuthor', /(last )?repl(y|ied) by|reply author/u],
   ['firstReply', /first reply/u],
