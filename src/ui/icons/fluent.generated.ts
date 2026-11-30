@@ -97,6 +97,7 @@ import { InkingTool20Filled, InkingTool20Regular } from '@fluentui/react-icons/s
 import { Keyboard20Regular, Keyboard24Regular } from '@fluentui/react-icons/svg/keyboard';
 import { Layer20Filled, Layer20Regular } from '@fluentui/react-icons/svg/layer';
 import { LayerDiagonal20Regular } from '@fluentui/react-icons/svg/layer-diagonal';
+import { LayerDiagonalAdd20Regular, LayerDiagonalAdd24Regular } from '@fluentui/react-icons/svg/layer-diagonal-add';
 import { Lightbulb20Regular } from '@fluentui/react-icons/svg/lightbulb';
 import { Line20Filled, Line20Regular } from '@fluentui/react-icons/svg/line';
 import { LineFlowDiagonalUpRight20Filled, LineFlowDiagonalUpRight20Regular } from '@fluentui/react-icons/svg/line-flow-diagonal-up-right';
@@ -331,6 +332,7 @@ export const FLUENT_GLYPHS: Record<string, FluentGlyphs> = {
   'organize.cropTool': { regular: { small: CropInterim20Regular, large: CropInterim24Regular, largeNative: 24 }, filled: { small: CropInterim20Filled, large: CropInterim24Filled, largeNative: 24 } },
   'organize.sheetNames': { regular: { small: DocumentPageNumber20Regular, large: DocumentPageNumber24Regular, largeNative: 24 } },
   'organize.pageMarks': { regular: { small: DocumentHeaderFooter20Regular, large: DocumentHeaderFooter32Regular, largeNative: 32 } },
+  'organize.importLayer': { regular: { small: LayerDiagonalAdd20Regular, large: LayerDiagonalAdd24Regular, largeNative: 24 } },
   'organize.headerFooter': { regular: { small: DocumentHeaderFooter20Regular } },
   'organize.pageNumbers': { regular: { small: DocumentFooter20Regular } },
   'organize.watermark': { regular: { small: TextDirectionRotate315Right20Regular } },

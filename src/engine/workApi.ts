@@ -70,6 +70,9 @@ import type { PageBox, SheetName, Size } from '../model/sheetNames';
 import type { BoxRead } from '../workers/work/sheetNames';
 import type { MarkKind, MarkSet } from '../model/pageMarks';
 import type { MarkWords } from '../workers/work/pageMarks';
+import type { ImportZ, LayerChoice, Size as PointSize, Tint } from '../model/importLayer';
+import type { PlacedImport } from '../workers/work/importLayer';
+import type { Placement } from '../workers/work/pageContent/placement';
 import type { LinkCheck } from '../workers/work/linkCheck';
 import type { PageAddresses } from '../workers/work/linkAddresses';
 import type { TableExportResult, TableFormat, TablePackaging } from '../workers/work/tables/job';
@@ -578,6 +581,52 @@ export interface WorkApi {
     },
     { objects: TransferObject[]; firstNew: number; pages: number[] },
     { done: number; total: number }
+  >;
+  /**
+   * Import as layer (M15-11, D-82): one source page drawn `height` pixels
+   * high for the on-page preview, and its displayed size in points. The
+   * source is an open document or a file kept by `combineSource`.
+   */
+  importPreview: MethodSpec<
+    { docId?: string; key?: string; page: number; height: number },
+    { bitmap: ImageBitmap; size: PointSize }
+  >;
+  /**
+   * Import as layer (M15-11, D-82, ADR-036 Amendment 2 decision 3): the
+   * objects that place pages of the source on the document's pages as page
+   * content on a layer (new or an earlier import's), the source's layers as
+   * sub-layers, for the Render worker's `pagesApply` (capability modify).
+   * Refused for a source without full access. Cancellable between pages.
+   */
+  importLayer: MethodSpec<
+    {
+      docId: string;
+      source: { docId: string } | { key: string };
+      sourcePages: number[];
+      targets: { page: number; source: number }[];
+      place: Placement;
+      z: ImportZ;
+      opacity: number;
+      tint: Tint;
+      layer: LayerChoice;
+    },
+    { objects: TransferObject[]; firstNew: number; pages: number[]; layer: number },
+    { done: number; total: number }
+  >;
+  /** Every import on an import layer, page by page (Move or resize imported content). */
+  importRead: MethodSpec<{ docId: string; layer: number }, { imports: PlacedImport[] }>;
+  /**
+   * Move or resize imported content: every import on `layer` moved as the
+   * preview was moved (`from` → `to`); only the pages' Triya streams change.
+   */
+  importMove: MethodSpec<
+    { docId: string; layer: number; from: Placement; to: Placement },
+    { objects: TransferObject[]; firstNew: number; pages: number[] }
+  >;
+  /** Deletes an import layer: its content, the layer and its sub-layers. */
+  importDelete: MethodSpec<
+    { docId: string; layer: number },
+    { objects: TransferObject[]; firstNew: number; pages: number[] }
   >;
   /** Form facts EmbedPDF doesn't give: /Tabs per page, /DV per field (M2-14). */
   formFacts: MethodSpec<{ docId: string }, FormFacts>;

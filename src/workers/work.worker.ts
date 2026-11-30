@@ -51,6 +51,15 @@ import { readPageLabels } from './work/pageLabels';
 import { readBoxText, readSheetNames, writeSheetNames, type BoxRead } from './work/sheetNames';
 import { decodeImage, imagePng, readMarks, writeMarks, type DecodedImage } from './work/pageMarks';
 import { Edit } from './work/pageContent/edit';
+import {
+  deleteImportLayer,
+  importAsLayer,
+  moveImports,
+  readImportLayers,
+  readImports,
+  renderPreview,
+  type ImportSource,
+} from './work/importLayer';
 import { pdfDate } from '../model/sheetNames';
 import type { MarkKind } from '../model/pageMarks';
 import { readTemplateFile, writeTemplateFile } from '../model/crs/templateFile';
@@ -1170,6 +1179,108 @@ serve<WorkApi>(self, {
       ]);
     }),
 
+  // Import as layer (M15-11, D-82): the source page's preview, the import, and later edits.
+  importPreview: ({ docId, key, page, height }, ctx) =>
+    scheduler.run('interactive', ctx.signal, async () => {
+      if (!mod) throw new RpcError('not-initialized', 'The work worker is not initialized');
+      const n = need();
+      const ptr =
+        docId !== undefined
+          ? docPtrOf(n, (await docs.get(docId)).doc.id)
+          : docPtrOf(n, heldSource(key ?? '').doc.id);
+      try {
+        const r = renderPreview(mod, ptr, page, height);
+        const bitmap = await createImageBitmap(r.image);
+        return new Transfer({ bitmap, size: r.size }, [bitmap]);
+      } finally {
+        wasmBytes();
+      }
+    }),
+
+  importLayer: ({ docId, source, ...job }, ctx) =>
+    scheduler.run('interactive', ctx.signal, async (slice) => {
+      if (!mod) throw new RpcError('not-initialized', 'The work worker is not initialized');
+      const m = mod;
+      const n = need();
+      const { doc } = await docs.get(docId);
+      requireCapability(securityOf(m, docPtrOf(n, doc.id)), 'modify'); // rule 9
+      let src: ImportSource;
+      if ('docId' in source) {
+        if (source.docId === docId)
+          throw new RpcError('import-same', 'A document can not be imported into itself');
+        const s = (await docs.get(source.docId)).doc;
+        if (!fullAccess(m, docPtrOf(n, s.id)))
+          throw new RpcError('permission-denied:import', 'The source file is restricted');
+        src = { engineId: s.id, reader: await liveReader(source.docId) };
+      } else {
+        const h = heldSource(source.key);
+        if (!fullAccess(m, docPtrOf(n, h.doc.id)))
+          throw new RpcError('permission-denied:import', 'The source file is restricted');
+        const reader = await PdfReader.open(
+          h.bytes,
+          inflate,
+          h.password === undefined ? {} : { password: h.password },
+        );
+        src = { engineId: h.doc.id, reader };
+      }
+      const e = new Edit(await liveReader(docId));
+      try {
+        const r = await importAsLayer(
+          {
+            mod: m,
+            native: n,
+            inflate,
+            slice,
+            progress: (p) => {
+              ctx.progress(p);
+            },
+          },
+          e,
+          src,
+          { ...job, id: `imp-${crypto.randomUUID()}`, now: pdfDate(new Date()) },
+        );
+        const objects = e.objects();
+        return new Transfer({ objects, firstNew: e.firstNew, pages: r.pages, layer: r.layer }, [
+          ...new Set(objects.map((o) => o.bytes.buffer as ArrayBuffer)),
+        ]);
+      } finally {
+        wasmBytes();
+      }
+    }),
+
+  importRead: ({ docId, layer }, ctx) =>
+    scheduler.run('interactive', ctx.signal, async (slice) => {
+      await docs.get(docId);
+      const e = new Edit(await liveReader(docId));
+      return { imports: await readImports(e, layer, slice) };
+    }),
+
+  importMove: ({ docId, layer, from, to }, ctx) =>
+    scheduler.run('interactive', ctx.signal, async (slice) => {
+      if (!mod) throw new RpcError('not-initialized', 'The work worker is not initialized');
+      const { doc } = await docs.get(docId);
+      requireCapability(securityOf(mod, docPtrOf(need(), doc.id)), 'modify'); // rule 9
+      const e = new Edit(await liveReader(docId));
+      const pages = await moveImports(e, layer, from, to, pdfDate(new Date()), slice);
+      const objects = e.objects();
+      return new Transfer({ objects, firstNew: e.firstNew, pages }, [
+        ...new Set(objects.map((o) => o.bytes.buffer as ArrayBuffer)),
+      ]);
+    }),
+
+  importDelete: ({ docId, layer }, ctx) =>
+    scheduler.run('interactive', ctx.signal, async (slice) => {
+      if (!mod) throw new RpcError('not-initialized', 'The work worker is not initialized');
+      const { doc } = await docs.get(docId);
+      requireCapability(securityOf(mod, docPtrOf(need(), doc.id)), 'modify'); // rule 9
+      const e = new Edit(await liveReader(docId));
+      const pages = await deleteImportLayer(e, layer, pdfDate(new Date()), slice);
+      const objects = e.objects();
+      return new Transfer({ objects, firstNew: e.firstNew, pages }, [
+        ...new Set(objects.map((o) => o.bytes.buffer as ArrayBuffer)),
+      ]);
+    }),
+
   // Read from the title block (M15-10): the text in the boxes, page by page.
   readSheetBoxes: ({ docId, pages, from, numberBox, titleBox }, ctx) =>
     scheduler.run('interactive', ctx.signal, async (slice) => {
@@ -1196,7 +1307,12 @@ serve<WorkApi>(self, {
       const password = docs.passwordOf(docId);
       const opts = password === undefined ? {} : { password };
       const bytes = docs.liveBytes(docId);
-      const list = await readLayers(bytes, inflate, opts);
+      let list = await readLayers(bytes, inflate, opts);
+      // Import layers (M15-11, D-82), from the catalog's Triya data.
+      if (list.layers.length && !list.encrypted) {
+        const imports = await readImportLayers(new Edit(await liveReader(docId))).catch(() => []);
+        if (imports.length) list = { ...list, imports };
+      }
       // Which markups are on the markup layers (M15-05, D-81).
       const markup = new Set(
         list.layers.filter((l) => l.heading === MARKUP_HEADING).map((l) => l.id),

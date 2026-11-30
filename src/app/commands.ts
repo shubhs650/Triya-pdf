@@ -1642,6 +1642,16 @@ export const COMMANDS: readonly CommandDef[] = [
     shipped: true,
   },
   {
+    // Import as Layer (M15-11, D-82): another PDF's pages placed on pages as page content on a layer.
+    id: 'organize.importLayer',
+    tab: 'organize',
+    group: 'sheets',
+    size: 'large',
+    fluent: 'LayerDiagonalAdd',
+    milestone: 'M6',
+    shipped: true,
+  },
+  {
     id: 'organize.headerFooter',
     tab: 'menu',
     group: 'menu',

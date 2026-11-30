@@ -190,7 +190,8 @@
       "pageNumbers": "Page Numbers",
       "watermark": "Watermark",
       "updatePageMarks": "Update Page Marks",
-      "removePageMarks": "Remove Page Marks"
+      "removePageMarks": "Remove Page Marks",
+      "importLayer": "Import as Layer"
     },
     "convert": {
       "text": "To Text",
@@ -1326,7 +1327,14 @@
     "deleteBodyNone_other": "{{count}} markups are on this layer or its sub-layers. Delete them, or keep them on no layer?",
     "moveToNone": "Keep Markups",
     "lockItem": "Locked",
-    "arrange": "Arrange"
+    "arrange": "Arrange",
+    "importLayer": "Import as Layer…",
+    "layerMenu": "{{name}} options",
+    "moveImported": "Move or Resize Imported Content",
+    "moveImportedHint": "Shows where the imported pages sit, to move, resize or turn them on every page of this layer.",
+    "deleteImport": "Delete Layer",
+    "deleteImportHint": "Removes the imported pages from every page, with this layer and its sub-layers. Undo brings them back.",
+    "imported": "Imported"
   },
   "properties": {
     "noDocument": "Open a document to see its properties.",
@@ -4910,6 +4918,76 @@
     "note": {
       "name": "Page marks",
       "text": "Page numbers and other fields were updated for the new page order."
+    }
+  },
+  "importLayer": {
+    "title": "Import as Layer",
+    "description": "Pages of another PDF are drawn on this document's pages, in front of them or behind them, on their own layer so they can be switched off. Their own layers come in as sub-layers. You place them on the page next.",
+    "restricted": "This document's permissions don't allow changing its pages.",
+    "source": "Source",
+    "sourceFile": "Document",
+    "noSource": "Choose a file…",
+    "chooseFile": "Choose File…",
+    "sourcePages": "Source pages",
+    "sourceCount_one": "{{formatted}} page in this document.",
+    "sourceCount_other": "{{formatted}} pages in this document.",
+    "targets": "Place on",
+    "allPages": "All pages ({{count}})",
+    "pairing": "Which source page goes where",
+    "mode": {
+      "repeat": "The first source page on every page",
+      "oneToOne": "One to one: source page 1 on the first page, 2 on the next, and so on"
+    },
+    "layer": "Layer",
+    "newLayer": "A new layer",
+    "layerName": "Layer name",
+    "existingLayer": "An earlier import’s layer",
+    "existingName": "Layer",
+    "look": "Look",
+    "scale": "Scale (%)",
+    "fit": "Fit Page",
+    "rotation": "Rotation",
+    "rotationShort": "Rotation (°)",
+    "degrees": "{{value}}°",
+    "opacity": "Opacity (%)",
+    "tint": "Tint",
+    "tintColour": "Tint colour",
+    "z": "Position",
+    "front": "In front of the page",
+    "behind": "Behind the page",
+    "previewAlt": "Source page {{page}}",
+    "previewEmpty": "Choose a document and its pages to see them here.",
+    "summary_one": "Goes on {{formatted}} page.",
+    "summary_other": "Goes on {{formatted}} pages.",
+    "summaryNone": "No pages to place it on.",
+    "place": "Place on Page",
+    "cancel": "Cancel",
+    "barLabel": "Place the imported page",
+    "followHint": "Move the pointer to place it and click to put it down. Enter applies, Escape cancels.",
+    "dragHint": "Drag it, or use the arrow keys and the numbers, to fine-tune it. Enter applies, Escape cancels.",
+    "moveHint": "Drag the outline, or use the arrow keys and the numbers. Enter moves it on every page of the layer.",
+    "x": "Centre X (mm)",
+    "y": "Centre Y (mm)",
+    "apply_one": "Apply to {{formatted}} Page",
+    "apply_other": "Apply to {{formatted}} Pages",
+    "previewRole": "import preview",
+    "previewLabel": "Imported page. The arrow keys move it.",
+    "applying": "Importing pages…",
+    "applied_one": "Imported on {{count}} page.",
+    "applied_other": "Imported on {{count}} pages.",
+    "moving": "Moving imported content…",
+    "moved": "Imported content moved.",
+    "deleting": "Deleting the layer…",
+    "deleted": "Layer deleted with its imported content.",
+    "noContent": "This layer has no imported content on any page.",
+    "failed": "The pages couldn't be imported.",
+    "error": {
+      "name": "Give the layer a name.",
+      "scale": "Enter a scale from 1 to 1,000 %.",
+      "opacity": "Enter an opacity from 5 to 100 %.",
+      "password": "This file needs a password. Open it in a tab first, then choose it from the list.",
+      "restricted": "This file's permissions don't allow copying its pages.",
+      "unreadable": "This file couldn't be read as a PDF."
     }
   }
 }
