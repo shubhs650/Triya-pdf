@@ -79,10 +79,14 @@ test('count: a sheet of 1,000 counts, same-size numbers and the save, no long ta
   // The Render worker's last drawings in, then the gated part.
   await cap(page, 'view', 'settle', 2000);
   await page.waitForTimeout(3000);
+  // Same-size count numbers is in View › Page Display (off the status bar, ADR-038).
+  await page.getByRole('tab', { name: 'View' }).click();
   await guard.startMeasuring();
 
   // Same-size count numbers on: a label for each of the 1,000; then off.
-  const toggle = bar.getByRole('button', { name: 'Same-Size Count Numbers' });
+  const toggle = page
+    .getByRole('toolbar', { name: 'View commands' })
+    .getByRole('button', { name: 'Same-Size Count Numbers' });
   await toggle.click();
   await expect(page.getByTestId('count-number-label')).toHaveCount(1000, { timeout: 30_000 });
   await cap(page, 'view', 'settle', 400);

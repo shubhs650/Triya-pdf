@@ -17,6 +17,11 @@ interface OfflineStoreState {
   phase: OfflinePhase;
   /** Cached files / all files to cache (0…1). */
   progress: number;
+  /**
+   * "✓ Ready offline" is on the bar: for a few seconds after files were cached in this
+   * session (a first visit or a new version); otherwise it is hidden text (ADR-038).
+   */
+  justReady: boolean;
   /** Modules being fetched on demand because they were not cached yet. */
   priority: number;
   update: UpdateState;
@@ -28,6 +33,7 @@ interface OfflineStoreState {
 export const offlineStore = createStore<OfflineStoreState>()(() => ({
   phase: 'off',
   progress: 0,
+  justReady: false,
   priority: 0,
   update: 'none',
   explain: false,
@@ -69,6 +75,22 @@ function setProgress(): void {
 
 let registration: ServiceWorkerRegistration | undefined;
 
+/** How long "✓ Ready offline" stays on the bar once the offline copy is complete. */
+export const READY_SHOWN_MS = 8000;
+
+/** Files were cached in this session, so reaching ready is news (ADR-038). */
+let fresh = false;
+let readyTimer: ReturnType<typeof setTimeout> | undefined;
+
+function markReady(): void {
+  offlineStore.setState({ phase: 'ready', progress: 1, justReady: fresh });
+  if (!fresh) return;
+  clearTimeout(readyTimer);
+  readyTimer = setTimeout(() => {
+    offlineStore.setState({ justReady: false });
+  }, READY_SHOWN_MS);
+}
+
 /** Service worker → app messages (exported for the unit test). */
 export function onMessage(event: Pick<MessageEvent, 'data'>): void {
   const m = event.data as
@@ -81,10 +103,11 @@ export function onMessage(event: Pick<MessageEvent, 'data'>): void {
   switch (m.type) {
     case 'precache-progress':
       counts[m.kind] = { done: m.done, total: m.total };
+      fresh = true;
       setProgress();
       break;
     case 'precache-done':
-      offlineStore.setState({ phase: 'ready', progress: 1 });
+      markReady();
       break;
     case 'precache-failed':
       offlineStore.setState({ phase: 'failed' });
@@ -93,8 +116,9 @@ export function onMessage(event: Pick<MessageEvent, 'data'>): void {
       offlineStore.setState({ priority: Math.max(0, m.pending) });
       break;
     case 'status':
-      if (m.total > 0 && m.done >= m.total) offlineStore.setState({ phase: 'ready', progress: 1 });
+      if (m.total > 0 && m.done >= m.total) markReady();
       else {
+        fresh = true;
         offlineStore.setState({ phase: 'preparing', progress: m.total > 0 ? m.done / m.total : 0 });
         registration?.active?.postMessage({ type: 'precache-background' });
       }

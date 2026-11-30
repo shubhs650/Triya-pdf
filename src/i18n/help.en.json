@@ -52,7 +52,7 @@
             "The <b>side panes</b> on the left show thumbnails, bookmarks, attachments, layers, signatures, comments, measurements and search results.",
             "The <b>document</b> area shows the pages. Scroll, zoom and work on them here.",
             "The <b>Properties pane</b> on the right shows the selected comment, form field or tool, and lets you change it.",
-            "The <b>status bar</b> has the page number, the zoom, the view mode, snapping and whether {{app}} is ready offline."
+            "The <b>status bar</b> has the page number, the zoom, the view mode, the mouse preset (Document or CAD), Thin Lines and snapping, and shows <b>Preparing offline…</b> while {{app}} gets ready to work offline."
           ]
         },
         {
@@ -169,7 +169,7 @@
         {
           "steps": [
             "Open {{app}} once while you are online. It downloads what it needs in the background.",
-            "Wait until the status bar shows <b>✓ Ready offline</b>.",
+            "Wait until the status bar shows <b>✓ Ready offline</b>. It shows for a few seconds when the download ends, and the status bar then stays quiet.",
             "From then on, {{app}} works with no connection, including Help."
           ]
         },

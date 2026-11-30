@@ -651,7 +651,7 @@ export const COMMANDS: readonly CommandDef[] = [
   },
   {
     // Same-size count numbers (M14-07, D-75): count numbers kept readable at any zoom,
-    // on screen only; also in the status bar beside Thin Lines. Off by default.
+    // on screen only. Off by default. Off the status bar since 2026-11-30 (owner).
     id: 'view.countNumbers',
     tab: 'view',
     group: 'pageDisplay',
@@ -1171,14 +1171,18 @@ export const COMMANDS: readonly CommandDef[] = [
   // Mouse and tool polish (M15-08, D-85): settings Tell Me finds, and the page menu's
   // Previous Tool and Bring Off-Page Markups Back.
   {
+    // The CAD mouse preset (pressed) or Document: in Home › Tools after Advanced Search,
+    // icon only, and as words in the status bar (owner, 2026-11-30; ADR-036 Amendment 2).
     id: 'view.cadMouse',
-    tab: 'menu',
-    group: 'menu',
+    tab: 'home',
+    group: 'tools',
     size: 'small',
     fluent: 'Cursor',
     milestone: 'M1',
     toggle: true,
-    findIn: 'settings',
+    compact: true,
+    short: true,
+    custom: 'view.cadMouse',
   },
   {
     id: 'view.returnToSelect',

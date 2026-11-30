@@ -68,7 +68,7 @@ describe('command index', () => {
 
   it('lists the settings and page-menu commands marked for it, with their place (M15-08)', () => {
     const where = new Map(index.map((e) => [e.id, e.where.map((k) => t(k)).join(' › ')]));
-    expect(where.get('view.cadMouse')).toBe('Settings');
+    expect(where.get('view.cadMouse')).toBe('Home › Tools');
     expect(where.get('view.returnToSelect')).toBe('Settings');
     expect(where.get('tool.previous')).toBe('Page menu');
     expect(where.get('comment.bringBackOffPage')).toBe('Page menu');

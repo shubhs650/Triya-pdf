@@ -92,12 +92,14 @@ test('Thin Lines from the status bar draws page lines 1 device px; comments keep
   await page.goto('/');
   await skipReviewerPrompt(page);
   await openSheet(page);
-  // First, then Same-Size Count Numbers beside it (M14-07), then Enable Snapping; off,
-  // with its shortcut in the tooltip and aria-keyshortcuts.
+  // After the mouse preset, then Enable Snapping (ADR-038: icons only); off, with its
+  // shortcut in the tooltip and aria-keyshortcuts.
   const toggles = bar(page).locator('.status-toggle');
-  await expect(toggles.nth(0)).toHaveAccessibleName('Thin Lines');
-  await expect(toggles.nth(1)).toHaveAccessibleName('Same-Size Count Numbers');
+  await expect(toggles.nth(0)).toHaveAccessibleName('Mouse: Document');
+  await expect(toggles.nth(1)).toHaveAccessibleName('Thin Lines');
   await expect(toggles.nth(2)).toHaveAccessibleName('Enable Snapping');
+  await statusToggle(page).hover();
+  await expect(page.getByRole('tooltip')).toHaveText('Thin Lines (Ctrl+Alt+5)');
   await expect(statusToggle(page)).toHaveAttribute('aria-pressed', 'false');
   await expect(statusToggle(page)).toHaveAttribute('aria-keyshortcuts', 'Control+5 Control+Alt+5');
   await expectLines(page, false);
