@@ -267,7 +267,7 @@ const HOME_VIEW = [
 ];
 
 for (const width of WIDTHS) {
-  test(`Home at ${String(width)} px: six groups in order, Tools and View icons only, nothing clipped${width === 1280 ? ' @smoke' : ''}`, async ({
+  test(`Home at ${String(width)} px: six groups in order, named when there is room, nothing clipped${width === 1280 ? ' @smoke' : ''}`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height: 800 });
@@ -284,12 +284,18 @@ for (const width of WIDTHS) {
       ['home.view', HOME_VIEW],
     ] as const) {
       const g = page.locator(`[data-group="${group}"]`);
-      // Icons only: no visible label; the full name is the accessible name.
-      await expect(g.locator('.ribbon-label')).toHaveCount(0);
+      // Wide (D-90): every name shown; otherwise icons only, the full name the
+      // accessible name.
+      if (f.steps[group] === -1) await expect(g.locator('.ribbon-label')).toHaveText([...names]);
+      else await expect(g.locator('.ribbon-label')).toHaveCount(0);
       await expect(g.getByRole('button')).toHaveCount(names.length);
       for (const [i, name] of names.entries())
         await expect(g.getByRole('button').nth(i)).toHaveAccessibleName(name);
     }
+    // Tools has the room at every supported width; View only on a wide screen.
+    expect(f.steps['home.tools']).toBe(-1);
+    if (width <= 1366) expect(f.steps['home.view']).toBe(0);
+    if (width >= 1920) expect(f.steps['home.view']).toBe(-1);
     await page.screenshot({ path: `test-results/m7-09/home-${String(width)}.png` });
   });
 }
@@ -306,11 +312,11 @@ test('Home (M7-09): names, tooltips with shortcuts, pane toggles, Rotate View, S
   for (const name of ['Callout', 'Line', 'Arrow', 'Rectangle', 'Length', 'Sign Document…'])
     await expect(home.getByRole('button', { name, exact: true }), name).toBeVisible();
 
-  // Every Home button has a tooltip naming it, with its shortcut when it has one.
+  // Tools shows its names (D-90); every icon-only Home button has a tooltip naming it.
+  for (const name of ['Hand', 'Find', 'Advanced Search'])
+    await expect(home.getByRole('button', { name, exact: true })).toHaveText(name);
   for (const [name, tip] of [
-    ['Hand', 'Hand (H)'],
-    ['Find', 'Find (Ctrl+F)'],
-    ['Advanced Search', 'Advanced Search (Ctrl+Shift+F)'],
+    ['Rotate View Clockwise', 'Rotate View Clockwise'],
     ['Bookmarks', 'Bookmarks'],
   ] as const) {
     await home.getByRole('button', { name, exact: true }).hover();
@@ -364,8 +370,8 @@ test('Home (M7-09): names, tooltips with shortcuts, pane toggles, Rotate View, S
   await expect(pane).not.toHaveAttribute('aria-pressed', before ?? '');
   // A click closes the tooltip; pointing at the button again shows it.
   await page.mouse.move(640, 560, { steps: 5 });
-  await home.getByRole('button', { name: 'Find', exact: true }).hover();
-  await expect(page.getByRole('tooltip')).toHaveText('Find (Ctrl+F)');
+  await home.getByRole('button', { name: 'Bookmarks', exact: true }).hover();
+  await expect(page.getByRole('tooltip')).toHaveText('Bookmarks');
   await page.screenshot({ path: 'test-results/m7-09/home-tooltip-1280.png' });
   await page.mouse.move(640, 560, { steps: 5 });
 
