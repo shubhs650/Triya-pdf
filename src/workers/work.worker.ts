@@ -33,7 +33,7 @@ import { Activity, indexDocument } from './work/indexer';
 import { SearchEngine } from './work/search';
 import { listAttachments, readAttachment } from './work/attachments';
 import { readFormFacts } from '../model/formFacts';
-import { readLayers } from '../model/ocg';
+import { MARKUP_HEADING, readLayers, readMarkupLayers } from '../model/ocg';
 import { readViewports } from './work/viewports';
 import { flattenCopy } from './work/flatten';
 import { pageBox, renderBand } from './work/print';
@@ -991,7 +991,15 @@ serve<WorkApi>(self, {
     scheduler.run('interactive', ctx.signal, async () => {
       await docs.get(docId);
       const password = docs.passwordOf(docId);
-      return readLayers(docs.liveBytes(docId), inflate, password === undefined ? {} : { password });
+      const opts = password === undefined ? {} : { password };
+      const bytes = docs.liveBytes(docId);
+      const list = await readLayers(bytes, inflate, opts);
+      // Which markups are on the markup layers (M15-05, D-81).
+      const markup = new Set(
+        list.layers.filter((l) => l.heading === MARKUP_HEADING).map((l) => l.id),
+      );
+      if (markup.size === 0) return list;
+      return { ...list, markups: await readMarkupLayers(bytes, inflate, markup, opts) };
     }),
 
   compareLayerCopy: ({ docId, layers }, ctx) =>

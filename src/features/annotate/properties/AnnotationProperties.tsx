@@ -50,6 +50,7 @@ import { metaCan } from '../../../app/store/capabilities';
 import { PdfAnnotationSubtype, type PdfAnnotationObject } from '@embedpdf/models';
 import { HIGHLIGHTS, type LinkHighlight } from '../../../model/links/linkTypes';
 import { LinkTargetField } from '../../links/LinkTargetField';
+import { MarkupLayerField, ToolLayerField } from '../../layers/MarkupLayerField';
 
 const ENDINGS: readonly { value: LE; key: MessageKey }[] = [
   { value: LE.None, key: msg('annotProps.ending.none') },
@@ -435,6 +436,8 @@ function SelectionProperties({ docId, sel }: { docId: string; sel: PdfAnnotation
           />
         ) : null}
         {links ? null : <InfoField label={t('annotProps.author')} value={author} />}
+        {/* The markup layer it is on: changing it moves it (M15-05, D-81). */}
+        {links ? null : <MarkupLayerField docId={docId} sel={sel} disabled={locked} />}
         {one ? <InfoField label={t('annotProps.name')} value={one.id} /> : null}
         {one ? <InfoField label={t('annotProps.created')} value={date(one.created)} /> : null}
         {one ? <InfoField label={t('annotProps.modified')} value={date(one.modified)} /> : null}
@@ -561,6 +564,8 @@ function ToolProperties({ tool }: { tool: StyleTool }) {
         <QuantityToolFields tool={tool === 'measureArea' ? 'area' : 'volume'} />
       ) : null}
       {tool === 'measureCount' ? <CountGroupBox docId={docId} disabled={!canEdit} /> : null}
+      {/* Where new items go: the active markup layer (M15-05, D-81). */}
+      {docId ? <ToolLayerField docId={docId} disabled={!canEdit} /> : null}
       <div className="prop-actions">
         <Button
           size="small"

@@ -13,6 +13,7 @@ import type { NotePopupInfo } from '../workers/render/notePopups';
 import type { OverlayTileRequest } from '../workers/render/overlayTiles';
 import type { DeviceRect, PageInfo } from '../workers/render/pdfium';
 import type { DocDigest } from '../workers/render/save/digest';
+import type { MarkupAssignment, MarkupLayerRequest } from '../workers/render/save/tracker';
 import type { SecureAction } from '../workers/render/security';
 import type { MethodSpec } from './protocol';
 
@@ -307,6 +308,23 @@ export interface RenderApi {
   stageLayerDefault: MethodSpec<
     { docId: string; states: Record<number, boolean> | null },
     { staged: boolean }
+  >;
+  /**
+   * Markup layers (M15-05, D-81, ADR-036 Amendment 1): `layers` (panel order)
+   * become the file's markup layers at the next Ctrl+S, `removed` of its own
+   * groups go, and each markup of `assign` is put on a layer (by key) or on
+   * none. Returns each layer's object numbers (group, and a sub-layer's
+   * membership dictionary). Needs annotate (rule 9); `layers-encrypted` when
+   * the file's key is not known. The caller marks the document dirty.
+   */
+  stageMarkupLayers: MethodSpec<
+    {
+      docId: string;
+      layers: MarkupLayerRequest[];
+      removed: number[];
+      assign: MarkupAssignment[];
+    },
+    { nums: Record<string, { num: number; ocmd?: number }> }
   >;
 }
 
