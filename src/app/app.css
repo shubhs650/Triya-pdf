@@ -6039,26 +6039,63 @@ circle.measure-hit-fill {
   white-space: nowrap;
 }
 
-/* Organize → Merge Files / Insert from File (M4-11). */
+/* Organize → Insert from File (M4-11). */
 .pages-source {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
 }
 
-.pages-merge-list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  max-height: 50vh;
-  overflow: auto;
+/* Combine Files (M15-09, D-84): sources in order, each with its range and a strip of its pages. */
+.ui-dialog.combine-dialog {
+  width: min(680px, calc(100vw - 2 * var(--space-6)));
 }
 
-.pages-merge-item {
+.ui-dialog.combine-dialog .ui-dialog-footer .combine-total {
+  margin-right: auto;
+}
+
+.combine-add {
   display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* The chevron after the label on the menu button. */
+.combine-menu-button {
+  flex-direction: row-reverse;
+}
+
+.combine-drop {
+  border: var(--border-width) dashed transparent;
+  border-radius: var(--radius-m, 4px);
+}
+
+.combine-drop--over {
+  border-color: var(--color-accent);
+  background: var(--color-surface-sunken, transparent);
+}
+
+.combine-empty {
+  margin: 0;
+  padding: var(--space-4) var(--space-3);
+  text-align: center;
+}
+
+.combine-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  max-height: min(44vh, 420px);
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+}
+
+.combine-item {
+  display: flex;
+  align-items: flex-start;
   gap: var(--space-2);
   padding: var(--space-2);
   border: var(--border-width) solid var(--color-border);
@@ -6066,13 +6103,123 @@ circle.measure-hit-fill {
   background: var(--color-surface, transparent);
 }
 
-.pages-merge-item--dragged {
+.combine-item--dragged {
   opacity: 0.5;
 }
 
-.pages-merge-controls {
+.combine-number {
+  min-width: 2ch;
+  padding-top: 2px;
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+.combine-source {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.combine-name {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.combine-status {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-s, 12px);
+}
+
+.combine-password {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-2);
+}
+
+.combine-password .print-error {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.combine-controls {
+  display: flex;
+  flex: none;
+}
+
+.combine-strip {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.combine-strip-pages {
+  display: flex;
+  gap: var(--space-1);
+  min-width: 0;
+  overflow: hidden;
+}
+
+.combine-thumb {
+  position: relative;
+  flex: none;
+}
+
+.combine-thumb canvas {
+  display: block;
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-s);
+  background: var(--color-page);
+}
+
+.combine-thumb canvas.combine-thumb--loading {
+  background: var(--color-page-loading);
+}
+
+.combine-thumb-number {
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  padding: 0 3px;
+  border-radius: var(--radius-s);
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  line-height: 14px;
+}
+
+.combine-strip-count {
+  flex: none;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-s, 12px);
+}
+
+.combine-option > span {
   display: flex;
   flex-direction: column;
+}
+
+.combine-hint {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-s, 12px);
+}
+
+.combine-renames p {
+  margin: 0;
+}
+
+.combine-renames ul {
+  max-height: 96px;
+  margin: var(--space-1) 0 0;
+  padding-left: var(--space-5);
+  overflow: auto;
 }
 
 /* Split Document (M11-08·O7): the three ways, the chosen one's field under it, the names. */

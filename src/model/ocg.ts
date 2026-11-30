@@ -253,7 +253,7 @@ async function refNums(r: PdfReader, v: PdfValue | undefined, depth = 0): Promis
   return out;
 }
 
-interface Placed {
+export interface Placed {
   num: number;
   depth: number;
   parent?: number;
@@ -265,7 +265,7 @@ interface Placed {
  * array right after it holding its children; an array that starts with a text
  * string is a labelled heading (not a layer) over the items after the label.
  */
-async function placeOrder(r: PdfReader, order: PdfValue | undefined): Promise<Placed[]> {
+export async function placeOrder(r: PdfReader, order: PdfValue | undefined): Promise<Placed[]> {
   const out: Placed[] = [];
   const seen = new Set<number>();
   const walk = async (

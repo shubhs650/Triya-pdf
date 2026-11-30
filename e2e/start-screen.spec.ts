@@ -51,14 +51,14 @@ for (const theme of ['light', 'dark'] as const)
     const actions = start(page).getByRole('list', { name: 'Quick actions' });
     await expect(actions.getByRole('button')).toHaveText([
       /Create blank PDF/, // M10-08·O4
-      /Merge files/,
+      /Combine files/,
       /Getting started/,
       /Keyboard shortcuts/,
       /Try comparing two revisions/, // M13-01·O5, across the row
     ]);
-    await expect(actions.getByRole('button', { name: 'Merge files' })).toHaveAccessibleDescription(
-      'Combine PDFs into one',
-    );
+    await expect(
+      actions.getByRole('button', { name: 'Combine files' }),
+    ).toHaveAccessibleDescription('Join PDFs, open documents and images into one');
     await expect(start(page).getByRole('region', { name: 'Recent files' })).toBeVisible();
 
     // A centred column: the drop card, actions and Recent share their left and right edges.
@@ -81,7 +81,7 @@ for (const theme of ['light', 'dark'] as const)
     ).toEqual([]);
   });
 
-test('quick actions open Merge Files, Help at its start page and the shortcut sheet; keyboard reaches each @smoke', async ({
+test('quick actions open Combine Files, Help at its start page and the shortcut sheet; keyboard reaches each @smoke', async ({
   page,
   context,
 }) => {
@@ -92,9 +92,9 @@ test('quick actions open Merge Files, Help at its start page and the shortcut sh
   await page.keyboard.press('Tab');
   await expect(page.getByRole('button', { name: 'Create blank PDF' })).toBeFocused();
   await page.keyboard.press('Tab');
-  await expect(page.getByRole('button', { name: 'Merge files' })).toBeFocused();
+  await expect(page.getByRole('button', { name: 'Combine files' })).toBeFocused();
   await page.keyboard.press('Enter');
-  const merge = page.getByRole('dialog', { name: 'Merge Files' });
+  const merge = page.getByRole('dialog', { name: 'Combine Files' });
   await expect(merge).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(merge).toBeHidden();

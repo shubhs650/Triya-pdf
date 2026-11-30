@@ -10,7 +10,7 @@ import { RpcError } from '../engine/errors';
 import type { WorkApi } from '../engine/workApi';
 import { Transfer } from '../engine/protocol';
 import { serve } from './rpc-host';
-import { acquirePage, docPtrOf, wasmMemory } from './render/pdfium';
+import { acquirePage, docPtrOf, rawCall, wasmMemory } from './render/pdfium';
 import {
   analysisBand,
   displayedSegments,
@@ -63,6 +63,15 @@ import { exportImages } from './work/images';
 import { pageImagePng } from './work/pageImage';
 import { assemble, fullAccess, type AssemblePart } from './work/assemble';
 import { splitDocument } from './work/split';
+import { combine, type CombinePart } from './work/combine';
+import {
+  heldSource,
+  holdSource,
+  readerFor,
+  releaseSources,
+  renderThumb,
+  topFieldNames,
+} from './work/combineSources';
 import { createBlank } from './work/blank';
 import { drawTemplate } from './work/template';
 import { imagesToPdf } from './work/imagesPdf';
@@ -333,6 +342,104 @@ serve<WorkApi>(self, {
         return new Transfer({ bytes: buf }, [buf]);
       } finally {
         for (const doc of opened) await n.closeDocument(doc).toPromise();
+        wasmBytes();
+      }
+    }),
+
+  combineSource: (req, ctx) =>
+    scheduler.run('interactive', ctx.signal, async (slice) => {
+      if (!mod) throw new RpcError('not-initialized', 'The work worker is not initialized');
+      try {
+        return await holdSource(mod, need(), inflate, slice, req);
+      } finally {
+        wasmBytes();
+      }
+    }),
+
+  combineFields: ({ docId }, ctx) =>
+    scheduler.run('interactive', ctx.signal, async () => {
+      if (!mod) throw new RpcError('not-initialized', 'The work worker is not initialized');
+      const { doc } = await docs.get(docId);
+      const ptr = docPtrOf(need(), doc.id);
+      if (!fullAccess(mod, ptr)) return { fields: [] };
+      const pw = docs.passwordOf(docId);
+      const { reader } = await readerFor(mod, ptr, docs.liveBytes(docId), pw, inflate);
+      return { fields: await topFieldNames(reader) };
+    }),
+
+  combineThumbs: ({ docId, key, pages, height }, ctx) =>
+    scheduler.run('interactive', ctx.signal, async (slice) => {
+      if (!mod) throw new RpcError('not-initialized', 'The work worker is not initialized');
+      const n = need();
+      const ptr =
+        docId !== undefined
+          ? docPtrOf(n, (await docs.get(docId)).doc.id)
+          : docPtrOf(n, heldSource(key ?? '').doc.id);
+      const count = rawCall(mod, 'FPDF_GetPageCount', ptr);
+      const thumbs: { page: number; bitmap: ImageBitmap }[] = [];
+      try {
+        for (const page of pages.slice(0, 200)) {
+          if (!Number.isInteger(page) || page < 0 || page >= count) continue;
+          await slice.checkpoint();
+          const image = renderThumb(mod, ptr, page, height);
+          thumbs.push({ page, bitmap: await createImageBitmap(image) });
+        }
+      } catch (err) {
+        for (const t of thumbs) t.bitmap.close();
+        throw err;
+      } finally {
+        wasmBytes();
+      }
+      return new Transfer(
+        { thumbs },
+        thumbs.map((t) => t.bitmap),
+      );
+    }),
+
+  combineRelease: ({ keys }) => {
+    releaseSources(need(), keys);
+    return null;
+  },
+
+  combine: ({ parts, options }, ctx) =>
+    scheduler.run('interactive', ctx.signal, async (slice) => {
+      if (!mod) throw new RpcError('not-initialized', 'The work worker is not initialized');
+      const m = mod;
+      const n = need();
+      try {
+        const resolved: CombinePart[] = [];
+        for (const part of parts) {
+          let ptr: number;
+          let bytes: Uint8Array;
+          let password: string | undefined;
+          if ('docId' in part) {
+            const { doc } = await docs.get(part.docId);
+            ptr = docPtrOf(n, doc.id);
+            bytes = docs.liveBytes(part.docId);
+            password = docs.passwordOf(part.docId);
+          } else {
+            const h = heldSource(part.key);
+            ptr = docPtrOf(n, h.doc.id);
+            bytes = h.bytes;
+            password = h.password;
+          }
+          if (!fullAccess(m, ptr))
+            throw new RpcError('permission-denied:assemble', 'The source file is restricted');
+          const { reader } = await readerFor(m, ptr, bytes, password, inflate);
+          const count = (await reader.pages()).length;
+          resolved.push({
+            reader,
+            pages: part.pages,
+            title: part.title,
+            sheets: await readSheetNames(reader, count).catch(() => []),
+          });
+        }
+        const r = await combine(resolved, options, slice, (p) => {
+          ctx.progress(p);
+        });
+        const buf = r.bytes.slice().buffer;
+        return new Transfer({ bytes: buf, renamed: r.renamed }, [buf]);
+      } finally {
         wasmBytes();
       }
     }),

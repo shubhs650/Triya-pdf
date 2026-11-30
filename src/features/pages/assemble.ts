@@ -1,11 +1,12 @@
-// Insert from File, Extract Pages and Merge Files on the main thread (M4-11,
+// Insert from File and Extract Pages on the main thread (M4-11,
 // §7.8, M4-Q2, M4-Q8). Files are read here (async I/O) and handed to the
 // workers: the Render worker checks a picked PDF (page count, password, full
-// access) and imports pages; the Work worker builds Extract/Merge results,
+// access) and imports pages; the Work worker builds Extract results (Combine
+// Files: combine.ts),
 // which open as new unsaved tabs (the first save is Save As).
 import { documentStore, securityOf, type DocumentMeta } from '../../app/store/documentStore';
 import { isAbortError, RpcError } from '../../engine/errors';
-import { format, msg, t, type MessageKey } from '../../i18n';
+import { msg, t, type MessageKey } from '../../i18n';
 import { parseRange } from '../print/options';
 import { CAPABILITIES } from '../../model/permissions';
 import { metaCan } from '../../app/store/capabilities';
@@ -150,39 +151,6 @@ export async function extractPages(
       t('pages.extract.fileName', { base: base(meta.name), range: rangeText }),
       bytes,
     );
-  } catch (err) {
-    if (!isAbortError(err)) showPagesError(msg('pages.failed'));
-    return undefined;
-  }
-}
-
-/** Merge Files (M4-11): the files' chosen pages, in order, one bookmark per file. */
-export async function mergeFiles(
-  sources: readonly { src: SourceFile; pages: number[] }[],
-): Promise<string | undefined> {
-  const docId = documentStore.getState().activeId ?? '';
-  try {
-    const bytes = await runBusy(docId, msg('pages.merging'), async (progress, onCancel) => {
-      const job = workClient().run(
-        'assemble',
-        {
-          parts: sources.map(({ src, pages }) => ({
-            bytes: src.bytes.slice(0),
-            ...(src.password === undefined ? {} : { password: src.password }),
-            pages,
-            title: base(src.name),
-          })),
-          outline: true,
-        },
-        { onProgress: progress },
-      );
-      onCancel(() => {
-        job.cancel();
-      });
-      return (await job.promise).bytes;
-    });
-    const total = sources.reduce((n, s) => n + s.pages.length, 0);
-    return await openResult(t('pages.merge.fileName', { count: format.number(total, 0) }), bytes);
   } catch (err) {
     if (!isAbortError(err)) showPagesError(msg('pages.failed'));
     return undefined;

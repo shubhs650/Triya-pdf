@@ -12,6 +12,7 @@ import { closePageDialog as closeDialog, usePageDialog } from './dialogStore';
 import { moveTo } from './move';
 import { CropDialog } from './CropDialog';
 import { ImagesDialog } from './ImagesDialog';
+import { CombineDialog } from './CombineDialog';
 import { NewBlankDialog } from './NewBlankDialog';
 import { selectionOf } from './selection';
 import { blankSize, insertAt, type Orientation, type SizeChoice, type Where } from './sizes';
@@ -65,6 +66,7 @@ export function PageDialogs() {
         />
       ) : null}
       <ImagesDialog />
+      <CombineDialog />
       <ProgressDialog />
       <SignedDialog />
       <ErrorDialog />

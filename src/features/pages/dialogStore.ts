@@ -10,7 +10,6 @@ export type PageDialogKind =
   | 'move'
   | 'insertFile'
   | 'extract'
-  | 'merge'
   /** Split Document (M11-08·O7). */
   | 'split'
   /** Crop Pages (M11-08·O9). */

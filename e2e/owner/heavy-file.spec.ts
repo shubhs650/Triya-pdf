@@ -245,26 +245,26 @@ FILES.forEach((file, n) => {
     };
     await apply.getByRole('button', { name: 'Close' }).first().click();
 
-    // Merge the file with itself (Organize → Merge Files).
+    // Combine the file with itself (Organize → Combine Files; it is listed once already).
     await page.evaluate(async () => {
       const root = await navigator.storage.getDirectory();
       const dir = await root.getDirectoryHandle('e2e-files');
       const handle = await dir.getFileHandle('owner.pdf');
       const w = window as unknown as { showOpenFilePicker: () => Promise<unknown[]> };
-      w.showOpenFilePicker = () => Promise.resolve([handle, handle]);
+      w.showOpenFilePicker = () => Promise.resolve([handle]);
     });
     await page.getByRole('tab', { name: 'Organize' }).click();
     await page
       .getByRole('toolbar', { name: 'Organize commands' })
-      .getByRole('button', { name: 'Merge Files' })
+      .getByRole('button', { name: 'Combine Files' })
       .click();
-    const merge = page.getByRole('dialog', { name: 'Merge Files' });
+    const merge = page.getByRole('dialog', { name: 'Combine Files' });
     await merge.getByRole('button', { name: 'Add Files…' }).click();
-    await expect(merge.getByText(/owner\.pdf: /u).nth(1)).toBeVisible({ timeout: LONG });
+    await expect(merge.getByText(/^PDF file, /u)).toBeVisible({ timeout: LONG });
     const docTabs = page.getByRole('tablist', { name: 'Open documents' }).getByRole('tab');
     const tabsBefore = await docTabs.count();
     const m0 = await now(page);
-    await merge.getByRole('button', { name: 'Merge' }).click();
+    await merge.getByRole('button', { name: 'Combine', exact: true }).click();
     await expect(docTabs).toHaveCount(tabsBefore + 1, { timeout: LONG });
     // The new tab becomes active a moment after it appears.
     await expect.poll(() => cap(page, 'view', 'activeDocId'), { timeout: LONG }).not.toBe(docId);

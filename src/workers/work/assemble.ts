@@ -1,4 +1,4 @@
-// Extract Pages and Merge Files (M4-11, §7.8, ADR-016 decision 1, M4-Q8): a
+// Extract Pages (M4-11, §7.8, ADR-016 decision 1, M4-Q8; Combine Files is combine.ts): a
 // new document built in the Work worker, never on the Render queue — an empty
 // PDFium document, the chosen pages of each source imported in order, written
 // by PDFium's full save (the output is not encrypted: M4-Q2 allows only

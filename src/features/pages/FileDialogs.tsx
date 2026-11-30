@@ -1,18 +1,14 @@
-import { ArrowDown16Regular } from '@fluentui/react-icons/svg/arrow-down';
-import { ArrowUp16Regular } from '@fluentui/react-icons/svg/arrow-up';
-import { Delete16Regular } from '@fluentui/react-icons/svg/delete';
 import { Dismiss20Regular } from '@fluentui/react-icons/svg/dismiss';
-import { useId, useState, type DragEvent } from 'react';
+import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useDocuments } from '../../app/store/documentStore';
 import { format, msg, type MessageKey } from '../../i18n';
-import { Button, Dialog, IconButton, TextField } from '../../ui/components';
+import { Button, Dialog, TextField } from '../../ui/components';
 import { resolveScope, type Scope, type ScopeKind } from '../extract/scope';
 import {
   extractPages,
   hasFullAccess,
   inspect,
-  mergeFiles,
   pickSources,
   sourcePages,
   type SourceFile,
@@ -24,7 +20,7 @@ import { insertAt, type Where } from './sizes';
 import { SplitDialog } from './SplitDialog';
 import { rangeText } from './splitPlan';
 
-// Organize → Insert from File, Extract Pages and Merge Files (M4-11, §7.8,
+// Organize → Insert from File and Extract Pages (M4-11, §7.8,
 // M4-Q2, M4-Q8). A picked file is checked in the Render worker (pages,
 // password, full access); its pages are chosen by range text (empty = all).
 
@@ -45,7 +41,6 @@ export function FileDialogs() {
   const open = usePageDialog();
   if (open?.kind === 'insertFile') return <InsertFileDialog key={open.docId} docId={open.docId} />;
   if (open?.kind === 'extract') return <ExtractDialog key={open.docId} docId={open.docId} />;
-  if (open?.kind === 'merge') return <MergeDialog />;
   if (open?.kind === 'split') return <SplitDialog key={open.docId} docId={open.docId} />;
   return null;
 }
@@ -327,134 +322,6 @@ function ExtractDialog({ docId }: { docId: string }) {
             {t('pages.extract.restricted')}
           </p>
         )}
-      </form>
-    </Dialog>
-  );
-}
-
-function MergeDialog() {
-  const { t } = useTranslation();
-  const ids = useId();
-  const [sources, setSources] = useState<SourceFile[]>([]);
-  const [dragged, setDragged] = useState<number | null>(null);
-  const ready = sources.length > 0 && sources.every((s) => usable(s));
-  const move = (from: number, to: number) => {
-    setSources((list) => {
-      if (to < 0 || to >= list.length || from === to) return list;
-      const next = [...list];
-      const [item] = next.splice(from, 1);
-      if (item) next.splice(to, 0, item);
-      return next;
-    });
-  };
-  const update = (next: SourceFile) => {
-    setSources((list) => list.map((s) => (s.id === next.id ? next : s)));
-  };
-  return (
-    <Dialog
-      open
-      onOpenChange={(o) => {
-        if (!o) closeDialog();
-      }}
-      title={t('pages.merge.title')}
-      description={t('pages.merge.description')}
-      closeIcon={<Dismiss20Regular />}
-      footer={
-        <>
-          <Button
-            label={t('pages.merge.confirm')}
-            variant="primary"
-            type="submit"
-            form={`${ids}-form`}
-            disabled={!ready}
-          />
-          <Button label={t('pages.merge.cancel')} onClick={closeDialog} />
-        </>
-      }
-    >
-      <form
-        id={`${ids}-form`}
-        className="scale-form"
-        noValidate
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (!ready) return;
-          const parts = sources.map((src) => {
-            const r = sourcePages(src);
-            return { src, pages: r.ok ? r.pages : [] };
-          });
-          closeDialog();
-          void mergeFiles(parts);
-        }}
-      >
-        <Button
-          label={t('pages.merge.add')}
-          onClick={() => {
-            void pickSources(true).then((added) => {
-              setSources((list) => [...list, ...added]);
-            });
-          }}
-        />
-        {sources.length === 0 ? (
-          <p className="print-note">{t('pages.merge.empty')}</p>
-        ) : (
-          <ol className="pages-merge-list" aria-label={t('pages.merge.list')}>
-            {sources.map((src, i) => (
-              // Drag is the pointer shortcut; the Move up/down buttons are the keyboard path (rule 12).
-              // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
-              <li
-                key={src.id}
-                className={
-                  dragged === i ? 'pages-merge-item pages-merge-item--dragged' : 'pages-merge-item'
-                }
-                draggable
-                onDragStart={(e: DragEvent) => {
-                  setDragged(i);
-                  e.dataTransfer.effectAllowed = 'move';
-                }}
-                onDragOver={(e: DragEvent) => {
-                  e.preventDefault();
-                }}
-                onDrop={(e: DragEvent) => {
-                  e.preventDefault();
-                  if (dragged !== null) move(dragged, i);
-                  setDragged(null);
-                }}
-                onDragEnd={() => {
-                  setDragged(null);
-                }}
-              >
-                <div className="pages-merge-controls">
-                  <IconButton
-                    label={t('pages.merge.up', { name: src.name })}
-                    icon={<ArrowUp16Regular />}
-                    disabled={i === 0}
-                    onClick={() => {
-                      move(i, i - 1);
-                    }}
-                  />
-                  <IconButton
-                    label={t('pages.merge.down', { name: src.name })}
-                    icon={<ArrowDown16Regular />}
-                    disabled={i === sources.length - 1}
-                    onClick={() => {
-                      move(i, i + 1);
-                    }}
-                  />
-                  <IconButton
-                    label={t('pages.merge.remove', { name: src.name })}
-                    icon={<Delete16Regular />}
-                    onClick={() => {
-                      setSources((list) => list.filter((s) => s.id !== src.id));
-                    }}
-                  />
-                </div>
-                <SourceFields src={src} onChange={update} />
-              </li>
-            ))}
-          </ol>
-        )}
-        <p className="print-note">{t('pages.file.forms')}</p>
       </form>
     </Dialog>
   );

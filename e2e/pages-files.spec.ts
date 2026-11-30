@@ -7,8 +7,8 @@ import { expect, test } from './support/fixtures.ts';
 
 // M4-11 (§7.8, M4-Q2, M4-Q8): Insert from File (password, full access, page
 // order kept, one undo step), Extract Pages (a new unsaved tab; optionally
-// deleted from the document) and Merge Files (order, ranges, one bookmark per
-// file, a new unsaved tab).
+// deleted from the document) and Combine Files (M15-09: order, ranges, one
+// bookmark per file, a new unsaved tab).
 
 /** `n` pages of distinct widths from `start` (start, start + 20, …). */
 function sized(n: number, start: number): Uint8Array {
@@ -116,7 +116,9 @@ test('Extract Pages: a new unsaved tab, and deleted from the document', async ({
   await expect.poll(() => widths(page, id)).toEqual([400, 460]);
 });
 
-test('Merge Files: order, ranges, one bookmark per file, a new unsaved tab', async ({ page }) => {
+test('Combine Files: the open document and files, order, ranges, one bookmark per file, a new unsaved tab', async ({
+  page,
+}) => {
   await open(page, sized(1, 300));
   await stubOpenPicker(page, [
     [
@@ -125,23 +127,32 @@ test('Merge Files: order, ranges, one bookmark per file, a new unsaved tab', asy
     ],
   ]);
   await page.getByRole('tab', { name: 'Organize' }).click();
-  await organize(page).getByRole('button', { name: 'Merge Files' }).click();
-  const dialog = page.getByRole('dialog', { name: 'Merge Files' });
+  await organize(page).getByRole('button', { name: 'Combine Files' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Combine Files' });
+  // The open document is listed first.
+  await expect(dialog.getByText('Open document, 1 page')).toBeVisible();
   await dialog.getByRole('button', { name: 'Add Files…' }).click();
-  await expect(dialog.getByText('b.pdf: 3 pages')).toBeVisible();
+  await expect(dialog.getByText('PDF file, 3 pages')).toBeVisible();
   // b first (keyboard path), only its pages 3 and 1.
   await dialog.getByRole('button', { name: 'Move b.pdf up' }).click();
+  await dialog.getByRole('button', { name: 'Move b.pdf up' }).click();
   await dialog.getByLabel('Pages of b.pdf').fill('3, 1');
+  await expect(dialog.getByTestId('combine-total')).toHaveText('5 pages from 3 files');
+  // Each strip shows the pages it gives, drawn.
+  await expect(dialog.getByTestId('combine-strip').first().locator('.combine-thumb')).toHaveCount(
+    2,
+  );
+  await expect(dialog.locator('canvas.combine-thumb--loading')).toHaveCount(0);
   expect((await new AxeBuilder({ page }).include('.ui-dialog').analyze()).violations).toEqual([]);
-  await dialog.getByRole('button', { name: 'Merge' }).click();
+  await dialog.getByRole('button', { name: 'Combine', exact: true }).click();
   await expect(tabs(page)).toHaveCount(2);
-  await expect(tabs(page).nth(1)).toHaveAccessibleName('Merged (4 pages).pdf, unsaved changes');
-  const merged = await activeId(page);
-  await expect.poll(() => widths(page, merged)).toEqual([740, 700, 400, 420]);
+  await expect(tabs(page).nth(1)).toHaveAccessibleName('Combined (5 pages).pdf, unsaved changes');
+  const combined = await activeId(page);
+  await expect.poll(() => widths(page, combined)).toEqual([740, 700, 300, 400, 420]);
   await page
     .getByRole('complementary', { name: 'Navigation panes' })
     .getByRole('button', { name: 'Bookmarks' })
     .click();
   const tree = page.getByRole('tree');
-  await expect(tree.getByRole('treeitem')).toHaveText(['b', 'a']);
+  await expect(tree.getByRole('treeitem')).toHaveText(['b', 'sheets', 'a']);
 });
