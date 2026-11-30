@@ -9,6 +9,7 @@ import {
   sumText,
   sumValue,
   totalOf,
+  withoutHidden,
   type MeasureEntryInput,
 } from '../../src/model/measureList';
 import { MM_PER_POINT, type Scale } from '../../src/model/scale';
@@ -188,6 +189,42 @@ describe('groups (M14-08)', () => {
     expect(groups[0]?.entries.map((e) => e.id)).toEqual(['l3']);
     expect(sumText(must(groups[0]?.total.real), 'length', en)).toBe('1.00 m');
     expect(groupMeasurements(list, { page: 5 })).toEqual([]);
+  });
+});
+
+describe('hidden layers leave the totals (M15-07)', () => {
+  // A plan's lengths: two on "Existing", one on "Demolition" (hidden), one on no layer.
+  const list = [
+    measureEntry(input({ id: 'e1', page: 0 })),
+    measureEntry(input({ id: 'e2', page: 1 })),
+    measureEntry(input({ id: 'd1', page: 0, points: line(30) })),
+    measureEntry(input({ id: 'n1', page: 0 })),
+    measureEntry(input({ id: 'd2', tool: 'area', page: 1, points: rect(10, 10) })),
+  ];
+  const on: Record<string, string> = { e1: 'existing', e2: 'existing', d1: 'demo', d2: 'demo' };
+  const layerOf = (id: string): string | null => on[id] ?? null;
+
+  it('drops them from the groups and the totals and says how many', () => {
+    const { entries, leftOut } = withoutHidden(list, layerOf, new Set(['demo']));
+    const groups = groupMeasurements(entries);
+    expect(groups.map((g) => g.tool)).toEqual(['length']);
+    expect(sumText(must(groups[0]?.total.real), 'length', en)).toBe('3.00 m');
+    expect(leftOut).toEqual({ layers: ['demo'], count: 2 });
+  });
+
+  it('This page: the note counts that page only', () => {
+    const { entries, leftOut } = withoutHidden(list, layerOf, new Set(['demo']), { page: 0 });
+    expect(groupMeasurements(entries, { page: 0 })[0]?.entries.map((e) => e.id)).toEqual([
+      'e1',
+      'n1',
+    ]);
+    expect(leftOut).toEqual({ layers: ['demo'], count: 1 });
+  });
+
+  it('nothing hidden: everything counts', () => {
+    const { entries, leftOut } = withoutHidden(list, layerOf, new Set());
+    expect(entries).toHaveLength(5);
+    expect(leftOut.count).toBe(0);
   });
 });
 

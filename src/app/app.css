@@ -2230,6 +2230,11 @@ body {
   width: calc(var(--control-height-m) * 2);
 }
 
+/* A sheet number in the page box (M15-10): "P-101" needs more room than "12". */
+.status-input--page.status-input--sheet {
+  width: calc(var(--control-height-m) * 3);
+}
+
 .status-input--zoom {
   width: calc(var(--control-height-m) * 2.5);
 }
@@ -4515,6 +4520,27 @@ textarea.form-field {
 
 .comment-option:hover > .comment-row {
   background: var(--color-hover);
+}
+
+/* On a hidden layer (M15-07, D-81): listed, dimmed. Muted text keeps its contrast (axe);
+   the icon and the colour bar fade. */
+.comment-option.is-on-hidden-layer > .comment-row {
+  border-inline-start-style: dashed;
+  background: var(--color-surface-sunken);
+  color: var(--color-text-muted);
+}
+
+.comment-option.is-on-hidden-layer .comment-card-icon {
+  opacity: 0.5;
+}
+
+.comment-option.is-on-hidden-layer .comment-card-text,
+.comment-option.is-on-hidden-layer .comment-reply-text {
+  font-style: italic;
+}
+
+.comment-option.is-on-hidden-layer .comment-card-type {
+  font-weight: var(--font-weight-regular);
 }
 
 .comment-option.is-selected > .comment-row {
@@ -10733,6 +10759,31 @@ circle.measure-hit-fill {
   overflow-wrap: anywhere;
 }
 
+/* Measurements on hidden layers left out, with Show them (M15-07, D-81). */
+.mpane-hidden {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--density-pad-y) var(--density-pad-x) var(--space-0);
+  padding: var(--space-1) var(--space-2);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-m);
+  background: var(--color-surface);
+  font-size: var(--font-size-s);
+}
+
+.measure-export-dialog .mpane-hidden {
+  margin: var(--space-0);
+}
+
+.mpane-hidden-text {
+  flex: 1;
+  min-width: 0;
+  margin: var(--space-0);
+  overflow-wrap: anywhere;
+}
+
 .mpane-scope {
   display: flex;
   margin: var(--density-pad-y) var(--density-pad-x);
@@ -11244,4 +11295,146 @@ circle.measure-hit-fill {
 .link-spot-bar-text {
   margin: var(--space-0);
   font-size: var(--font-size-s);
+}
+
+/* Sheet Names (M15-10): the title-block box drawn on a page, the number's kept while the title's is drawn. */
+.sheet-box-rect {
+  position: absolute;
+  box-sizing: border-box;
+  border: 2px solid var(--color-accent);
+  background: color-mix(in srgb, var(--color-accent) 12%, transparent);
+  pointer-events: none;
+}
+
+.sheet-box-rect--kept {
+  border-style: dashed;
+}
+
+.sheet-box-tip-region {
+  position: fixed;
+  right: var(--space-5);
+  top: calc(var(--space-7) * 5);
+  z-index: 60;
+}
+
+.compare-tip.sheet-box-tip {
+  position: static;
+  max-width: 320px;
+}
+
+/* The sheet table: page, sheet number and title, edited in place; only the rows in view are drawn. */
+.ui-dialog.sheet-names-dialog {
+  width: min(760px, calc(100vw - 2 * var(--space-6)));
+}
+
+.sheet-names-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3);
+  margin-block-end: var(--space-3);
+}
+
+.sheet-names-tools .ui-field {
+  min-width: 0;
+}
+
+.sheet-names-range-pages {
+  width: 120px;
+}
+
+.sheet-names-range-prefix,
+.sheet-names-range-start {
+  width: 96px;
+}
+
+.sheet-names-divider {
+  align-self: stretch;
+  width: 1px;
+  background: var(--color-border);
+}
+
+.sheet-names-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0 0 var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-s);
+  background: var(--color-surface-subtle);
+  color: var(--color-text);
+}
+
+.sheet-names-table {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-s);
+}
+
+.sheet-names-row {
+  display: grid;
+  grid-template-columns: 56px minmax(110px, 1fr) minmax(200px, 3fr) 64px;
+  align-items: center;
+  gap: var(--space-2);
+  padding-inline: var(--space-2);
+  box-sizing: border-box;
+}
+
+.sheet-names-head {
+  height: 32px;
+  border-bottom: 1px solid var(--color-border);
+  color: var(--color-text-muted);
+  font-weight: 600;
+}
+
+.sheet-names-body {
+  position: relative;
+  height: 320px;
+  overflow-y: auto;
+}
+
+.sheet-names-body .sheet-names-row {
+  position: absolute;
+  inset-inline: 0;
+  height: 36px;
+}
+
+.sheet-names-row--review {
+  background: color-mix(in srgb, var(--color-accent) 10%, transparent);
+}
+
+.sheet-names-row input {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  height: 28px;
+  padding-inline: var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-s);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+}
+
+.sheet-names-check {
+  color: var(--color-link);
+  font-size: var(--font-size-s);
+}
+
+.thumb-label {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (forced-colors: active) {
+  .sheet-box-rect {
+    border-color: Highlight;
+    background: transparent;
+  }
+
+  .sheet-names-row--review {
+    outline: 1px solid Highlight;
+  }
 }

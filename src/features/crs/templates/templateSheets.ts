@@ -28,6 +28,8 @@ export interface TemplateExportOptions {
   format: 'xlsx' | 'csv';
   /** "Include measurements" (M14-08, Q34); absent: off. */
   measurements?: boolean;
+  /** "Only visible layers" (M15-07, D-81); absent: off. */
+  visibleOnly?: boolean;
 }
 
 export const FIELD_KEYS: Record<CrsField, MessageKey> = {
@@ -35,6 +37,7 @@ export const FIELD_KEYS: Record<CrsField, MessageKey> = {
   commentNo: msg('crs.tpl.field.commentNo'),
   page: msg('crs.tpl.field.page'),
   pageLabel: msg('crs.tpl.field.pageLabel'),
+  sheetTitle: msg('crs.tpl.field.sheetTitle'),
   type: msg('crs.tpl.field.type'),
   text: msg('crs.tpl.field.text'),
   author: msg('crs.tpl.field.author'),

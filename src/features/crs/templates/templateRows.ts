@@ -16,8 +16,10 @@ import { crsTypeId } from '../../annotate/annotationTypes';
 import {
   commentsOf,
   matches,
+  onLayers,
   type Comment,
   type CommentFilter,
+  type LayerInfo,
 } from '../../annotate/comments/commentsModel';
 import { buildThread, childrenOf } from '../../annotate/comments/thread';
 
@@ -43,12 +45,18 @@ export interface TemplateRowOptions {
   ignoreHighlights?: boolean;
   /** Measurements in the rows (M14-08, Q34); absent: included. */
   measurements?: boolean;
+  /** Each comment's markup layer (M15-07): the Layer filter and Only visible layers need it. */
+  layers?: LayerInfo | null;
+  /** "Only visible layers" (M15-07, D-81): comments on hidden layers left out. */
+  visibleOnly?: boolean;
   typeLabel(a: PdfAnnotationObject): string;
   date(d: Date): string;
   discipline(author: string): string;
   noAuthor: string;
   /** The page's label (the PDF's page labels), or null without one. */
   pageLabel(page: number): string | null;
+  /** The page's sheet title (Sheet Names, M15-10), '' without one. */
+  sheetTitle?: (page: number) => string;
 }
 
 const oneLine = (s: string): string => s.replace(/\r\n|\r/gu, '\n').trim();
@@ -97,10 +105,11 @@ export function templateRows(
   o: TemplateRowOptions,
 ): TemplateRow[] {
   const ignore = o.ignoreHighlights ?? o.settings.ignoreHighlights;
-  const picked = commentsOf(all).filter(
+  const picked = onLayers(commentsOf(all), o.layers).filter(
     (c) =>
       (!o.filter || matches(c, o.filter)) &&
       (o.measurements !== false || !c.measure) &&
+      !(o.visibleOnly && c.hidden) &&
       o.settings.types[crsTypeId(c.annot)] &&
       !(ignore && isHighlight(c.annot)),
   );
@@ -125,6 +134,7 @@ export function templateRows(
       commentNo: c.number,
       page: c.page + 1,
       pageLabel: label ?? String(c.page + 1),
+      sheetTitle: o.sheetTitle?.(c.page) ?? '',
       type: o.typeLabel(c.annot),
       text: oneLine(c.contents),
       author: c.author || o.noAuthor,

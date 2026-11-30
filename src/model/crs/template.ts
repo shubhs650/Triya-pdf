@@ -12,6 +12,8 @@ export const CRS_FIELDS = [
   'commentNo',
   'page',
   'pageLabel',
+  /** The page's sheet title (Sheet Names, M15-10, D-86). */
+  'sheetTitle',
   'type',
   'text',
   'author',

@@ -5,6 +5,7 @@
 // progress and Cancel (rules 1, 2) — or a CSV with the same columns and no
 // pictures. The export dialog (M13-08) calls `buildTemplateCrs`; nothing
 // leaves the device and nothing here is logged (rule 10).
+import { currentSheets } from '../../sheets/sheetStore';
 import type { PdfAnnotationObject } from '@embedpdf/models';
 import { documentStore } from '../../../app/store/documentStore';
 import { format, t } from '../../../i18n';
@@ -13,6 +14,7 @@ import type { TemplateShot } from '../../../workers/work/crsTemplate/job';
 import { crsTypeId, TYPE_KEYS } from '../../annotate/annotationTypes';
 import { commentsOf } from '../../annotate/comments/commentsModel';
 import { commentsStore, objectsOf, viewOf } from '../../annotate/comments/commentsStore';
+import { markupLayerInfo } from '../../layers/markupLayerStore';
 import { annotationState } from '../../annotate/selection';
 import { editsSettled } from '../../save/pendingEdits';
 import { profileStore } from '../../settings/profile/profileStore';
@@ -42,6 +44,7 @@ function rowsOf(
   tpl: CrsTemplate,
   o: TemplateExportOptions,
   pageLabel: (page: number) => string | null,
+  sheetTitle?: (page: number) => string,
 ): TemplateRow[] {
   const st = annotationState(docId);
   const all: PdfAnnotationObject[] = st ? objectsOf(st.byUid) : [];
@@ -51,11 +54,14 @@ function rowsOf(
     filter: o.scope === 'filtered' ? viewOf(commentsStore.getState(), docId).filter : null,
     ignoreHighlights: o.ignoreHighlights,
     measurements: o.measurements === true,
+    layers: markupLayerInfo(docId),
+    visibleOnly: o.visibleOnly === true,
     typeLabel: (a) => t(TYPE_KEYS[crsTypeId(a)]),
     date: (x) => format.date(x),
     discipline: (author) => (author === profile?.name ? profile.discipline : ''),
     noAuthor: t('annotate.noAuthor'),
     pageLabel,
+    ...(sheetTitle ? { sheetTitle } : {}),
   });
 }
 
@@ -79,7 +85,10 @@ async function docRows(
   const pages = [...new Set(commentsOf(all).map((c) => c.page))];
   const list = pages.length ? await workClient().run('pageLabels', { docId, pages }).promise : [];
   const labels = new Map(pages.map((p, i) => [p, list[i] ?? null]));
-  return { rows: rowsOf(docId, tpl, o, (p) => labels.get(p) ?? null), labels };
+  // Sheet titles (M15-10): from the sheet names, read again when the pages changed.
+  const names = await currentSheets(docId).catch(() => null);
+  const title = (p: number) => names?.[p]?.title ?? '';
+  return { rows: rowsOf(docId, tpl, o, (p) => labels.get(p) ?? null, title), labels };
 }
 
 /**

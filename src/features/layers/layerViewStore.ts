@@ -221,6 +221,20 @@ function changed(docId: string, retile = true): void {
 const drawingOnly = (layers: readonly Layer[], ids: readonly number[]): boolean =>
   ids.some((id) => layers.some((l) => l.id === id && !isMarkupLayer(l)));
 
+const switchListeners = new Set<Listener>();
+
+/**
+ * Called after the reader shows or hides layers (a switch, Hide Others, Show
+ * them, Reset), not when a file's stored view is put back at open: a placed
+ * measurement summary follows what is shown (M15-07, D-81).
+ */
+export function onReaderLayerSwitch(fn: Listener): () => void {
+  switchListeners.add(fn);
+  return () => {
+    switchListeners.delete(fn);
+  };
+}
+
 /** Shows or hides one layer (a view only, D-80). */
 export function setLayerShown(docId: string, id: number, on: boolean): void {
   setLayersShown(docId, [id], on);
@@ -235,6 +249,7 @@ export function setLayersShown(docId: string, ids: readonly number[], on: boolea
   for (const id of ids) next = withSwitch(layers, next, id, on);
   patch(docId, (x) => ({ ...x, switches: next }));
   changed(docId, drawingOnly(layers, ids));
+  for (const fn of switchListeners) fn(docId);
 }
 
 /** Reset: back to the file's default layers. */
@@ -243,6 +258,7 @@ export function resetLayers(docId: string): void {
   if (!d.switches || Object.keys(d.switches).length === 0) return;
   patch(docId, (x) => ({ ...x, switches: {} }));
   changed(docId);
+  for (const fn of switchListeners) fn(docId);
 }
 
 function historyOf(docId: string): ReturnType<HistoryCapability['forDocument']> | null {

@@ -3,7 +3,13 @@
 // (M3-Q5), with its replies flattened in thread order and its review status
 // (M3-Q3). Pure: labels, dates and disciplines come from the caller.
 import type { PdfAnnotationObject, PdfAnnotationState } from '@embedpdf/models';
-import { commentsOf, matches, type CommentFilter } from '../annotate/comments/commentsModel';
+import {
+  commentsOf,
+  matches,
+  onLayers,
+  type CommentFilter,
+  type LayerInfo,
+} from '../annotate/comments/commentsModel';
 import { buildThread, childrenOf } from '../annotate/comments/thread';
 
 /** The §7.5 columns, in order. */
@@ -21,7 +27,17 @@ export const CRS_COLUMNS = [
   'finalStatus',
 ] as const;
 
-export type CrsColumn = (typeof CRS_COLUMNS)[number];
+/**
+ * With a Sheet column after Page (M15-10, D-86): used when the document has
+ * sheet names, "P-101 · Ground floor piping plan".
+ */
+export const CRS_SHEET_COLUMNS = ['number', 'page', 'sheet', ...CRS_COLUMNS.slice(2)] as const;
+
+export type CrsColumn = (typeof CRS_SHEET_COLUMNS)[number];
+
+/** The columns of a CRS: with Sheet when the document has sheet names. */
+export const crsColumns = (withSheets: boolean): readonly CrsColumn[] =>
+  withSheets ? CRS_SHEET_COLUMNS : CRS_COLUMNS;
 
 export interface CrsHeader {
   title: string;
@@ -39,6 +55,8 @@ export interface CrsRow {
   number: number;
   /** 1-based. */
   page: number;
+  /** The page's sheet number and title ('' without, M15-10). */
+  sheet: string;
   type: string;
   reviewer: string;
   discipline: string;
@@ -64,6 +82,12 @@ export interface RowOptions {
    * measurements" (off by default); absent (the annotation export): included.
    */
   measurements?: boolean;
+  /** Each comment's markup layer (M15-07): the Layer filter and Only visible layers need it. */
+  layers?: LayerInfo | null;
+  /** "Only visible layers" (M15-07, D-81): comments on hidden layers left out; off by default. */
+  visibleOnly?: boolean;
+  /** The page's sheet number and title, '' without (0-based page; M15-10). */
+  sheet?: (page: number) => string;
 }
 
 const oneLine = (s: string): string => s.replace(/\r\n|\r/gu, '\n').trim();
@@ -84,8 +108,11 @@ export function* crsRowBatches(
   o: RowOptions,
   size: number,
 ): Generator<CrsRow[]> {
-  const comments = commentsOf(all).filter(
-    (c) => (!o.filter || matches(c, o.filter)) && (o.measurements !== false || !c.measure),
+  const comments = onLayers(commentsOf(all), o.layers).filter(
+    (c) =>
+      (!o.filter || matches(c, o.filter)) &&
+      (o.measurements !== false || !c.measure) &&
+      !(o.visibleOnly && c.hidden),
   );
   const kids = childrenOf(all);
   const row = (c: (typeof comments)[number]): CrsRow => {
@@ -103,6 +130,7 @@ export function* crsRowBatches(
       id: c.id,
       number: c.number,
       page: c.page + 1,
+      sheet: o.sheet?.(c.page) ?? '',
       type: o.typeLabel(c.annot),
       reviewer: c.author || o.noAuthor,
       discipline: c.author ? o.discipline(c.author) : '',
@@ -122,10 +150,11 @@ export function* crsRowBatches(
 }
 
 /** A row's cells in column order (snapshot and the vendor's columns empty). */
-export function rowCells(r: CrsRow): string[] {
+export function rowCells(r: CrsRow, columns: readonly CrsColumn[] = CRS_COLUMNS): string[] {
   const v: Record<CrsColumn, string> = {
     number: String(r.number),
     page: String(r.page),
+    sheet: r.sheet,
     type: r.type,
     reviewer: r.reviewer,
     discipline: r.discipline,
@@ -136,5 +165,5 @@ export function rowCells(r: CrsRow): string[] {
     vendorResponse: '',
     finalStatus: '',
   };
-  return CRS_COLUMNS.map((k) => v[k]);
+  return columns.map((k) => v[k]);
 }

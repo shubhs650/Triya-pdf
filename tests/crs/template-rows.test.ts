@@ -105,6 +105,8 @@ const opts = (over: Partial<TemplateRowOptions> = {}): TemplateRowOptions => ({
   discipline: (author) => (author === 'Ana' ? 'Piping' : ''),
   noAuthor: 'Anonymous',
   pageLabel: (p) => (p === 0 ? 'A-101' : null),
+  // Sheet Names (M15-10): the page's sheet title.
+  sheetTitle: (p) => (p === 0 ? 'Ground floor plan' : ''),
   ...over,
 });
 
@@ -135,6 +137,7 @@ describe('template rows (C4, C7, C8, C12)', () => {
       commentNo: 2,
       page: 1,
       pageLabel: 'A-101',
+      sheetTitle: 'Ground floor plan',
       type: `type ${String(S.TEXT)}`,
       text: 'Check the flange\nrating',
       author: 'Ana',
