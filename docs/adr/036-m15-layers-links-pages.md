@@ -218,3 +218,61 @@ with `/P /AllOn` does. The app's annotation tiles draw markups on layers that ar
 7. **Cost**, measured: a copy opens in 5 ms on the 500-page contract and 34 ms on the 61.5 MB
    drawing; the WASM heap grows 49 MB on that drawing against 129 MB for a second whole buffer.
    After page content changes, PDFium's section costs 1.8 s on 61.5 MB, once per change.
+
+## Amendment 2 — S36: page content and page labels (M15-02, 2026-11-30)
+
+- **Status:** **Proposed, waiting on the owner's check** (the M15-02 owner gate before M15-10,
+  M15-11 and M15-12). He opens the four pack files in Adobe Acrobat Reader, the second desktop
+  editor and the Chrome or Edge viewer.
+- **Evidence:** [spikes/s36-page-content/RESULTS.md](../../spikes/s36-page-content/RESULTS.md),
+  the packs `Synthetic PDF Corpus/pages/interop/S36_*.pdf`, the checklist
+  [OWNER-CHECK.md](../../spikes/s36-page-content/OWNER-CHECK.md), and 13 tests in
+  `spikes/s36-page-content/s36.test.ts`. The page corpus is in `Synthetic PDF Corpus/pages/`: six
+  files and a manifest, written by `npm run corpus:pages`, plus a 500-page set made at test time.
+
+**Findings.** Another PDF's page, made a form by PDFium as the vector overlay makes them, can be drawn
+on a page inside its layer's marked content, in front or behind. The page's own content streams are
+never rewritten, so the change is one incremental Ctrl+S, and a later move writes under 1 kB. The
+source's layers come in as sub-layers with their nesting and states. Page marks in an embedded subset
+of a font that ships with the app, and images, work on their own layers. Page labels written as a
+number tree read back as written. PDFium applies a layer's `/Usage` before `/D`, and it neither
+writes nor moves page labels.
+
+**Decisions (D-82, D-86 detail), if the owner's check passes:**
+
+1. **One route for page content.** The Work worker builds the objects on the document's current
+   state, and the Render worker joins them with `SaveTracker.applyObjects` (the comment-transfer route,
+   ADR-018). That makes one undo step and one incremental revision, with capability modify (rule 9).
+2. **Page structure.** `/Contents [Behind, the page's own streams, Front]`. Behind ends with `q`
+   and Front starts with `Q`, so the page's own content is wrapped and left untouched. Imports and
+   page marks are drawn in Behind or Front, each inside `/OC /<layer> BDC … EMC`. Both streams are
+   Triya PDF's and are rewritten in place from the page's Triya data:
+   `/PieceInfo /TriyaPDF /Private /Content << /V 1 /Behind /Front /Imports [...] /Marks [...] >>`,
+   next to the measurements' `/Items`. Resources are named `Tr` + a kind letter + the object number.
+3. **Import as layer.** One form per source page (`FPDF_NewXObjectFromPage` in a scratch document),
+   copied into the document once and drawn on every target page. The placement is the centre, scale
+   and clockwise turn in the target's displayed space, kept in the Triya data, so Move or resize
+   rewrites only the page's own Triya stream. Opacity uses an ExtGState plus an isolated transparency
+   group. Tint uses the overlay's Recolourer. The source's groups become sub-layers under the new
+   layer in the source's `/Order` nesting, off where the source had them off.
+4. **Page marks.** Text uses the comment-font pipeline (D-52) with **one** Type0 subset per face for
+   the whole document, holding every glyph used plus the digits, so a field update writes no font.
+   Images are image XObjects. Each mark has its own layer, under the label "Page marks" in
+   `/Order`. The settings live in the catalog's Triya data (`/PageMarks`). After a page insert,
+   delete or move, M15-12 draws the fields again in the same undo step. That is about 560 bytes a
+   page when "of {total}" changes: 279 kB on 500 pages, built in 0.7 s.
+5. **Print only and screen only.**
+   - Screen only is `/Usage << /Print << /PrintState /OFF >> >>` only: on screen it follows `/D` and
+     stays switchable.
+   - Print only is `/Print /PrintState /ON` with `/View /ViewState /OFF`, so it never shows on screen.
+   - Both have `/D /AS` entries for the Print event (and the View event for print only).
+   - Never write `/View /ViewState /ON`: PDFium applies `/Usage` before `/D`, so the layer could not
+     be switched off. Shared with M15-01, whose layer copy now also handles `/Usage`.
+6. **Page labels (M15-10).** Labels are written as `/PageLabels << /Nums >>` with the fewest ranges:
+   a prefix with consecutive numbers is one range, anything else a one-page free name. PDFium does
+   not move labels when pages change, so M15-10 keeps the sheet name per page in Triya data and writes
+   `/PageLabels` again after every page insert, delete or move, in the same undo step. The Chrome and
+   Edge viewer does not show labels. Acrobat Reader is expected to (the owner's check).
+7. **Semantic save numbers.** `save/semantic.ts` compares reals as float32, with its own test, in
+   M15-10. Without that, the first save after a reopen rewrites every unchanged page whose box is
+   not exact in float32.
