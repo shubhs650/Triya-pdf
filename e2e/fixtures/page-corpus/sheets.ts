@@ -15,6 +15,14 @@
 //   05 page labels already in the file: a free name, roman, decimal, a prefix
 //      with a start, and a second free name
 //   06 a target that already has layers (so new groups join /OCProperties)
+//   07 the six-sheet set with sheet names already written as Triya PDF writes
+//      them (M15-10): /PageLabels and the titles in the catalog's Triya data
+//   08 three "scanned" sheets: image only, no text (Read from Title Block
+//      offers OCR in the box)
+//   09 a set of mixed sheet sizes (A3, A1, A2, A3), each title block in the
+//      bottom-right corner: a box drawn on one sheet is found on all of them
+//   10 page labels the hard way: an indirect /PageLabels with /Kids, a
+//      Unicode prefix, letters, and a first range that does not start at 0
 //   and, made at test time only (not committed), a 500-page set (`bigSet`).
 
 import { Canvas } from '../comparison-corpus/canvas.ts';
@@ -22,10 +30,19 @@ import { Doc, MM, num, pdfString, type PageSpec } from '../comparison-corpus/pdf
 import {
   frame,
   SHEETS,
+  TB_W,
   titleBlock,
   type Sheet,
   type TitleBlock,
 } from '../comparison-corpus/sheet.ts';
+import { renderGray } from '../scanned.ts';
+import { PdfString, serialize } from '../../../src/model/pdf/objects.ts';
+import {
+  numberTree,
+  pieceInfoWith,
+  rangesFor,
+  storedValue,
+} from '../../../src/model/sheetNames.ts';
 
 export interface PageInfo {
   /** 1-based page number. */
@@ -37,8 +54,42 @@ export interface PageInfo {
   /** The drawing number in the title block (what a sheet table would read), if any. */
   drawingNo?: string;
   title?: string;
-  /** The page label the file defines (05 only). */
+  /** The page label the file defines (05, 07, 10). */
   label?: string;
+  /** The sheet title Triya data holds (07). */
+  sheetTitle?: string;
+  /**
+   * Where a person draws Read from Title Block's boxes (M15-10): round the
+   * drawing number's value and round the two title lines, in the viewer's
+   * page space (points from the top-left corner, before /Rotate).
+   */
+  numberBox?: Box;
+  titleBox?: Box;
+  /** The page is an image only: no text (08). */
+  scanned?: boolean;
+}
+
+/** A box in the viewer's page space (points from the page's top-left corner). */
+export interface Box {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/**
+ * The title block's number and title boxes on a sheet (comparison-corpus
+ * `titleBlock`: bottom right, 10 mm from the bottom and right borders; the
+ * number's value at 3 mm above the cell's foot, 4 mm high; the title's two
+ * lines at 36 and 41.5 mm). The boxes leave the cells' small captions out.
+ */
+export function titleBoxes(s: Sheet): { numberBox: Box; titleBox: Box } {
+  const x = s.w - 10 - TB_W;
+  const top = (mm: number) => r3((s.h - mm) * MM);
+  return {
+    numberBox: { x: r3((x + 1) * MM), y: top(19.5), width: r3(108 * MM), height: r3(8.5 * MM) },
+    titleBox: { x: r3((x + 1) * MM), y: top(55.5), width: r3(108 * MM), height: r3(10.5 * MM) },
+  };
 }
 
 export interface LayerInfo {
@@ -216,6 +267,7 @@ function file01(): PageFile {
       rotate: 0,
       drawingNo: sh.no,
       title: sh.title.join(' '),
+      ...titleBoxes(s),
     });
   });
   return {
@@ -519,6 +571,185 @@ function file06(): PageFile {
   };
 }
 
+// ------------------------------------------------------------------ 07 sheet names written
+
+/** The six-sheet set with sheet names as Triya PDF writes them (M15-10, D-86). */
+function file07(): PageFile {
+  const s = SHEETS.A3;
+  const doc = new Doc();
+  const pages: PageInfo[] = [];
+  const names = SET.map((sh) => ({ number: sh.no, title: titleCase(sh.title.join(' ')) }));
+  SET.forEach((sh, i) => {
+    const c = new Canvas();
+    setSheet(c, s, i, SET.length, sh.no, sh.title, sh.kind);
+    doc.addPage(pageOf(s, c.toString()));
+    pages.push({
+      page: i + 1,
+      mediaBox: box(s),
+      rotate: 0,
+      drawingNo: sh.no,
+      title: sh.title.join(' '),
+      label: sh.no,
+      sheetTitle: names[i]?.title ?? '',
+      ...titleBoxes(s),
+    });
+  });
+  const tree = serialize(numberTree(rangesFor(names.map((n) => n.number))));
+  const piece = pieceInfoWith(undefined, storedValue(names), 'D:20261130000000Z');
+  const extra = `/PageLabels ${tree}${piece ? ` /PieceInfo ${serialize(piece)}` : ''}`;
+  return {
+    file: '07_sheet_names_written.pdf',
+    title: 'The six-sheet set with sheet names already written',
+    purpose:
+      'Reading back: page labels G-001, P-101 … D-301 (one range for P-101 to P-103) and the titles in the catalog Triya data; the page box, thumbnails and Go to page use them; a page delete or move must keep each title with its sheet.',
+    pages,
+    layers: [],
+    bytes: doc.finish(INFO('TP-PC-007 Sheet names written'), 'pages-07', extra),
+  };
+}
+
+/** "GROUND FLOOR PIPING PLAN" → "Ground floor piping plan" (a title as a person types it). */
+function titleCase(t: string): string {
+  const low = t.toLowerCase();
+  return low.charAt(0).toUpperCase() + low.slice(1);
+}
+
+// ------------------------------------------------------------------ 08 scanned sheets
+
+/** Scan resolution: enough for OCR of the 4 mm drawing number, small enough to commit. */
+const SCAN_DPI = 100;
+
+/**
+ * Three sheets of 01 (P-101 … P-103) rendered by PDFium to gray images and
+ * wrapped as image-only pages: no text at all, as a scan of a paper set.
+ */
+async function file08(): Promise<PageFile> {
+  const s = SHEETS.A3;
+  const source = file01().bytes;
+  const doc = new Doc();
+  const pages: PageInfo[] = [];
+  for (const [k, i] of [1, 2, 3].entries()) {
+    const img = await renderGray(source, i, SCAN_DPI);
+    const ref = doc.w.add({
+      dict: `<< /Type /XObject /Subtype /Image /Width ${String(img.width)} /Height ${String(img.height)} /ColorSpace /DeviceGray /BitsPerComponent 8 >>`,
+      // The writer compresses it (and adds /Filter).
+      stream: img.data,
+    });
+    const w = r3(s.w * MM);
+    const h = r3(s.h * MM);
+    doc.addPage({
+      width: w,
+      height: h,
+      content: `q ${num(w)} 0 0 ${num(h)} 0 0 cm /Scan Do Q`,
+      extraResources: `/XObject << /Scan ${String(ref)} 0 R >>`,
+    });
+    const sh = SET[i];
+    pages.push({
+      page: k + 1,
+      mediaBox: box(s),
+      rotate: 0,
+      drawingNo: sh?.no ?? '',
+      title: sh?.title.join(' ') ?? '',
+      scanned: true,
+      ...titleBoxes(s),
+    });
+  }
+  return {
+    file: '08_scanned_title_blocks.pdf',
+    title: 'Three scanned sheets: images only, no text',
+    purpose:
+      'Read from Title Block finds no text in the box on any page and offers to recognize it there with OCR: P-101, P-102 and P-103 and their titles.',
+    pages,
+    layers: [],
+    bytes: doc.finish(INFO('TP-PC-008 Scanned sheets'), 'pages-08'),
+  };
+}
+
+// ------------------------------------------------------------------ 09 mixed sheet sizes
+
+const MIXED: { sheet: Sheet; no: string; title: [string, string] }[] = [
+  { sheet: SHEETS.A3, no: 'M-101', title: ['PLANT ROOM', 'GENERAL ARRANGEMENT'] },
+  { sheet: SHEETS.A1, no: 'M-102', title: ['PLANT ROOM', 'PIPING LAYOUT'] },
+  { sheet: SHEETS.A2, no: 'M-103', title: ['PLANT ROOM', 'SECTIONS'] },
+  { sheet: SHEETS.A3, no: 'M-104', title: ['PLANT ROOM', 'DETAILS'] },
+];
+
+/** Sheets of different sizes, each title block 10 mm in from the bottom-right corner. */
+function file09(): PageFile {
+  const doc = new Doc();
+  const pages: PageInfo[] = [];
+  MIXED.forEach((m, i) => {
+    const c = new Canvas();
+    const b = frame(c, m.sheet);
+    titleBlock(c, m.sheet, tb(m.title, m.no, `${String(i + 1)} OF ${String(MIXED.length)}`));
+    planDrawing(c, b.x + 25, b.y + 95, Math.min(300, b.w - 230), 150, 900 + i);
+    doc.addPage(pageOf(m.sheet, c.toString()));
+    pages.push({
+      page: i + 1,
+      mediaBox: box(m.sheet),
+      rotate: 0,
+      drawingNo: m.no,
+      title: m.title.join(' '),
+      ...titleBoxes(m.sheet),
+    });
+  });
+  return {
+    file: '09_mixed_sheet_sizes.pdf',
+    title: 'Mixed sheet sizes (A3, A1, A2, A3)',
+    purpose:
+      'Read from Title Block: a box drawn round the number on the A3 sheet keeps its distance from the bottom-right corner, so the A1 and A2 sheets are read too (M-101 … M-104).',
+    pages,
+    layers: [],
+    bytes: doc.finish(INFO('TP-PC-009 Mixed sheet sizes'), 'pages-09'),
+  };
+}
+
+// ------------------------------------------------------------------ 10 page labels, the hard way
+
+/** The labels file 10 defines, page by page. */
+export const LABELS_10 = ['1', '2', 'Ü-1', 'Ü-2', 'Ü-3', 'A', 'B', 'Ω-10', 'Ω-11'];
+
+/**
+ * Page labels written the way other tools may: an indirect /PageLabels root
+ * with /Kids (two leaves), no range at page 0 (pages 1 and 2 keep their
+ * numbers), a Unicode prefix, upper-case letters, and a prefix with a start.
+ */
+function file10(): PageFile {
+  const doc = new Doc();
+  const w = r3(210 * MM);
+  const h = r3(297 * MM);
+  LABELS_10.forEach((label, i) => {
+    const c = new Canvas();
+    c.save().fillGray(0).text('F2', 12, 105, 160, pageText(label), 'center');
+    c.fillGray(0.4)
+      .text('F1', 4, 105, 140, `page ${String(i + 1)} of ${String(LABELS_10.length)}`, 'center')
+      .restore();
+    doc.addPage({ width: w, height: h, content: c.toString() });
+  });
+  const str = (t: string) => serialize(PdfString.of(t));
+  const leaf1 = doc.w.add(
+    `<< /Limits [2 5] /Nums [2 << /S /D /P ${str('Ü-')} >> 5 << /S /A >>] >>`,
+  );
+  const leaf2 = doc.w.add(`<< /Limits [7 7] /Nums [7 << /S /D /P ${str('Ω-')} /St 10 >>] >>`);
+  const root = doc.w.add(`<< /Kids [${String(leaf1)} 0 R ${String(leaf2)} 0 R] >>`);
+  return {
+    file: '10_page_labels_kids_unicode.pdf',
+    title: 'Page labels the hard way: /Kids, Unicode, letters',
+    purpose:
+      'Reading: an indirect /PageLabels with two /Kids leaves and no range at page 0, a Unicode prefix (Ü-, Ω- from 10) and letters. Each page prints the label a viewer should show; Sheet Names must read them all and keep them when it writes.',
+    pages: LABELS_10.map((label, i) => ({ page: i + 1, mediaBox: [0, 0, w, h], rotate: 0, label })),
+    layers: [],
+    bytes: doc.finish(
+      INFO('TP-PC-010 Page labels with kids'),
+      'pages-10',
+      `/PageLabels ${String(root)} 0 R`,
+    ),
+  };
+}
+
+/** The label as the page prints it: the standard fonts have no Ω, so it is spelt out. */
+const pageText = (label: string): string => label.replace('Ω', 'OMEGA ').replace('Ü', 'UE');
+
 // ------------------------------------------------------------------ 500 pages (test time)
 
 /**
@@ -579,6 +810,17 @@ function rebuildXref(buf: Buffer): Uint8Array {
 }
 
 /** Every committed file, in order. */
-export function pageFiles(): PageFile[] {
-  return [file01(), file02(), file03(), file04(), file05(), file06()];
+export async function pageFiles(): Promise<PageFile[]> {
+  return [
+    file01(),
+    file02(),
+    file03(),
+    file04(),
+    file05(),
+    file06(),
+    file07(),
+    await file08(),
+    file09(),
+    file10(),
+  ];
 }

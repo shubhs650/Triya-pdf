@@ -6,6 +6,7 @@ import { linkInfo } from '../../model/links/linkInfo';
 import { isLink } from '../../model/links/linkTypes';
 import { annotationCapability, annotationState } from '../annotate/selection';
 import { linkName } from '../links/describe';
+import { useSheetNames } from '../sheets/sheetStore';
 import { followTarget } from './links';
 import { linksOf, onLinksInvalidated, SETTLE_MS, type PageLink } from './pageLinks';
 
@@ -62,6 +63,8 @@ export function LinkLayer({
 }) {
   const [links, setLinks] = useState<PageLink[]>([]);
   const pageCount = useDocuments((s) => s.docs[documentId]?.meta.pageCount ?? 0);
+  // Link names say the target's sheet number (M15-10).
+  const sheets = useSheetNames(documentId);
   const selecting = useApp((s) => s.tool === 'selectObjects');
   const [flash, setFlash] = useState<number | null>(null);
   const flashTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -101,7 +104,7 @@ export function LinkLayer({
   return (
     <div className={selecting ? 'link-layer is-selecting' : 'link-layer'}>
       {links.map((l, i) => {
-        const name = linkName(linkInfo(l, pageCount || Number.MAX_SAFE_INTEGER));
+        const name = linkName(linkInfo(l, pageCount || Number.MAX_SAFE_INTEGER), sheets);
         const h = l.highlight ?? 'I';
         return (
           <button

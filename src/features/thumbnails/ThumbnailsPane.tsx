@@ -22,6 +22,7 @@ import { thumbLayout, visibleRange } from './layout';
 import { thumbnails } from './loader';
 import { ThumbImage } from './ThumbImage';
 import { usePages } from './pageInfo';
+import { sheetNumber, sheetText, useSheetNames } from '../sheets/sheetStore';
 
 /** Thumbnail image width in CSS px. */
 const THUMB_WIDTH = 120;
@@ -49,6 +50,8 @@ export function ThumbnailsPane() {
   );
   const current = useDocuments((s) => (documentId ? (s.docs[documentId]?.view.page ?? 0) : 0));
   const pages = usePages(documentId);
+  // Sheet names (M15-10): the caption shows the sheet number, the tooltip its title too.
+  const names = useSheetNames(documentId);
   const version = usePageOps((s) => (documentId ? (s.version[documentId] ?? 0) : 0));
   const selection = usePageSelection(documentId);
   // One selected page is the current page (the selection follows navigation).
@@ -260,9 +263,15 @@ export function ThumbnailsPane() {
     const s = shown[i];
     const p = pages[i];
     if (!s || !p) continue;
+    const sheet = sheetText(names?.[i]);
+    const sheetLabel = sheet
+      ? t('thumbnails.pageSheet', { page: format.number(i + 1, 0), sheet })
+      : undefined;
     items.push(
       <div
         key={i}
+        title={sheetLabel}
+        aria-label={sheetLabel}
         role="option"
         aria-selected={multi ? selection.selected.includes(i) : i === current}
         aria-current={i === current ? 'page' : undefined}
@@ -293,7 +302,7 @@ export function ThumbnailsPane() {
             />
           ) : null}
         </div>
-        <span className="thumb-label">{format.number(i + 1, 0)}</span>
+        <span className="thumb-label">{sheetNumber(names?.[i]) ?? format.number(i + 1, 0)}</span>
       </div>,
     );
   }

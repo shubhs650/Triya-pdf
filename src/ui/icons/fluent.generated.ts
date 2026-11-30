@@ -71,6 +71,7 @@ import { DocumentLandscapeSplit20Regular, DocumentLandscapeSplit24Regular } from
 import { DocumentMultiple20Regular, DocumentMultiple24Regular } from '@fluentui/react-icons/svg/document-multiple';
 import { DocumentOnePage20Filled, DocumentOnePage20Regular } from '@fluentui/react-icons/svg/document-one-page';
 import { DocumentOnePageAdd20Regular, DocumentOnePageAdd24Regular } from '@fluentui/react-icons/svg/document-one-page-add';
+import { DocumentPageNumber20Regular, DocumentPageNumber24Regular } from '@fluentui/react-icons/svg/document-page-number';
 import { DocumentSearch20Regular } from '@fluentui/react-icons/svg/document-search';
 import { DocumentSignature20Regular, DocumentSignature32Regular } from '@fluentui/react-icons/svg/document-signature';
 import { DocumentSplitHint20Regular, DocumentSplitHint24Regular } from '@fluentui/react-icons/svg/document-split-hint';
@@ -324,6 +325,7 @@ export const FLUENT_GLYPHS: Record<string, FluentGlyphs> = {
   'organize.rotateCcw': { regular: { small: RotateLeft20Regular, large: RotateLeft24Regular, largeNative: 24 } },
   'organize.crop': { regular: { small: Crop20Regular, large: Crop32Regular, largeNative: 32 } },
   'organize.cropTool': { regular: { small: CropInterim20Regular, large: CropInterim24Regular, largeNative: 24 }, filled: { small: CropInterim20Filled, large: CropInterim24Filled, largeNative: 24 } },
+  'organize.sheetNames': { regular: { small: DocumentPageNumber20Regular, large: DocumentPageNumber24Regular, largeNative: 24 } },
   'convert.text': { regular: { small: DocumentText20Regular, large: DocumentText32Regular, largeNative: 32 } },
   'convert.markdown': { regular: { small: Markdown20Regular, large: Markdown28Regular, largeNative: 28 } },
   'convert.html': { regular: { small: WebAsset20Regular, large: WebAsset24Regular, largeNative: 24 } },

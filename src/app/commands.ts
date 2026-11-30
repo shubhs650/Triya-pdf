@@ -1603,6 +1603,16 @@ export const COMMANDS: readonly CommandDef[] = [
     shipped: true,
   },
   {
+    // Sheet Names (M15-10, D-86): sheet numbers as page labels, titles in Triya data.
+    id: 'organize.sheetNames',
+    tab: 'organize',
+    group: 'sheets',
+    size: 'large',
+    fluent: 'DocumentPageNumber',
+    milestone: 'M6',
+    shipped: true,
+  },
+  {
     id: 'convert.text',
     tab: 'convert',
     group: 'export',

@@ -63,6 +63,8 @@ import type { RecutReport } from '../workers/work/redact/pathRecut';
 import type { Leak } from '../workers/work/redact/verify';
 import type { PageTables } from '../workers/work/tables/detect';
 import type { TemplateRequest } from '../workers/work/template';
+import type { PageBox, SheetName, Size } from '../model/sheetNames';
+import type { BoxRead } from '../workers/work/sheetNames';
 import type { LinkCheck } from '../workers/work/linkCheck';
 import type { PageAddresses } from '../workers/work/linkAddresses';
 import type { TableExportResult, TableFormat, TablePackaging } from '../workers/work/tables/job';
@@ -187,7 +189,14 @@ export interface WorkApi {
    * when the page has a text layer already (rendered anyway with `force`). Needs modify (rule 9).
    */
   ocrRaster: MethodSpec<
-    { docId: string; pageIndex: number; dpi: number; force?: boolean },
+    {
+      docId: string;
+      pageIndex: number;
+      dpi: number;
+      force?: boolean;
+      /** Only this part of the page (the viewer's page space; a title-block box, M15-10). */
+      region?: PageBox;
+    },
     { hasText: boolean; width: number; height: number; data: ArrayBuffer }
   >;
   /**
@@ -471,6 +480,29 @@ export interface WorkApi {
   >;
   /** The PDF's page labels (/PageLabels) of `pages`, null where a page has none (M13-07). */
   pageLabels: MethodSpec<{ docId: string; pages: number[] }, (string | null)[]>;
+  /**
+   * Sheet names (M15-10, D-86): each page's sheet number (its page label) and
+   * title (Triya data), read from the current state (live section synced first).
+   */
+  readSheetNames: MethodSpec<{ docId: string }, { names: SheetName[] }>;
+  /**
+   * The objects that give the document `names` (one per page): /PageLabels and
+   * the titles, for the Render worker's `pagesApply` (capability assemble).
+   */
+  writeSheetNames: MethodSpec<
+    { docId: string; names: SheetName[] },
+    { objects: TransferObject[]; firstNew: number }
+  >;
+  /**
+   * Read from the title block (M15-10): the text inside the number box (and
+   * the title box) on each of `pages`, the boxes drawn on a page of size
+   * `from` (the viewer's page space). Cancellable between pages.
+   */
+  readSheetBoxes: MethodSpec<
+    { docId: string; pages: number[]; from: Size; numberBox: PageBox; titleBox: PageBox | null },
+    { pages: BoxRead[] },
+    { done: number; total: number }
+  >;
   /** Form facts EmbedPDF doesn't give: /Tabs per page, /DV per field (M2-14). */
   formFacts: MethodSpec<{ docId: string }, FormFacts>;
   /**
