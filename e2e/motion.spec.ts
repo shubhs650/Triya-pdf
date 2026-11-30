@@ -81,7 +81,7 @@ test('menus, tooltips, dialogs, the backstage, panes and the ribbon animate in; 
   // A tooltip pops in after its delay.
   await page
     .getByRole('toolbar', { name: /Home/ })
-    .getByRole('button', { name: 'Hand', exact: true })
+    .getByRole('button', { name: 'Rotate View Clockwise', exact: true })
     .hover();
   const tip = page.locator('.ui-tooltip');
   await expect(tip).toBeVisible();

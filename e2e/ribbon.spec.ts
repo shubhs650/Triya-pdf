@@ -298,7 +298,7 @@ test('no ribbon tab needs horizontal scrolling at 1280 … 1920 px', async ({ pa
   expect(await overflowingTabs(page), '1280 px, document open').toEqual([]);
 });
 
-test('Comment: Manage Comments with short labels and full names; the tool grid keeps its names (B7a)', async ({
+test('Comment: Manage Comments with short labels and full names; the tool grid keeps its names (B7a, D-90)', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1920, height: 1080 });
@@ -324,9 +324,12 @@ test('Comment: Manage Comments with short labels and full names; the tool grid k
   await expect(exp.locator('.ribbon-label')).toHaveText('Export');
   await exp.hover();
   await expect(page.getByRole('tooltip')).toHaveText(/Export Comments \(CSV \/ XLSX \/ JSON\)/);
-  // Icon-only tool grids keep their names.
+  // The drawing tools show their names on a wide window (D-90) and are icons only at
+  // 1280 px, where they keep their names as accessible names.
   const drawing = page.getByRole('group', { name: 'Drawing' });
   const polyline = drawing.getByRole('button', { name: 'Polyline', exact: true });
+  await expect(polyline.locator('.ribbon-label')).toHaveText('Polyline');
+  await page.setViewportSize({ width: 1280, height: 800 });
   await expect(polyline).toBeVisible();
   await expect(polyline.locator('.ribbon-label')).toHaveCount(0);
   // M6-07: each drawing tool is a split button; its arrow is named after it.

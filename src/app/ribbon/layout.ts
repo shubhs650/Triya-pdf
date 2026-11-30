@@ -7,6 +7,7 @@ import {
   GROUP_PRIORITY,
   REUSE_GROUPS,
   RIBBON_TABS,
+  WIDE_LARGE,
   isAvailable,
   type CommandDef,
   type CommandTab,
@@ -114,10 +115,12 @@ export function groupCells(commands: readonly CommandDef[]): CommandDef[][] {
 
 /**
  * How a group is drawn as the window narrows (D-36, Office behaviour):
- * 0 as designed; 1 large buttons become small, labelled ones; 2 icons only;
- * 3 one button that opens the group as a menu.
+ * -1 Wide (D-90): every name shown and the WIDE_LARGE commands large, used only
+ * when the window has room to spare; 0 as designed; 1 large buttons become small,
+ * labelled ones; 2 icons only; 3 one button that opens the group as a menu.
  */
-export type GroupStep = 0 | 1 | 2 | 3;
+export type GroupStep = -1 | 0 | 1 | 2 | 3;
+export const STEP_WIDE = -1;
 export const STEP_FULL = 0;
 export const STEP_SMALL = 1;
 export const STEP_ICONS = 2;
@@ -130,6 +133,7 @@ export function commandsAtStep(
 ): CommandDef[] | null {
   if (step === STEP_MENU) return null;
   if (step === STEP_FULL) return [...commands];
+  if (step === STEP_WIDE) return commands.map((c) => wideCommand(c));
   return commands.map((c) => ({
     ...c,
     size: 'small',
@@ -137,9 +141,26 @@ export function commandsAtStep(
   }));
 }
 
-/** The steps that change how a group looks, in order (0 always; 3 only with 2+ commands). */
+/** A command as drawn at the Wide step (D-90): its name shown, large if WIDE_LARGE lists it. */
+function wideCommand(c: CommandDef): CommandDef {
+  const large = WIDE_LARGE[`${c.tab}.${c.group}`]?.includes(c.id) === true;
+  const out: CommandDef = { ...c, size: large ? 'large' : c.size };
+  delete out.compact;
+  return out;
+}
+
+/**
+ * The steps that change how a group looks, in order (-1 only when Wide changes
+ * something; 0 always; 3 only with 2+ commands).
+ */
 export function groupSteps(commands: readonly CommandDef[]): GroupStep[] {
-  const steps: GroupStep[] = [STEP_FULL];
+  const steps: GroupStep[] = [];
+  const widens = commands.some((c) => {
+    const w = wideCommand(c);
+    return w.size !== c.size || c.compact === true;
+  });
+  if (widens) steps.push(STEP_WIDE);
+  steps.push(STEP_FULL);
   if (commands.some((c) => c.size === 'large')) steps.push(STEP_SMALL);
   if (commands.some((c) => c.compact !== true)) steps.push(STEP_ICONS);
   if (commands.length > 1) steps.push(STEP_MENU);
@@ -155,8 +176,8 @@ export const groupPriority = (g: Pick<RibbonGroupLayout, 'tab' | 'group'>): numb
 
 /**
  * Every layout of a tab from the widest to the narrowest, one group stepping
- * down at a time (D-36): first every group to small buttons, then to icons,
- * then to menus; within a round the lowest priority goes first, and of equal
+ * down at a time (D-36): first every Wide group back to its design (D-90), then
+ * every group to small buttons, then to icons, then to menus; within a round the lowest priority goes first, and of equal
  * ones the rightmost. Each layout lists one step per group. Pure.
  */
 export function reductionPlans(
@@ -165,9 +186,9 @@ export function reductionPlans(
   const order = groups
     .map((g, i) => ({ g, i }))
     .sort((a, b) => a.g.priority - b.g.priority || b.i - a.i);
-  let current: GroupStep[] = groups.map(() => STEP_FULL);
+  let current: GroupStep[] = groups.map((g) => g.steps[0] ?? STEP_FULL);
   const plans: GroupStep[][] = [current];
-  for (const round of [STEP_SMALL, STEP_ICONS, STEP_MENU] as const) {
+  for (const round of [STEP_FULL, STEP_SMALL, STEP_ICONS, STEP_MENU] as const) {
     for (const { g, i } of order) {
       // The furthest step this round allows that the group has.
       const to = g.steps.filter((s) => s <= round).at(-1) ?? STEP_FULL;
@@ -222,15 +243,20 @@ export function relaxPlan(
   const order = groups
     .map((g, i) => ({ g, i }))
     .sort((a, b) => b.g.priority - a.g.priority || a.i - b.i);
-  for (const { g, i } of order) {
-    const now = out[i] ?? STEP_FULL;
-    for (const s of g.steps) {
-      if (s >= now) break;
-      const next = total - width(i, now) + width(i, s);
-      if (next <= available) {
-        out[i] = s;
-        total = next;
-        break;
+  // Every group back to its design first; only then the Wide steps (D-90), so a
+  // wide group never costs another group its design.
+  for (const floor of [STEP_FULL, STEP_WIDE] as const) {
+    for (const { g, i } of order) {
+      const now = out[i] ?? STEP_FULL;
+      for (const s of g.steps) {
+        if (s < floor) continue;
+        if (s >= now) break;
+        const next = total - width(i, now) + width(i, s);
+        if (next <= available) {
+          out[i] = s;
+          total = next;
+          break;
+        }
       }
     }
   }
