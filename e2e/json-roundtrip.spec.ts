@@ -138,7 +138,8 @@ async function roundTrip(page: Page, original: Uint8Array) {
   for (const a of before.values()) {
     const d = diffAnnot(a, after.get(a.nm));
     if (d === 'missing') lost.push(`${a.subtype} ${a.nm}: missing`);
-    else for (const x of d) lost.push(`${a.subtype} ${a.nm} ${x.key}`);
+    // Markup layers (/OC, M15-05) are not in JSON v2; JSON v3 brings them back (M15-15).
+    else for (const x of d) if (x.key !== '/OC') lost.push(`${a.subtype} ${a.nm} ${x.key}`);
   }
   const pixels: number[] = [];
   if (hasPdftoppm()) {
