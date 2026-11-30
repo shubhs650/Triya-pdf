@@ -106,7 +106,7 @@ export interface WorkApi {
    */
   setLive: MethodSpec<{ docId: string; live: ArrayBuffer | null }, null>;
   /**
-   * Extract Pages / Merge Files (M4-11): a new, unencrypted document from pages
+   * Extract Pages (M4-11; Combine Files has its own method, M15-09): a new, unencrypted document from pages
    * of open documents (their Work copies, unsaved changes included) and of
    * picked files, in order; `outline`: one bookmark per part (merge). Refused
    * for an encrypted source without full access (M4-Q2).

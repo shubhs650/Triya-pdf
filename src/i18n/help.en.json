@@ -215,7 +215,7 @@
           ]
         },
         {
-          "tip": "The Tools and View groups show icons only. Point at an icon, or move to it with <kbd>Tab</kbd>, to see its name and shortcut. On a narrow window, groups first lose their labels and then fold into menus."
+          "tip": "The ribbon fits the window. On a wide screen, every group shows its commands with their names and the main ones as large buttons. On a narrower window, groups first lose their large buttons, then their names (on a laptop screen the View group shows icons only), and then fold into menus. Point at an icon, or move to it with <kbd>Tab</kbd>, to see its name and shortcut."
         }
       ]
     },

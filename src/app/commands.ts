@@ -204,6 +204,20 @@ export const GROUP_PRIORITY: Readonly<Record<string, number>> = {
   'home.zoom': 2,
 };
 
+/**
+ * The Wide step (D-90, ADR-037): with room to spare, a group shows every command with
+ * its name (icon-only tools get their labels) and these commands as large buttons. Same
+ * commands at every width; only how they are drawn changes. Groups not listed only get
+ * their names back.
+ */
+export const WIDE_LARGE: Readonly<Record<string, readonly string[]>> = {
+  'home.tools': ['home.hand', 'home.select'],
+  'home.comment': ['comment.highlight', 'comment.stickyNote', 'comment.textBox'],
+  'home.measure': ['measure.lastTool'],
+  'home.protect': ['protect.signDocument'],
+  'comment.measure': ['measure.lastTool'],
+};
+
 export const COMMANDS: readonly CommandDef[] = [
   {
     id: 'qat.open',
