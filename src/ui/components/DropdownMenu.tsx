@@ -49,6 +49,8 @@ export interface DropdownMenuProps {
   onOpenChange?: (open: boolean) => void;
   /** Where focus goes when the menu closes (default: back to the trigger). */
   onCloseAutoFocus?: (e: Event) => void;
+  /** The menu opens from a control inside a dialog, so it stacks above the dialog. */
+  inDialog?: boolean;
 }
 
 /** Keyboard: Enter/Space/ArrowDown open it, arrows move, Right opens a submenu, Esc closes (Radix). */
@@ -59,6 +61,7 @@ export function DropdownMenu({
   open,
   onOpenChange,
   onCloseAutoFocus,
+  inDialog = false,
 }: DropdownMenuProps) {
   return (
     <Menu.Root
@@ -68,7 +71,7 @@ export function DropdownMenu({
       <Menu.Trigger asChild>{trigger}</Menu.Trigger>
       <Menu.Portal>
         <Menu.Content
-          className="ui-menu"
+          className={inDialog ? 'ui-menu ui-menu-in-dialog' : 'ui-menu'}
           align={align}
           sideOffset={4}
           collisionPadding={8}

@@ -23,13 +23,26 @@ export interface FontPickerProps {
   onChange: (id: string) => void;
   disabled?: boolean;
   id?: string;
+  /**
+   * Only the library's fonts, shipped with the app and embedded (page marks,
+   * M15-12): the standard PDF fonts, which a viewer draws with its own, are left out.
+   */
+  libraryOnly?: boolean;
 }
 
 const PAGE = 8;
 const TYPEAHEAD_MS = 700;
 const ACTIVE_OPTION = '[data-active]';
 
-export function FontPicker({ labelId, label, value, onChange, disabled, id }: FontPickerProps) {
+export function FontPicker({
+  labelId,
+  label,
+  value,
+  onChange,
+  disabled,
+  id,
+  libraryOnly = false,
+}: FontPickerProps) {
   const { t } = useTranslation();
   const own = useId();
   const buttonId = id ?? own;
@@ -37,7 +50,7 @@ export function FontPicker({ labelId, label, value, onChange, disabled, id }: Fo
   const valueId = `${buttonId}-value`;
   const recent = useRecentFonts();
   const [open, setOpen] = useState(false);
-  const sections = useMemo(() => fontSections(recent), [recent]);
+  const sections = useMemo(() => fontSections(recent, libraryOnly), [recent, libraryOnly]);
   const flat = useMemo(
     () => sections.flatMap((s) => s.options.map((o) => ({ section: s.id, option: o }))),
     [sections],

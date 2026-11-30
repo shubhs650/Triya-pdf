@@ -67,6 +67,9 @@ import { DocumentBorderPrint20Regular, DocumentBorderPrint32Regular } from '@flu
 import { DocumentBulletList20Regular, DocumentBulletList24Regular } from '@fluentui/react-icons/svg/document-bullet-list';
 import { DocumentDismiss20Regular, DocumentDismiss24Regular } from '@fluentui/react-icons/svg/document-dismiss';
 import { DocumentEdit20Regular, DocumentEdit24Regular } from '@fluentui/react-icons/svg/document-edit';
+import { DocumentFooter20Regular } from '@fluentui/react-icons/svg/document-footer';
+import { DocumentHeaderDismiss20Regular } from '@fluentui/react-icons/svg/document-header-dismiss';
+import { DocumentHeaderFooter20Regular, DocumentHeaderFooter32Regular } from '@fluentui/react-icons/svg/document-header-footer';
 import { DocumentLandscapeSplit20Regular, DocumentLandscapeSplit24Regular } from '@fluentui/react-icons/svg/document-landscape-split';
 import { DocumentMultiple20Regular, DocumentMultiple24Regular } from '@fluentui/react-icons/svg/document-multiple';
 import { DocumentOnePage20Filled, DocumentOnePage20Regular } from '@fluentui/react-icons/svg/document-one-page';
@@ -164,6 +167,7 @@ import { TaskListSquareLtr20Regular } from '@fluentui/react-icons/svg/task-list-
 import { TextAdd20Filled, TextAdd20Regular } from '@fluentui/react-icons/svg/text-add';
 import { TextBulletListSquare20Filled, TextBulletListSquare20Regular, TextBulletListSquare32Filled, TextBulletListSquare32Regular } from '@fluentui/react-icons/svg/text-bullet-list-square';
 import { TextDensity20Filled, TextDensity20Regular } from '@fluentui/react-icons/svg/text-density';
+import { TextDirectionRotate315Right20Regular } from '@fluentui/react-icons/svg/text-direction-rotate-315-right';
 import { TextEditStyle20Filled, TextEditStyle20Regular } from '@fluentui/react-icons/svg/text-edit-style';
 import { TextField20Filled, TextField20Regular, TextField24Filled, TextField24Regular } from '@fluentui/react-icons/svg/text-field';
 import { TextIndentDecrease20Regular } from '@fluentui/react-icons/svg/text-indent-decrease';
@@ -326,6 +330,12 @@ export const FLUENT_GLYPHS: Record<string, FluentGlyphs> = {
   'organize.crop': { regular: { small: Crop20Regular, large: Crop32Regular, largeNative: 32 } },
   'organize.cropTool': { regular: { small: CropInterim20Regular, large: CropInterim24Regular, largeNative: 24 }, filled: { small: CropInterim20Filled, large: CropInterim24Filled, largeNative: 24 } },
   'organize.sheetNames': { regular: { small: DocumentPageNumber20Regular, large: DocumentPageNumber24Regular, largeNative: 24 } },
+  'organize.pageMarks': { regular: { small: DocumentHeaderFooter20Regular, large: DocumentHeaderFooter32Regular, largeNative: 32 } },
+  'organize.headerFooter': { regular: { small: DocumentHeaderFooter20Regular } },
+  'organize.pageNumbers': { regular: { small: DocumentFooter20Regular } },
+  'organize.watermark': { regular: { small: TextDirectionRotate315Right20Regular } },
+  'organize.updatePageMarks': { regular: { small: ArrowSync20Regular } },
+  'organize.removePageMarks': { regular: { small: DocumentHeaderDismiss20Regular } },
   'convert.text': { regular: { small: DocumentText20Regular, large: DocumentText32Regular, largeNative: 32 } },
   'convert.markdown': { regular: { small: Markdown20Regular, large: Markdown28Regular, largeNative: 28 } },
   'convert.html': { regular: { small: WebAsset20Regular, large: WebAsset24Regular, largeNative: 24 } },

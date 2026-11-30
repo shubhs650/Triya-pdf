@@ -113,6 +113,12 @@ function fakeSpawn(world: FakeWorld) {
       readSheetBoxes: () => {
         throw new Error('not used');
       },
+      readPageMarks: () => {
+        throw new Error('not used');
+      },
+      writePageMarks: () => {
+        throw new Error('not used');
+      },
       snapGeometry: () => {
         throw new Error('not used');
       },
