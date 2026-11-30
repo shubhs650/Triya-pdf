@@ -13,6 +13,7 @@ import type { TemplateShot } from '../../../workers/work/crsTemplate/job';
 import { crsTypeId, TYPE_KEYS } from '../../annotate/annotationTypes';
 import { commentsOf } from '../../annotate/comments/commentsModel';
 import { commentsStore, objectsOf, viewOf } from '../../annotate/comments/commentsStore';
+import { markupLayerInfo } from '../../layers/markupLayerStore';
 import { annotationState } from '../../annotate/selection';
 import { editsSettled } from '../../save/pendingEdits';
 import { profileStore } from '../../settings/profile/profileStore';
@@ -51,6 +52,8 @@ function rowsOf(
     filter: o.scope === 'filtered' ? viewOf(commentsStore.getState(), docId).filter : null,
     ignoreHighlights: o.ignoreHighlights,
     measurements: o.measurements === true,
+    layers: markupLayerInfo(docId),
+    visibleOnly: o.visibleOnly === true,
     typeLabel: (a) => t(TYPE_KEYS[crsTypeId(a)]),
     date: (x) => format.date(x),
     discipline: (author) => (author === profile?.name ? profile.discipline : ''),

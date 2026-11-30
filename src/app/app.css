@@ -4517,6 +4517,27 @@ textarea.form-field {
   background: var(--color-hover);
 }
 
+/* On a hidden layer (M15-07, D-81): listed, dimmed. Muted text keeps its contrast (axe);
+   the icon and the colour bar fade. */
+.comment-option.is-on-hidden-layer > .comment-row {
+  border-inline-start-style: dashed;
+  background: var(--color-surface-sunken);
+  color: var(--color-text-muted);
+}
+
+.comment-option.is-on-hidden-layer .comment-card-icon {
+  opacity: 0.5;
+}
+
+.comment-option.is-on-hidden-layer .comment-card-text,
+.comment-option.is-on-hidden-layer .comment-reply-text {
+  font-style: italic;
+}
+
+.comment-option.is-on-hidden-layer .comment-card-type {
+  font-weight: var(--font-weight-regular);
+}
+
 .comment-option.is-selected > .comment-row {
   border-color: var(--color-accent);
   border-inline-start-color: var(--card-color);
@@ -10727,6 +10748,31 @@ circle.measure-hit-fill {
 }
 
 .mpane-attached-text {
+  flex: 1;
+  min-width: 0;
+  margin: var(--space-0);
+  overflow-wrap: anywhere;
+}
+
+/* Measurements on hidden layers left out, with Show them (M15-07, D-81). */
+.mpane-hidden {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--density-pad-y) var(--density-pad-x) var(--space-0);
+  padding: var(--space-1) var(--space-2);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-m);
+  background: var(--color-surface);
+  font-size: var(--font-size-s);
+}
+
+.measure-export-dialog .mpane-hidden {
+  margin: var(--space-0);
+}
+
+.mpane-hidden-text {
   flex: 1;
   min-width: 0;
   margin: var(--space-0);

@@ -15,6 +15,7 @@ import {
 } from '../../storage/fileAccess';
 import { annotationTypeKey } from '../annotate/annotationTypes';
 import { objectsOf, viewOf, commentsStore } from '../annotate/comments/commentsStore';
+import { markupLayerInfo } from '../layers/markupLayerStore';
 import { STATUS_KEYS } from '../annotate/comments/statusLabels';
 import { annotationState } from '../annotate/selection';
 import { editsSettled } from '../save/pendingEdits';
@@ -42,6 +43,8 @@ export interface CrsOptions {
   format: 'xlsx' | 'csv';
   /** "Include measurements" (M14-08, Q34): off by default. */
   measurements: boolean;
+  /** "Only visible layers" (M15-07, D-81): comments on hidden layers left out; off by default. */
+  visibleOnly: boolean;
 }
 
 interface CrsState {
@@ -132,6 +135,7 @@ export async function openCrs(docId: string): Promise<void> {
       snapshots: true,
       format: 'xlsx',
       measurements: false,
+      visibleOnly: false,
     },
   });
 }
@@ -163,6 +167,8 @@ function rowsFor(docId: string, o: CrsOptions) {
     discipline: (author) => (author === profile?.name ? profile.discipline : ''),
     noAuthor: t('annotate.noAuthor'),
     measurements: o.measurements,
+    layers: markupLayerInfo(docId),
+    visibleOnly: o.visibleOnly,
   });
 }
 

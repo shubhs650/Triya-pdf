@@ -28,6 +28,8 @@ export interface TemplateExportOptions {
   format: 'xlsx' | 'csv';
   /** "Include measurements" (M14-08, Q34); absent: off. */
   measurements?: boolean;
+  /** "Only visible layers" (M15-07, D-81); absent: off. */
+  visibleOnly?: boolean;
 }
 
 export const FIELD_KEYS: Record<CrsField, MessageKey> = {
