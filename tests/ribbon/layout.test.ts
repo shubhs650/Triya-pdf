@@ -140,15 +140,15 @@ describe('ribbon layout from the command table (§8, ADR-001 B6, M1-Q2)', () => 
       'organize.rotateCw',
     ])
       expect(all.map((c) => c.id)).not.toContain(id);
-    // Tools and View are icons only at every width (D-36 amendment): no step
-    // brings their labels back, only the narrowest folds them into a menu.
+    // Tools and View are icons only as designed (D-36 amendment); only a wide
+    // window brings their labels back (D-90), and the narrowest folds them into a menu.
     for (const group of ['tools', 'view']) {
       const g = home?.groups.find((x) => x.group === group);
       expect(
         g?.commands.every((c) => c.compact === true),
         group,
       ).toBe(true);
-      expect(groupSteps(g?.commands ?? []), group).toEqual([0, 3]);
+      expect(groupSteps(g?.commands ?? []), group).toEqual([-1, 0, 3]);
     }
     // The other groups keep their labels (the comment tools are split buttons).
     for (const group of ['zoom', 'comment', 'measure', 'protect'])
@@ -322,9 +322,52 @@ describe('adaptive steps (D-36)', () => {
   it('skips steps that change nothing', () => {
     expect(groupSteps(group('tools'))).toEqual([0, 1, 2, 3]);
     expect(groupSteps(group('textMarkup'))).toEqual([0, 2, 3]); // no large buttons
-    expect(groupSteps(group('drawing'))).toEqual([0, 3]); // already icons only
+    expect(groupSteps(group('drawing'))).toEqual([-1, 0, 3]); // icons only, named when wide
     // Sticky Note and Attach File (M6-10): two buttons, so it can fold into a menu.
     expect(groupSteps(group('note'))).toEqual([0, 1, 2, 3]);
+  });
+
+  it('Wide (D-90): names on icon-only tools and the listed commands large; same commands', () => {
+    const home = ribbonLayout().tabs.find((t) => t.tab === 'home');
+    const of = (name: string) => home?.groups.find((g) => g.group === name)?.commands ?? [];
+    const wide = (name: string) =>
+      commandsAtStep(of(name), -1)?.map((c) => [c.id, c.size, c.compact ?? false]);
+    expect(wide('tools')).toEqual([
+      ['home.hand', 'large', false],
+      ['home.select', 'large', false],
+      ['home.snapshot', 'small', false],
+      ['home.find', 'small', false],
+      ['home.advancedSearch', 'small', false],
+    ]);
+    expect(commandsAtStep(of('view'), -1)?.every((c) => c.size === 'small' && !c.compact)).toBe(
+      true,
+    );
+    expect(
+      wide('comment')
+        ?.filter((c) => c[1] === 'large')
+        .map((c) => c[0]),
+    ).toEqual(['comment.highlight', 'comment.stickyNote', 'comment.textBox']);
+    // Zoom gains nothing, so it has no Wide step; already large tabs neither.
+    expect(groupSteps(of('zoom'))[0]).toBe(0);
+    const organize = ribbonLayout().tabs.find((t) => t.tab === 'organize');
+    for (const g of organize?.groups ?? []) expect(groupSteps(g.commands)[0]).toBe(0);
+  });
+
+  it('Wide goes first and comes back last: every group keeps its design before any is wide', () => {
+    const groups = [
+      { steps: [-1, 0, 3] as GroupStep[], priority: 4 }, // a wide group
+      { steps: [0, 1, 2, 3] as GroupStep[], priority: 0 },
+    ];
+    expect(reductionPlans(groups).slice(0, 3)).toEqual([
+      [-1, 0],
+      [0, 0], // round 0: Wide back to the design before anything else steps down
+      [0, 1],
+    ]);
+    const w: Record<string, number> = { '0.-1': 300, '0.0': 100, '1.0': 200, '1.1': 150 };
+    const of = (g: number, s: GroupStep) => w[`${String(g)}.${String(s)}`];
+    // Room for one: the design of group 1 wins over Wide for group 0, despite its priority.
+    expect(relaxPlan([0, 1], groups, of, 300)).toEqual([0, 0]);
+    expect(relaxPlan([0, 1], groups, of, 500)).toEqual([-1, 0]);
   });
 
   it('steps down one group at a time: a round per step, low priority and then the right first', () => {
