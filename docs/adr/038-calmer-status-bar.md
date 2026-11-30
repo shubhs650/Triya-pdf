@@ -4,7 +4,7 @@
   bar, add mouse preset toggle"; the two follow-up choices were his answers there).
 - **Date:** 2026-11-30
 - **Deciders:** owner (Shubham) / agent
-- **Adds:** D-91. **Amends:** D-70 (labelled status toggles), D-75 (the status bar toggle for
+- **Adds:** D-91 (Rev 0.29). **Amends:** D-70 (labelled status toggles), D-75 (the status bar toggle for
   same-size count numbers), D-85 and D-89 (mouse presets live in Settings and Tell Me, nothing on
   the status bar), §5 of ARCHITECTURE.md.
 

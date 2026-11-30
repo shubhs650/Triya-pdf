@@ -340,6 +340,7 @@ describe('adaptive steps (D-36)', () => {
       ['home.snapshot', 'small', false],
       ['home.find', 'small', false],
       ['home.advancedSearch', 'small', false],
+      ['view.cadMouse', 'small', false],
     ]);
     expect(commandsAtStep(of('view'), -1)?.every((c) => c.size === 'small' && !c.compact)).toBe(
       true,
