@@ -13,6 +13,7 @@ import { AppearanceSection } from '../../features/settings/AppearanceSection';
 import { LocalData } from '../../features/settings/LocalData';
 import { StartupSection } from '../../features/settings/StartupSection';
 import { MeasureSection } from '../../features/settings/MeasureSection';
+import { MouseSection } from '../../features/settings/MouseSection';
 import { CrsTemplatesSection } from '../../features/settings/CrsTemplatesSection';
 import { ProfileSection } from '../../features/settings/profile/ProfileSection';
 import { About } from '../about/About';
@@ -177,6 +178,7 @@ export function Backstage({ open, section: initial, onOpenChange }: BackstagePro
                 <div className="settings-sections">
                   <AppearanceSection />
                   <StartupSection />
+                  <MouseSection />
                   <MeasureSection />
                   <CrsTemplatesSection />
                   <ProfileSection />

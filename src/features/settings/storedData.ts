@@ -14,6 +14,7 @@ import { MEASURE_EXPORT_STORAGE_KEY } from '../measure/export/exportSettings';
 import { QUANTITY_STORAGE_KEY } from '../measure/quantitySettings';
 import { COUNT_GROUPS_STORAGE_KEY, COUNT_NUMBERS_STORAGE_KEY } from '../measure/countKeys';
 import { THIN_LINES_STORAGE_KEY } from '../view/thinLines';
+import { MOUSE_STORAGE_KEY } from '../view/mouseSettings';
 import { COMPARE_TIPS_STORAGE_KEY } from '../compare/tips/tipsKey';
 import { DB_NAME } from '../../storage/idb';
 import { RECOVERY_DIR } from '../../storage/recoveryTypes';
@@ -200,6 +201,14 @@ export const LOCAL_DATA: readonly LocalDataItem[] = [
     location: LOUPE_STORAGE_KEY,
     store: LOUPE_STORAGE_KEY,
     what: msg('privacy.data.measureLoupe'),
+    cleared: true,
+  },
+  {
+    // The mouse preset and its settings, Return to Select, the CAD tip shown (M15-08, D-85).
+    kind: 'localStorage',
+    location: MOUSE_STORAGE_KEY,
+    store: MOUSE_STORAGE_KEY,
+    what: msg('privacy.data.mouse'),
     cleared: true,
   },
   {

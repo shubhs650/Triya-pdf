@@ -18,6 +18,7 @@ import { resetPresets } from '../compare/presets/presetStore';
 import { resetHideHighlights } from '../compare/closeout/closeOutStore';
 import { resetCompareTips } from '../compare/tips/tipsStore';
 import { resetLoupeSettings } from '../measure/loupeSettings';
+import { resetMouseSettings } from '../view/mouseSettings';
 import { resetCurveMethods } from '../measure/curveMethod';
 import { resetExportSettings } from '../measure/export/exportSettings';
 import { resetQuantities } from '../measure/quantitySettings';
@@ -68,6 +69,8 @@ export const appClearDeps: ClearDeps = {
     resetCompareTips();
     // The Measure loupe and automatic snapping back to their defaults (M13-02).
     resetLoupeSettings();
+    // The mouse preset, Return to Select and the CAD tip, back to their defaults (M15-08).
+    resetMouseSettings();
     // How Radius and Diameter are picked, back to centre and edge (M14-05).
     resetCurveMethods();
     // The next Volume's depth and the area and volume units, back to their defaults (M14-06).

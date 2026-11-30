@@ -226,6 +226,12 @@ export const test = base.extend<{ guard: Guard }, { appServer: string; pdfs: Pdf
         if (!sessionStorage.getItem('e2e.compareTips'))
           localStorage.setItem('pdftools.compareTipsSeen', '1');
       });
+      // The CAD mouse tip (M15-08) likewise: taken as seen on a fresh device, so it covers
+      // no click on a large sheet; `showCadTip` (below) lets a test see it.
+      await page.addInitScript(() => {
+        if (!sessionStorage.getItem('e2e.cadTip') && !localStorage.getItem('pdftools.mouse'))
+          localStorage.setItem('pdftools.mouse', JSON.stringify({ cadTipSeen: true }));
+      });
 
       await use(guard);
 
@@ -236,3 +242,16 @@ export const test = base.extend<{ guard: Guard }, { appServer: string; pdfs: Pdf
 });
 
 export { expect };
+
+/**
+ * Lets this test see the CAD mouse tip (M15-08): the device starts with no mouse
+ * settings (the guard fixture marks the tip seen otherwise). Call before
+ * `page.goto`; a reload keeps what the app recorded.
+ */
+export async function showCadTip(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    if (sessionStorage.getItem('e2e.cadTip')) return;
+    sessionStorage.setItem('e2e.cadTip', '1');
+    localStorage.removeItem('pdftools.mouse');
+  });
+}

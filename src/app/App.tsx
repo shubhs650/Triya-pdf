@@ -88,6 +88,8 @@ import { ExportDialog } from '../features/extract/ExportDialog';
 import { ScaleIndicator } from '../features/measure/ScaleIndicator';
 import { GrowthPrompt, SaveOptimizedDialog } from '../features/save/SaveDialogs';
 import { SaveErrorDialog, SaveStatus } from '../features/save/SaveStatus';
+import { registerMouseCommands } from '../features/view/mouseCommands';
+import { CadTip } from '../features/view/CadTip';
 import { registerViewCommands } from '../features/view/commands';
 import {
   PageNav,
@@ -161,6 +163,8 @@ export function App() {
     };
   }, []);
   useEffect(() => registerViewCommands(), []);
+  // Mouse presets, Previous Tool, off-page markups (M15-08, D-85).
+  useEffect(() => registerMouseCommands(), []);
   useEffect(() => registerSaveCommands(), []);
   useEffect(() => registerProtectCommands(), []);
   useEffect(() => registerFormCommands(), []);
@@ -311,6 +315,7 @@ export function App() {
         <FileDialogs />
         <UpdateWaitDialog />
         <WhatsNewBanner />
+        <CadTip />
         <DropZone />
         {CrashProbe ? (
           <Suspense fallback={null}>
