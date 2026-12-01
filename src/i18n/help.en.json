@@ -248,7 +248,7 @@
         },
         {
           "list": [
-            "Scroll, or hold <kbd>Space</kbd> or the middle mouse button (or press <kbd>{{hand}}</kbd> for the Hand tool) and drag the page.",
+            "Scroll, or hold the middle mouse button and move away to keep scrolling. Hold <kbd>Space</kbd> (or press <kbd>{{hand}}</kbd> for the Hand tool) and drag the page.",
             "Type a page number or a [sheet number](#sheet-names) in the status bar, or use the first, previous, next and last page buttons.",
             "<b>View</b> › <b>Single Page</b>, <b>Continuous</b>, <b>Facing</b> and <b>Continuous Facing</b> set how pages are laid out."
           ]
@@ -2492,15 +2492,15 @@
     },
     "mouse-and-tools": {
       "title": "The mouse and tools",
-      "summary": "Choose what the mouse wheel does, pan with the middle button or Space, go back with the mouse's back button, and switch tools faster.",
+      "summary": "Choose what the mouse wheel does, scroll or pan with the middle button, pan with Space, go back with the mouse's back button, and switch tools faster.",
       "body": [
         {
           "h": "Document or CAD mouse"
         },
         {
           "list": [
-            "<b>Document</b> (the default): the wheel scrolls the pages, and <kbd>{{mod}}</kbd>+wheel zooms at the pointer.",
-            "<b>CAD</b>: the wheel zooms at the pointer, as in a drawing program, and a double-click of the wheel fits the page. <kbd>Shift</kbd>+wheel scrolls."
+            "<b>Document</b> (the default): the wheel scrolls the pages, and <kbd>{{mod}}</kbd>+wheel zooms at the pointer. Hold the middle button (the wheel) and move away from where you pressed: the view keeps scrolling that way, faster the further you move, until you let go.",
+            "<b>CAD</b>: the wheel zooms at the pointer, as in a drawing program, and a middle-button drag pans. <kbd>Shift</kbd>+wheel scrolls."
           ]
         },
         {
@@ -2511,14 +2511,14 @@
           "alt": "Settings, Mouse and tools: the Document and CAD presets, the wheel, the middle button, the zoom speed and Return to Select after each markup"
         },
         {
-          "p": "<b>File</b> › <b>Settings</b> › <b>Mouse and tools</b> has the presets and, under them, each setting on its own: what the wheel does, the middle button (drag to pan, and double-click to fit the page) and the zoom speed. Settings that match neither preset show as <b>Custom</b>. They are kept on this device for every document."
+          "p": "<b>File</b> › <b>Settings</b> › <b>Mouse and tools</b> has the presets and, under them, each setting on its own: what the wheel does, the middle button (drag to pan, drag to pan with double-click to fit the page, or drag to scroll with double-click to fit the page) and the zoom speed. Settings that match neither preset show as <b>Custom</b>. They are kept on this device for every document."
         },
         {
           "h": "With either preset"
         },
         {
           "list": [
-            "Hold the middle button (the wheel) and drag to pan, or hold <kbd>Space</kbd> and drag.",
+            "Double-click the middle button (the wheel) to fit the page. Hold <kbd>Space</kbd> and drag to pan.",
             "The mouse's back and forward buttons go to the [previous and next view](#view-history), anywhere in the window.",
             "On a trackpad, a pinch zooms."
           ]

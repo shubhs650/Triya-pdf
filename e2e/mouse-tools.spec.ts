@@ -11,6 +11,8 @@ import { expect, showCadTip, test } from './support/fixtures.ts';
 // Previous Tool (W and the page menu), Return to Select after each markup, and
 // markups outside the page (the Comments pane's flag and Bring Off-Page Markups
 // Back in one undo step); axe light and dark; screenshots.
+// D-92 (2026-12-01): Document's middle button holds to scroll (autoscroll) and a
+// double-click fits the page.
 
 interface View {
   page: number;
@@ -25,6 +27,7 @@ interface Obj {
 }
 
 const SHOTS = '/mnt/project-files/M15-08';
+const AUTO_SHOTS = '/mnt/project-files/mouse-autoscroll';
 const OFFPAGE = 'Synthetic PDF Corpus/layers/04_offpage_markups_and_links.pdf';
 const MOUSE_KEY = 'pdftools.mouse';
 
@@ -35,13 +38,13 @@ const viewport = (page: Page) => page.getByTestId('document-view');
 const tip = (page: Page) => page.getByTestId('cad-tip');
 const menu = (page: Page) => page.getByRole('menu');
 
-async function shot(page: Page, name: string) {
+async function shot(page: Page, name: string, dir = SHOTS) {
   await page.waitForTimeout(400);
   try {
-    mkdirSync(SHOTS, { recursive: true });
-    await page.screenshot({ path: `${SHOTS}/${name}.png` });
+    mkdirSync(dir, { recursive: true });
+    await page.screenshot({ path: `${dir}/${name}.png` });
   } catch {
-    await page.screenshot({ path: `test-results/M15-08/${name}.png` });
+    await page.screenshot({ path: `test-results/${dir.split('/').pop() ?? ''}/${name}.png` });
   }
 }
 
@@ -115,7 +118,7 @@ async function centre(page: Page) {
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 }
 
-test('Document is the default: the wheel scrolls and Ctrl+wheel zooms; Space and the middle button pan', async ({
+test('Document is the default: the wheel scrolls and Ctrl+wheel zooms; Space pans; the middle button holds to scroll', async ({
   page,
 }) => {
   await open(page, 'plain.pdf', Buffer.from(simplePdf(6)));
@@ -146,13 +149,44 @@ test('Document is the default: the wheel scrolls and Ctrl+wheel zooms; Space and
   await expect.poll(() => scrollTop(page)).toBeGreaterThan(t1 + 100);
   expect((await appState(page)).tool).toBe('square');
 
-  // A middle-button drag pans.
+  // The middle button held and moved down scrolls down until it is let go (D-92),
+  // with the press point marked; a measurement or markup in progress is untouched.
   const t2 = await scrollTop(page);
   await page.mouse.move(c.x, c.y);
   await page.mouse.down({ button: 'middle' });
-  await page.mouse.move(c.x, c.y - 120, { steps: 6 });
+  await page.mouse.move(c.x + 10, c.y + 90, { steps: 6 });
+  await expect(page.getByTestId('autoscroll-marker')).toBeVisible();
+  await expect.poll(() => scrollTop(page)).toBeGreaterThan(t2 + 200);
+  await shot(page, '02-scrolling-down-light', AUTO_SHOTS);
   await page.mouse.up({ button: 'middle' });
-  await expect.poll(() => scrollTop(page)).toBeGreaterThan(t2 + 80);
+  await expect(page.getByTestId('autoscroll-marker')).toHaveCount(0);
+  const stopped = await scrollTop(page);
+  await page.waitForTimeout(300);
+  expect(await scrollTop(page)).toBe(stopped);
+  expect((await appState(page)).tool).toBe('square');
+
+  // A double-click of the wheel fits the page.
+  await page.mouse.click(c.x, c.y, { button: 'middle', clickCount: 1 });
+  await page.mouse.click(c.x, c.y, { button: 'middle', clickCount: 2 });
+  await expect.poll(async () => (await viewState(page)).zoom).toBe('fitPage');
+  // On Linux a middle click pastes the selection: not here.
+  await expect(page.getByText('Nothing to paste', { exact: false })).toHaveCount(0);
+
+  // Settings: the third Middle button choice is Document's.
+  const section = await openSettings(page);
+  await expect(
+    section
+      .getByRole('group', { name: 'Middle button' })
+      .getByRole('radio', { name: 'Drag to scroll, double-click to fit the page' }),
+  ).toBeChecked();
+  await section.evaluate((el) => {
+    el.scrollIntoView({ block: 'start' });
+  });
+  await shot(page, '01-settings-light', AUTO_SHOTS);
+  await page.evaluate(() => {
+    document.documentElement.setAttribute('data-theme', 'dark');
+  });
+  await shot(page, '03-settings-dark', AUTO_SHOTS);
 });
 
 test('Settings › Mouse and tools: the CAD preset zooms with the wheel and fits the page on a wheel double-click; Custom; kept on the device', async ({
@@ -221,7 +255,15 @@ test('Settings › Mouse and tools: the CAD preset zooms with the wheel and fits
   expect((await viewState(page)).scale).toBeCloseTo(zoomed, 3);
   expect(top).toBeGreaterThanOrEqual(0);
 
-  // A double-click of the wheel fits the page; a single middle drag still pans.
+  // A middle drag pans (dragging up moves the pages up).
+  const t3 = await scrollTop(page);
+  await page.mouse.move(c.x, c.y);
+  await page.mouse.down({ button: 'middle' });
+  await page.mouse.move(c.x, c.y - 120, { steps: 6 });
+  await page.mouse.up({ button: 'middle' });
+  await expect.poll(() => scrollTop(page)).toBeGreaterThan(t3 + 80);
+
+  // A double-click of the wheel fits the page.
   await page.mouse.click(c.x, c.y, { button: 'middle', clickCount: 1 });
   await page.mouse.click(c.x, c.y, { button: 'middle', clickCount: 2 });
   await expect.poll(async () => (await viewState(page)).zoom).toBe('fitPage');

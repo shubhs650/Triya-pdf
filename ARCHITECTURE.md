@@ -1,7 +1,7 @@
-# Triya PDF — Architecture & Product Specification (Rev 0.30)
+# Triya PDF — Architecture & Product Specification (Rev 0.31)
 
 **App:** Triya PDF (formerly PDFTools, D-41) · **URL:** `app.triyapdf.com` and `triya-pdf.openengtools.com` (D-28) · **Platform:** Open Engineering Tools (OET)
-**Status:** Approved for implementation · **Last updated:** 30-Nov-2026 (Rev 0.30)
+**Status:** Approved for implementation · **Last updated:** 01-Dec-2026 (Rev 0.31)
 **Companion file:** `CLAUDE.md` (standing rules for the coding agent — read it first)
 
 > This document is the single source of truth. Where code and this document disagree, this document wins until it is deliberately amended. Decisions are numbered (D-xx) so commits, issues and ADRs can reference them.
@@ -31,6 +31,8 @@
 > **Rev 0.29 amendment** — [ADR-038](docs/adr/038-calmer-status-bar.md) (owner, 2026-11-30): **a calmer status bar** — Same-Size Count Numbers leaves it, the Document / CAD mouse preset joins it (and Home › Tools), Thin Lines and Enable Snapping are icon only, and "✓ Ready offline" shows only for a few seconds after preparing (D-91; amends D-70, D-75, D-85, D-89) (§5).
 
 > **Rev 0.30 amendment** — [ADR-036](docs/adr/036-m15-layers-links-pages.md) Amendment 3 (owner-accepted 2026-11-30): **JSON v3** — the comment JSON also carries each markup's Triya data, original author and layer, and the scales of its pages; import keeps them (layers found by name or made, missing scales added, a page's own scale never changed) in the import's one undo step; v1 and v2 still import (D-88) (§7.1, §7.6).
+
+> **Rev 0.31 amendment** — [ADR-036](docs/adr/036-m15-layers-links-pages.md) Amendment 4 (owner, 2026-12-01): **middle-button drag to scroll** — a third Middle button setting, "Drag to scroll, double-click to fit the page": held, the view scrolls towards the pointer, faster the further it is from the press point, until the button is let go; it is the Document preset's middle button (D-92; amends D-85) (§8).
 
 > **Rev 0.27 amendment** — [ADR-036](docs/adr/036-m15-layers-links-pages.md) (owner, 2026-11-30; plan approved): **M15 — layers, links, page tools and groundwork, folded into 1.2.0** — the drawing's own layers switched as a view, saved as default on request, printed as shown (D-80); markup layers as real optional content groups with auto Markups and Measurements layers, full commands and lock (D-81); Import as layer (D-82); a Links pane, auto-link and new targets (D-83); Combine Files (D-84); Document and CAD mouse presets, Previous tool, off-page markups (D-85); sheet names as page labels and page marks on their own layer (D-86); engineering templates in File › New (D-87); invisible groundwork for later collaboration (D-88); placement, release and acceptance (D-89); supersedes ADR-012 decision 5 (§7.1, §7.8, §7.13, §8, §13, §14).
 
@@ -188,6 +190,7 @@ Tablet/phone UI · Safari parity · PDF text/content editing · form design beyo
 | D-89 | **M15 placement, release and acceptance** (ADR-036): one new rail button and two Organize buttons, settings in Settings and Tell Me, nothing on the status bar (the mouse preset joined it and Home › Tools by D-91); folded into version 1.2.0; spikes S35 and S36 with owner packs first, then one test file hand-checked in Acrobat Reader, a second desktop editor and the Chrome or Edge viewer; self-made layer corpus |
 | D-90 | **Wide ribbon step** (ADR-037): with room to spare a group shows every command with its name and its main commands (`WIDE_LARGE`) as large buttons; same commands at every width; every group keeps its design before any goes Wide; ribbon height unchanged |
 | D-91 | **A calmer status bar** (ADR-038): the mouse preset (Document / CAD) as a word with a mouse icon, a click switches, also in Home › Tools; Thin Lines and Enable Snapping icon only with their names in the tooltip; Same-Size Count Numbers in View only; "✓ Ready offline" for a few seconds after preparing, then hidden text |
+| D-92 | **Middle-button drag to scroll** (ADR-036 Amendment 4): a third Middle button setting, "Drag to scroll, double-click to fit the page"; held, the view scrolls towards the pointer at a speed proportional to its distance from the press point (8 px dead zone, capped), with the press point marked; letting go, Esc or leaving the window stops it; the Document preset's middle button (CAD keeps drag to pan); a middle press never pastes the selection |
 | D-34 | **OCR** (Rev 1 item 1, ADR-020): Tesseract WASM core in its own worker, five languages (English precached, the rest on first use), invisible text layer written by our object layer with a glyphless font, pages with text skipped unless asked; needs the modify permission |
 
 ---

@@ -325,3 +325,27 @@ writes nor moves page labels.
 6. **Not built:** sync, a storage adapter or any online feature (D-88). A second import of markups
    whose `/NM` is already in the document keeps today's behaviour; M15-15 records it and reports
    options before changing it.
+
+## Amendment 4 — Middle-button drag to scroll (2026-12-01)
+
+- **Status:** **Accepted** by the owner on 2026-12-01, after the M15 hand check, as the last
+  change before 1.2.0. Amends D-85; recorded as D-92.
+- **Context:** the owner asked that the middle button can scroll in the direction it is dragged,
+  faster the further it is dragged from the click point, with a double-click fitting the page,
+  and that this be the Document preset's middle button.
+
+**Decisions:**
+
+1. **A third Middle button setting**, "Drag to scroll, double-click to fit the page" (`scroll`),
+   beside "Drag to pan" and "Drag to pan, double-click to fit the page".
+2. **Hold to scroll, release stops** (the owner's choice over a browser-style click-to-toggle,
+   which would clash with the double-click): while the middle button is held, the view scrolls
+   towards the pointer at a speed proportional to its distance from the press point, past an
+   8 px dead zone and up to a cap. Letting go, Esc or leaving the window stops it. The press
+   point shows a small round marker and the cursor shows the direction. It works in every tool;
+   a measurement or markup in progress keeps its points (as D-78's middle-button pan).
+3. **Presets:** Document = wheel scrolls, middle `scroll`; CAD unchanged (wheel zooms, middle
+   pans with double-click to fit). Settings stored with the old Document middle (`pan`) now read
+   as Custom; nothing is migrated (1.2.0 is the first release with mouse settings).
+4. **A middle press never pastes the selection** (Linux's middle-click paste): the view takes
+   the middle button.

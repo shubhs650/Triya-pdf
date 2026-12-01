@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
+  AUTOSCROLL_DEAD_ZONE,
+  AUTOSCROLL_MAX,
   DEFAULT_MOUSE,
+  autoScrollDirection,
+  autoScrollVelocity,
   PRESETS,
   isDoubleClick,
   isDrawingSize,
@@ -62,6 +66,30 @@ describe('mouse presets (M15-08, D-85)', () => {
     expect(
       parseMouseSettings(JSON.stringify({ wheel: 'spin', zoomSpeed: 3, returnToSelect: 'yes' })),
     ).toEqual(DEFAULT_MOUSE);
+  });
+});
+
+describe('middle-button autoscroll (D-92)', () => {
+  it("is the Document preset's middle button (Shubham, 2026-12-01); drag to pan is now Custom", () => {
+    expect(DEFAULT_MOUSE.middle).toBe('scroll');
+    expect(parseMouseSettings(JSON.stringify({ middle: 'pan' })).middle).toBe('pan');
+    expect(presetOf({ ...PRESETS.document, middle: 'pan' })).toBeNull();
+  });
+
+  it('stands still near the press point, then scrolls towards the pointer, faster further away', () => {
+    expect(autoScrollVelocity(3, -4)).toEqual({ x: 0, y: 0 });
+    expect(autoScrollDirection(3, -4)).toBe('none');
+    const near = autoScrollVelocity(0, AUTOSCROLL_DEAD_ZONE + 20);
+    const far = autoScrollVelocity(0, AUTOSCROLL_DEAD_ZONE + 80);
+    expect(near.x).toBeCloseTo(0);
+    expect(near.y).toBeGreaterThan(0);
+    expect(far.y).toBeCloseTo(near.y * 4);
+    const up = autoScrollVelocity(-60, -60);
+    expect(up.x).toBeLessThan(0);
+    expect(up.x).toBeCloseTo(up.y);
+    expect(autoScrollDirection(-60, -60)).toBe('nw');
+    expect(autoScrollDirection(100, 5)).toBe('e');
+    expect(autoScrollVelocity(0, 5000).y).toBe(AUTOSCROLL_MAX);
   });
 });
 
