@@ -25,7 +25,7 @@
         "Sheet names: a sheet number and title for every page, typed, filled by ranges or read from the title blocks (with OCR for scans). They show under the thumbnails and in the page box, where you can type a sheet number to go there.",
         "Page Marks: headers, footers, page numbers and watermarks on their own layer, with page, sheet number, date and file name fields that stay right when pages change.",
         "File › New has templates: square and dot grids, engineering paper, an isometric grid, and a sketch sheet with a title block to fill in.",
-        "The CAD mouse: the wheel zooms at the pointer, and a middle-button drag pans. The mouse's back and forward buttons go to the previous and next view, W goes back to the previous tool, and markups lost outside the page can be brought back.",
+        "Hold the middle button and move away to keep scrolling that way, faster the further you move, and double-click it to fit the page. The CAD mouse: the wheel zooms at the pointer, and a middle-button drag pans. The mouse's back and forward buttons go to the previous and next view, W goes back to the previous tool, and markups lost outside the page can be brought back.",
         "Export Comments to JSON and import it again: measurements come back as measurements, with their scales, layers and original authors.",
         "A calmer status bar: Thin Lines and Enable Snapping are icons with their names on hover, and the Document or CAD mouse is one click away there and in Home › Tools.",
         "On a wide screen the ribbon shows every command with its name, and the main ones large.",

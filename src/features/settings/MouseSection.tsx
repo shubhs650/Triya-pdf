@@ -26,6 +26,7 @@ const WHEEL_NAMES: Readonly<Record<WheelUse, MessageKey>> = {
 const MIDDLE_NAMES: Readonly<Record<MiddleUse, MessageKey>> = {
   pan: msg('settings.mouse.middlePan'),
   panFit: msg('settings.mouse.middlePanFit'),
+  scroll: msg('settings.mouse.middleScroll'),
 };
 const SPEED_NAMES: Readonly<Record<ZoomSpeed, MessageKey>> = {
   slow: msg('settings.mouse.slow'),
@@ -47,6 +48,7 @@ export function MouseSection() {
   const presetName = useId();
   const wheelName = useId();
   const middleName = useId();
+  const middleHint = useId();
   const speedName = useId();
   const customId = useId();
   const bothId = useId();
@@ -103,7 +105,11 @@ export function MouseSection() {
           </label>
         ))}
       </fieldset>
-      <fieldset className="appearance-themes">
+      <fieldset
+        className="appearance-themes"
+        aria-describedby={s.middle === 'scroll' ? middleHint : undefined}
+        data-testid="mouse-middle"
+      >
         <legend>{t('settings.mouse.middle')}</legend>
         {MIDDLE_USES.map((value) => (
           <label key={value} className="scale-radio">
@@ -119,6 +125,11 @@ export function MouseSection() {
             {t(MIDDLE_NAMES[value])}
           </label>
         ))}
+        {s.middle === 'scroll' ? (
+          <p id={middleHint} className="ui-field-hint appearance-hint">
+            {t('settings.mouse.middleScrollHint')}
+          </p>
+        ) : null}
       </fieldset>
       <fieldset className="appearance-themes">
         <legend>{t('settings.mouse.speed')}</legend>

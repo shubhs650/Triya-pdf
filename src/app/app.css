@@ -2396,6 +2396,84 @@ body {
   }
 }
 
+/* Drag to scroll (D-92): the press point's marker, and the pointer's direction as
+   the cursor over the whole view while the middle button is held. */
+.autoscroll-marker {
+  position: fixed;
+  z-index: var(--z-banner);
+  width: 32px;
+  height: 32px;
+  margin: -16px 0 0 -16px;
+  pointer-events: none;
+}
+
+.autoscroll-marker-ring {
+  fill: var(--color-surface);
+  fill-opacity: 0.9;
+  stroke: var(--color-border-strong);
+  stroke-width: 1;
+}
+
+.autoscroll-marker-mark {
+  fill: var(--color-text);
+}
+
+@media (forced-colors: active) {
+  .autoscroll-marker-ring {
+    fill: Canvas;
+    stroke: CanvasText;
+  }
+
+  .autoscroll-marker-mark {
+    fill: CanvasText;
+  }
+}
+
+.document-host[data-autoscroll] .viewport,
+.document-host[data-autoscroll] .viewport * {
+  cursor: all-scroll !important;
+}
+
+.document-host[data-autoscroll='n'] .viewport,
+.document-host[data-autoscroll='n'] .viewport * {
+  cursor: n-resize !important;
+}
+
+.document-host[data-autoscroll='ne'] .viewport,
+.document-host[data-autoscroll='ne'] .viewport * {
+  cursor: ne-resize !important;
+}
+
+.document-host[data-autoscroll='e'] .viewport,
+.document-host[data-autoscroll='e'] .viewport * {
+  cursor: e-resize !important;
+}
+
+.document-host[data-autoscroll='se'] .viewport,
+.document-host[data-autoscroll='se'] .viewport * {
+  cursor: se-resize !important;
+}
+
+.document-host[data-autoscroll='s'] .viewport,
+.document-host[data-autoscroll='s'] .viewport * {
+  cursor: s-resize !important;
+}
+
+.document-host[data-autoscroll='sw'] .viewport,
+.document-host[data-autoscroll='sw'] .viewport * {
+  cursor: sw-resize !important;
+}
+
+.document-host[data-autoscroll='w'] .viewport,
+.document-host[data-autoscroll='w'] .viewport * {
+  cursor: w-resize !important;
+}
+
+.document-host[data-autoscroll='nw'] .viewport,
+.document-host[data-autoscroll='nw'] .viewport * {
+  cursor: nw-resize !important;
+}
+
 /* A file's last view being put in place (D-53): the pages wait, so page 1 does not flash first. */
 .document-host[data-restoring='true'] .page {
   opacity: 0;

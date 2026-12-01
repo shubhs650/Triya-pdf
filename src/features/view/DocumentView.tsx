@@ -12,6 +12,7 @@ import { TilingLayer } from '@embedpdf/plugin-tiling/react';
 import { Viewport } from '@embedpdf/plugin-viewport/react';
 import { ZoomMode, type ZoomCapability, type ZoomDocumentState } from '@embedpdf/plugin-zoom';
 import {
+  useCallback,
   useEffect,
   useMemo,
   useRef,
@@ -57,6 +58,7 @@ import { capability, useHost } from './host';
 import { HAND_MODE, PAGE_GAP, POINTER_MODE, SELECT_COMMENTS_MODE } from './plugins';
 import { PreviewLayer } from './PreviewLayer';
 import { ZoomAreaLayer } from './ZoomAreaLayer';
+import { AutoScrollMarker } from './AutoScrollMarker';
 import { restorePending, useRestoringView } from './lastView';
 import { setViewFocus } from './tileScheduler';
 import {
@@ -70,7 +72,14 @@ import {
   type Span,
 } from './viewModes';
 import { wheelZoom } from './zoom';
-import { isDoubleClick, wheelAction, type Press } from '../../model/mouse';
+import {
+  autoScrollDirection,
+  autoScrollVelocity,
+  isDoubleClick,
+  middleFits,
+  wheelAction,
+  type Press,
+} from '../../model/mouse';
 import { mouseSettingsStore } from './mouseSettings';
 
 /** Wheel page turns in the paged modes: at most one per this interval. */
@@ -319,6 +328,18 @@ export function DocumentView({ documentId, sheet }: { documentId: string; sheet?
   const pan = useRef<{ x: number; y: number; id: number } | null>(null);
   // The last middle-button press, for the wheel's double-click (M15-08).
   const middlePress = useRef<Press | null>(null);
+  // A held middle-button autoscroll (D-92): the press point (in the window, for
+  // the marker), the pointer now, and the running animation frame.
+  const [autoAnchor, setAutoAnchor] = useState<{ x: number; y: number } | null>(null);
+  const auto = useRef<{
+    id: number;
+    ax: number;
+    ay: number;
+    x: number;
+    y: number;
+    t: number;
+    raf: number;
+  } | null>(null);
   // The file's last view (D-53) is put in place once its pages are laid out
   // (in its own tab: a comparison window keeps its own place, S27 change 7).
   const inWindow = sheet !== undefined;
@@ -554,21 +575,81 @@ export function DocumentView({ documentId, sheet }: { documentId: string; sheet?
   // The middle button pans in every tool (M14-02, D-78): taken before the page's
   // own handlers see it, so a measurement in progress keeps its points.
   // CAD (M15-08, D-85): a double-click of the wheel fits the page.
+  // Drag to scroll (D-92): held, the view scrolls towards the pointer, faster the
+  // further it is from the press point; letting go, Esc or leaving the window stops it.
+  const stopAutoScroll = useCallback((): void => {
+    const a = auto.current;
+    if (!a) return;
+    cancelAnimationFrame(a.raf);
+    auto.current = null;
+    delete host.current?.dataset['autoscroll'];
+    setAutoAnchor(null);
+  }, []);
+  useEffect(() => {
+    if (!autoAnchor) return;
+    const key = (e: globalThis.KeyboardEvent): void => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        stopAutoScroll();
+      }
+    };
+    window.addEventListener('keydown', key, true);
+    window.addEventListener('blur', stopAutoScroll);
+    return () => {
+      window.removeEventListener('keydown', key, true);
+      window.removeEventListener('blur', stopAutoScroll);
+    };
+  }, [autoAnchor, stopAutoScroll]);
+  useEffect(() => stopAutoScroll, [stopAutoScroll]);
+  const startAutoScroll = (e: PointerEvent<HTMLDivElement>): void => {
+    const step = (now: number): void => {
+      const a = auto.current;
+      const vp = scroller();
+      if (!a || !vp) return;
+      // At most a tenth of a second a frame, so a stalled frame doesn't jump.
+      const dt = Math.min(now - a.t, 100) / 1000;
+      const v = autoScrollVelocity(a.x - a.ax, a.y - a.ay);
+      if (v.x !== 0) vp.scrollLeft += v.x * dt;
+      if (v.y !== 0) vp.scrollTop += v.y * dt;
+      a.t = now;
+      a.raf = requestAnimationFrame(step);
+    };
+    auto.current = {
+      id: e.pointerId,
+      ax: e.clientX,
+      ay: e.clientY,
+      x: e.clientX,
+      y: e.clientY,
+      t: performance.now(),
+      raf: requestAnimationFrame(step),
+    };
+    if (host.current) host.current.dataset['autoscroll'] = 'none';
+    setAutoAnchor({ x: e.clientX, y: e.clientY });
+  };
+
+  // The middle button pans in every tool (M14-02, D-78): taken before the page's
+  // own handlers see it, so a measurement in progress keeps its points.
+  // CAD (M15-08, D-85): a double-click of the wheel fits the page.
+  // Document (D-92): a held drag scrolls continuously instead of panning.
   const onPointerDownCapture = (e: PointerEvent<HTMLDivElement>): void => {
     if (e.button !== 1 || e.pointerType !== 'mouse') return;
     e.preventDefault();
     e.stopPropagation();
+    const middle = mouseSettingsStore.getState().middle;
     const press: Press = { t: e.timeStamp, x: e.clientX, y: e.clientY };
-    if (
-      mouseSettingsStore.getState().middle === 'panFit' &&
-      isDoubleClick(middlePress.current, press)
-    ) {
+    stopAutoScroll();
+    if (middleFits(middle) && isDoubleClick(middlePress.current, press)) {
       middlePress.current = null;
       if (!inWindow) void setZoom('fitPage');
       return;
     }
     middlePress.current = press;
     e.currentTarget.setPointerCapture(e.pointerId);
+    if (middle === 'scroll') {
+      startAutoScroll(e);
+      return;
+    }
     pan.current = { x: e.clientX, y: e.clientY, id: e.pointerId };
     setPanning(true);
   };
@@ -583,6 +664,15 @@ export function DocumentView({ documentId, sheet }: { documentId: string; sheet?
     setPanning(true);
   };
   const onPointerMove = (e: PointerEvent<HTMLDivElement>): void => {
+    const a = auto.current;
+    if (a?.id === e.pointerId) {
+      a.x = e.clientX;
+      a.y = e.clientY;
+      const dir = autoScrollDirection(a.x - a.ax, a.y - a.ay);
+      if (host.current && host.current.dataset['autoscroll'] !== dir)
+        host.current.dataset['autoscroll'] = dir;
+      return;
+    }
     const p = pan.current;
     const vp = scroller();
     if (p?.id !== e.pointerId || !vp) return;
@@ -591,6 +681,9 @@ export function DocumentView({ documentId, sheet }: { documentId: string; sheet?
     pan.current = { ...p, x: e.clientX, y: e.clientY };
   };
   const endPan = (e: PointerEvent<HTMLDivElement>): void => {
+    // No middle-click paste of the selection (Linux): the middle button is the view's.
+    if (e.type === 'pointerup' && e.button === 1) e.preventDefault();
+    if (auto.current?.id === e.pointerId) stopAutoScroll();
     if (pan.current?.id !== e.pointerId) return;
     pan.current = null;
     setPanning(false);
@@ -636,6 +729,7 @@ export function DocumentView({ documentId, sheet }: { documentId: string; sheet?
           onPointerMove={onPointerMove}
           onPointerUp={endPan}
           onPointerCancel={endPan}
+          onLostPointerCapture={endPan}
         >
           <Scroller
             documentId={documentId}
@@ -652,6 +746,7 @@ export function DocumentView({ documentId, sheet }: { documentId: string; sheet?
           />
         </Viewport>
         {tool === 'zoomArea' ? <ZoomAreaLayer host={host} /> : null}
+        {autoAnchor ? <AutoScrollMarker x={autoAnchor.x} y={autoAnchor.y} /> : null}
       </div>
     </DocumentMenu>
   );

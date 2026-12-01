@@ -1,24 +1,32 @@
 // Mouse presets and their settings (M15-08, D-85, ADR-036): pure rules, no DOM.
 //
-// - Document (the default, as before): the wheel scrolls and Ctrl+wheel zooms at the pointer.
-// - CAD: the wheel zooms at the pointer, a middle-button drag pans and a double-click
-//   of the wheel fits the page.
-// - Both: Space held pans, a middle-button drag pans, and the mouse's back and forward
-//   buttons are Previous view and Next view.
+// - Document (the default): the wheel scrolls and Ctrl+wheel zooms at the pointer; a held
+//   middle-button drag scrolls continuously (D-92, 2026-12-01; it panned before).
+// - CAD: the wheel zooms at the pointer, a middle-button drag pans.
+// - Both: Space held pans, a double-click of the wheel fits the page, and the mouse's
+//   back and forward buttons are Previous view and Next view.
 //
 // The separate settings below the presets are what the wheel does, the middle
-// button's double-click and the zoom speed; a preset is a named set of them, and
-// settings that match neither read as "Custom".
+// button and the zoom speed; a preset is a named set of them, and settings that
+// match neither read as "Custom".
+//
+// The middle button's third choice, `scroll` (2026-12-01, D-92): hold it and move away
+// from the press point and the view keeps scrolling that way, faster the further away;
+// letting go stops it. A double-click of the wheel fits the page, as with `panFit`.
 
 export type WheelUse = 'scroll' | 'zoom';
-export type MiddleUse = 'pan' | 'panFit';
+export type MiddleUse = 'pan' | 'panFit' | 'scroll';
 export type ZoomSpeed = 'slow' | 'normal' | 'fast';
 export type MousePreset = 'document' | 'cad';
 
 export interface MouseSettings {
   /** What the wheel does without a key held. */
   wheel: WheelUse;
-  /** A middle-button drag always pans; `panFit`: a double-click of the wheel fits the page. */
+  /**
+   * `pan`: a middle-button drag pans; `panFit`: it pans and a double-click of the wheel
+   * fits the page; `scroll`: a held drag scrolls continuously (autoscroll) and a
+   * double-click fits the page.
+   */
   middle: MiddleUse;
   zoomSpeed: ZoomSpeed;
   /** Previous tool's partner (M15-08, Q26): every markup tool goes back to Select after one markup. */
@@ -31,13 +39,13 @@ export interface MouseSettings {
 export type PresetPart = Pick<MouseSettings, 'wheel' | 'middle' | 'zoomSpeed'>;
 
 export const PRESETS: Readonly<Record<MousePreset, PresetPart>> = {
-  document: { wheel: 'scroll', middle: 'pan', zoomSpeed: 'normal' },
+  document: { wheel: 'scroll', middle: 'scroll', zoomSpeed: 'normal' },
   cad: { wheel: 'zoom', middle: 'panFit', zoomSpeed: 'normal' },
 };
 
 export const PRESET_LIST: readonly MousePreset[] = ['document', 'cad'];
 export const WHEEL_USES: readonly WheelUse[] = ['scroll', 'zoom'];
-export const MIDDLE_USES: readonly MiddleUse[] = ['pan', 'panFit'];
+export const MIDDLE_USES: readonly MiddleUse[] = ['pan', 'panFit', 'scroll'];
 export const ZOOM_SPEEDS: readonly ZoomSpeed[] = ['slow', 'normal', 'fast'];
 
 export const DEFAULT_MOUSE: Readonly<MouseSettings> = {
@@ -134,6 +142,45 @@ export function isDoubleClick(last: Press | null, now: Press): boolean {
     Math.abs(now.x - last.x) <= DOUBLE_CLICK_SLOP &&
     Math.abs(now.y - last.y) <= DOUBLE_CLICK_SLOP
   );
+}
+
+/** Whether a double-click of the wheel fits the page. */
+export const middleFits = (m: MiddleUse): boolean => m !== 'pan';
+
+/** Autoscroll (middle `scroll`): no movement within this many pixels of the press point. */
+export const AUTOSCROLL_DEAD_ZONE = 8;
+/** Scroll speed, in pixels a second, for each pixel past the dead zone. */
+export const AUTOSCROLL_RATE = 8;
+/** The fastest it scrolls, in pixels a second (about a screen height every 0.2 s). */
+export const AUTOSCROLL_MAX = 5000;
+
+export interface Velocity {
+  /** Pixels a second, + = right. */
+  x: number;
+  /** Pixels a second, + = down. */
+  y: number;
+}
+
+/**
+ * Autoscroll speed for a pointer `dx`, `dy` pixels from the press point: towards the
+ * pointer, proportional to the distance past the dead zone, up to the maximum.
+ */
+export function autoScrollVelocity(dx: number, dy: number): Velocity {
+  const d = Math.hypot(dx, dy);
+  if (d <= AUTOSCROLL_DEAD_ZONE) return { x: 0, y: 0 };
+  const speed = Math.min((d - AUTOSCROLL_DEAD_ZONE) * AUTOSCROLL_RATE, AUTOSCROLL_MAX);
+  return { x: (dx / d) * speed, y: (dy / d) * speed };
+}
+
+export type ScrollDirection = 'none' | 'n' | 'ne' | 'e' | 'se' | 's' | 'sw' | 'w' | 'nw';
+
+const DIRECTIONS: readonly ScrollDirection[] = ['e', 'se', 's', 'sw', 'w', 'nw', 'n', 'ne'];
+
+/** The pointer's direction from the press point (for the cursor), or `none` in the dead zone. */
+export function autoScrollDirection(dx: number, dy: number): ScrollDirection {
+  if (Math.hypot(dx, dy) <= AUTOSCROLL_DEAD_ZONE) return 'none';
+  const eighth = Math.round(Math.atan2(dy, dx) / (Math.PI / 4));
+  return DIRECTIONS[(eighth + 8) % 8] ?? 'none';
 }
 
 /** Points per millimetre. */
