@@ -82,8 +82,22 @@ describe('top bar', () => {
     const file = readFileSync('public/icons/icon.svg', 'utf8');
     const attrs = (svg: string, name: string) =>
       [...svg.matchAll(new RegExp(`\\s${name}="([^"]*)"`, 'g'))].map((m) => m[1]);
-    const inline = renderToStaticMarkup(<AppMark />);
-    for (const a of ['d', 'fill', 'stroke', 'stroke-width', 'viewBox', 'rx'])
+    // The inline mark makes its gradient ids unique (it is drawn more than once).
+    const inline = renderToStaticMarkup(<AppMark />).replace(/url\(#[^)]*?(t[al])\)/g, 'url(#$1)');
+    for (const a of [
+      'd',
+      'fill',
+      'stroke',
+      'stroke-width',
+      'viewBox',
+      'rx',
+      'transform',
+      'stop-color',
+      'x1',
+      'y1',
+      'x2',
+      'y2',
+    ])
       expect(attrs(inline, a), a).toEqual(attrs(file, a));
     expect(inline).toContain('aria-hidden="true"');
   });
